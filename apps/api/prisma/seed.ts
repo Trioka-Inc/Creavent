@@ -7,8 +7,9 @@
 //   pending@, pending2@, rejected@, later@creavent.test
 //                            organizers in each other approval state
 //
-// Events (Phase 2), for organizer@ unless noted. Seeded events have no cover
-// image, so an open one asks for a cover before its details can be saved.
+// Events (Phase 2), for organizer@ unless noted. Every seeded event has a demo
+// cover, every organizer a logo, and every vendor an avatar, from
+// prisma/seed-images, uploaded to R2 (so the R2 settings are needed).
 //   Matina Night Flea, January  draft, payment details missing (4 of 5 steps)
 //   Lanang Holiday Flea         open to vendors, vendors choose a preferred slot,
 //                               up to 2 slots per vendor, A-16 set aside
@@ -34,8 +35,11 @@
 // All use SEED_PASSWORD from apps/api/.env. Run with `pnpm db:seed` from the
 // repo root. Safe to run again: existing accounts are left as they are.
 import { hashPassword } from 'better-auth/crypto';
+import type { UploadPurpose } from '@creavent/shared';
 import type { ApprovalStatus, Prisma } from '../src/generated/prisma/client.js';
+import { R2Storage } from '../src/files/storage.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { prepareImages, seedFileId, storeImage, type SeedImage } from './seed-images.js';
 
 // Only a database on this machine, unless ALLOW_SEED=staging says otherwise:
 // the seed creates an admin with a known password.
@@ -50,10 +54,32 @@ if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SEED !== 'staging
 const password = process.env.SEED_PASSWORD;
 if (!password || password.length < 8) throw new Error('Set SEED_PASSWORD (8+ characters) in apps/api/.env');
 
+// Events, organizers and vendors get demo pictures, which are uploaded to the
+// public bucket. Check the settings now, before any row is written.
+const missingR2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET'].filter((name) => !process.env[name]?.trim());
+if (missingR2.length > 0) throw new Error(`The seed uploads demo pictures to R2. Set ${missingR2.join(', ')} in apps/api/.env`);
+
 const prisma = new PrismaService();
+const storage = new R2Storage();
+const covers = await prepareImages('covers', 'event_cover');
+const logos = await prepareImages('logos', 'organizer_logo');
+const avatars = await prepareImages('logos', 'avatar');
 const hash = await hashPassword(password);
 const terms = process.env.TERMS_VERSION ?? '2026-11-12';
 const privacy = process.env.PRIVACY_VERSION ?? '2026-11-12';
+
+// Stores a demo picture and its file row, and returns the file's id. Seeding
+// again overwrites the same object and keeps the same row.
+async function demoFile(kind: 'cover' | 'logo' | 'avatar', purpose: UploadPurpose, owner: string, image: SeedImage, uploadedBy: string) {
+  const file = await storeImage(storage, purpose, seedFileId(kind, owner), image);
+  await prisma.file.upsert({ where: { id: file.id }, update: {}, create: { ...file, uploadedBy, purpose, status: 'ready' } });
+  return file.id;
+}
+
+// The demo logos go around in turn, so an account keeps its logo from one seed
+// to the next. One that already has a picture keeps it.
+let organizersSeeded = 0;
+let vendorsSeeded = 0;
 
 async function user(email: string, fullName: string, extra: { isAdmin?: boolean; phone?: string } = {}) {
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -81,7 +107,8 @@ async function organizer(
   const u = await user(email, extra.ownerName ?? `${displayName} Owner`, { phone: extra.phone ?? '+639171234567' });
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@creavent.test' } });
   const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  await prisma.organizerProfile.upsert({
+  const logo = logos[organizersSeeded++ % logos.length];
+  const organizerProfile = await prisma.organizerProfile.upsert({
     where: { userId: u.id },
     update: {},
     create: {
@@ -93,6 +120,10 @@ async function organizer(
       socialLinks: [`https://facebook.com/${slug}`],
     },
   });
+  if (!organizerProfile.logoFileId) {
+    const logoFileId = await demoFile('logo', 'organizer_logo', email, logo, u.id);
+    await prisma.organizerProfile.update({ where: { id: organizerProfile.id }, data: { logoFileId } });
+  }
   await prisma.userRole.upsert({
     where: { userId_role: { userId: u.id, role: 'organizer' } },
     update: {},
@@ -112,9 +143,17 @@ async function organizer(
   });
 }
 
+async function giveAvatar(u: { id: string; email: string; avatarFileId: string | null }) {
+  const image = avatars[vendorsSeeded++ % avatars.length];
+  if (u.avatarFileId) return;
+  const avatarFileId = await demoFile('avatar', 'avatar', u.email, image, u.id);
+  await prisma.user.update({ where: { id: u.id }, data: { avatarFileId } });
+}
+
 await user('admin@creavent.test', 'Ana Admin', { isAdmin: true });
 
 const vendor = await user('vendor@creavent.test', 'Lola Reyes', { phone: '+639174821093' });
+await giveAvatar(vendor);
 const preloved = await prisma.category.findUniqueOrThrow({ where: { slug: 'preloved-clothing' } });
 const profile = await prisma.vendorProfile.upsert({
   where: { userId: vendor.id },
@@ -141,16 +180,28 @@ await organizer('later@creavent.test', 'Toril Sunday Market', 'not_submitted', 0
 // Manila time, as the organizer enters it.
 const at = (date: string, time: string) => new Date(`${date}T${time}:00+08:00`);
 
+// The demo photos go around in order, so an event keeps its photo from one
+// seed to the next.
+let eventsSeeded = 0;
+
 async function event(
   email: string,
   slug: string,
   data: Omit<Prisma.EventUncheckedCreateInput, 'organizerProfileId' | 'eventTypeId' | 'slug'>,
   typeSlug = 'flea-market',
 ) {
-  if (await prisma.event.findUnique({ where: { slug } })) return;
+  const cover = covers[eventsSeeded++ % covers.length];
+  const existing = await prisma.event.findUnique({ where: { slug }, select: { id: true, coverFileId: true } });
+  if (existing?.coverFileId) return;
   const owner = await prisma.organizerProfile.findFirstOrThrow({ where: { user: { email } } });
+  const coverFileId = await demoFile('cover', 'event_cover', slug, cover, owner.userId);
+  // An event from an earlier seed, made before covers, only gets its photo.
+  if (existing) {
+    await prisma.event.update({ where: { id: existing.id }, data: { coverFileId } });
+    return;
+  }
   const type = await prisma.eventType.findUniqueOrThrow({ where: { slug: typeSlug } });
-  await prisma.event.create({ data: { ...data, slug, organizerProfileId: owner.id, eventTypeId: type.id } });
+  await prisma.event.create({ data: { ...data, slug, coverFileId, organizerProfileId: owner.id, eventTypeId: type.id } });
 }
 
 const category = async (slug: string) => (await prisma.category.findUniqueOrThrow({ where: { slug } })).id;
@@ -276,6 +327,7 @@ async function seedVendor(
 ) {
   const { phone = '+639181234567', ...details } = extra;
   const u = await user(email, fullName, { phone });
+  await giveAvatar(u);
   const p = await prisma.vendorProfile.upsert({
     where: { userId: u.id },
     update: {},
@@ -1220,7 +1272,7 @@ if ((await prisma.report.count()) === 0) {
 
 // ─── Phase 6: pop-up events ──────────────────────────────────────────────────
 // Vendors who host their own pop-ups (spec §4.7), one per host approval state,
-// and pop-ups in every status. Seeded pop-ups have no cover, like other events.
+// and pop-ups in every status. Each pop-up gets a demo cover, like other events.
 //   vendor11@ Kape Kalinaw     approved (reviewed): announced this Sunday and
 //                              in 2 weeks, completed last month, canceled
 //   vendor19@ Denim Diaries    approved (earned): announced next weekend, with
@@ -1251,11 +1303,15 @@ async function hostApproval(
   });
 }
 
-async function popup(host: { id: string }, slug: string, data: Omit<Prisma.EventUncheckedCreateInput, 'hostVendorProfileId' | 'eventTypeId' | 'slug'>) {
+async function popup(host: { id: string; userId: string }, slug: string, data: Omit<Prisma.EventUncheckedCreateInput, 'hostVendorProfileId' | 'eventTypeId' | 'slug'>) {
+  const cover = covers[eventsSeeded++ % covers.length];
   const existing = await prisma.event.findUnique({ where: { slug } });
-  if (existing) return existing;
+  if (existing?.coverFileId) return existing;
+  const coverFileId = await demoFile('cover', 'event_cover', slug, cover, host.userId);
+  // A pop-up from an earlier seed, made before covers, only gets its photo.
+  if (existing) return prisma.event.update({ where: { id: existing.id }, data: { coverFileId } });
   const type = await prisma.eventType.findUniqueOrThrow({ where: { slug: 'pop-up' } });
-  return prisma.event.create({ data: { ...data, slug, hostVendorProfileId: host.id, eventTypeId: type.id, applicationsOpen: false } });
+  return prisma.event.create({ data: { ...data, slug, coverFileId, hostVendorProfileId: host.id, eventTypeId: type.id, applicationsOpen: false } });
 }
 
 const popupAnnounced = { status: 'announced' as const, announcedAt: new Date(Date.now() - 3 * day) };
