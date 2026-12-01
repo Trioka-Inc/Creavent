@@ -193,11 +193,11 @@ describe('announcing, changing, and canceling an event', () => {
       endDate: '2027-01-17',
       opensAt: '17:00',
       closesAt: '23:00',
-      venueName: 'Damosa Gateway',
+      venueName: 'Lantaw Covered Court',
       addressLine: 'Lanang',
       city: 'Davao City',
       coverFileId: undefined as string | undefined,
-      vendorContactInfo: 'Rhea · 0917 482 1093',
+      vendorContactInfo: 'Rhea · 0900 000 1093',
       applicationsCloseAt: null,
       ingressInfo: 'From 1 PM, Gate 2',
       ...overrides,
@@ -242,10 +242,10 @@ describe('announcing, changing, and canceling an event', () => {
       await save(browser, eventId, { description: 'Now with live music.' });
       expect(await prisma.emailNotification.count({ where: { type: 'event_changed' } })).toBe(0);
 
-      await save(browser, eventId, { venueName: 'Abreeza Mall', addressLine: 'J.P. Laurel Avenue' });
+      await save(browser, eventId, { venueName: 'Kalachuchi Arcade', addressLine: 'J.P. Laurel Avenue' });
       const email = await prisma.emailNotification.findFirstOrThrow({ where: { type: 'event_changed' } });
       expect(email.payload).toMatchObject({
-        changes: [{ label: 'Where', from: 'Damosa Gateway, Lanang, Davao City', to: 'Abreeza Mall, J.P. Laurel Avenue, Davao City' }],
+        changes: [{ label: 'Where', from: 'Lantaw Covered Court, Lanang, Davao City', to: 'Kalachuchi Arcade, J.P. Laurel Avenue, Davao City' }],
       });
     });
 
@@ -284,7 +284,7 @@ describe('announcing, changing, and canceling an event', () => {
       const emails = await prisma.emailNotification.findMany({ where: { type: 'event_canceled' } });
       const byId = (a: string | null, b: string | null) => (a ?? '').localeCompare(b ?? '');
       expect(emails.map((e) => e.userId).sort(byId)).toEqual([reserved.vendor.user.id, assigned.vendor.user.id].sort(byId));
-      expect(emails[0]!.payload).toMatchObject({ reason: 'Typhoon signal 2 over Davao.', organizerName: 'Balik-Gamit Davao', organizerContact: 'Rhea · 0917 482 1093' });
+      expect(emails[0]!.payload).toMatchObject({ reason: 'Typhoon signal 2 over Davao.', organizerName: 'Balik-Gamit Davao', organizerContact: 'Rhea · 0900 000 1093' });
       expect(await prisma.auditLog.count({ where: { entityId: eventId, action: 'event.cancel' } })).toBe(1);
     });
 

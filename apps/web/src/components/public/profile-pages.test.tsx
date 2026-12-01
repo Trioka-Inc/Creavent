@@ -1,5 +1,6 @@
 import type { PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { card } from "../listing/fixtures"
@@ -18,7 +19,7 @@ const organizerPage = (overrides: Partial<PublicOrganizerPage> = {}): PublicOrga
     approved: true,
     about: "Night markets around Matina since 2022.",
     city: "Davao City",
-    socialLinks: ["https://facebook.com/sarisari", "javascript:alert(1)"],
+    socialLinks: ["https://facebook.example.test/sari-sari-collective", "javascript:alert(1)"],
     joinedAt: "2025-03-04T00:00:00Z",
     eventsHeld: 9,
   },
@@ -32,7 +33,7 @@ const organizerPage = (overrides: Partial<PublicOrganizerPage> = {}): PublicOrga
       endDate: "2026-10-17",
       opensAt: "17:00",
       closesAt: "23:00",
-      venueName: "Matina Town Square",
+      venueName: "Sampaguita Event Grounds",
     },
   ],
   ...overrides,
@@ -53,7 +54,7 @@ describe("OrganizerPageView", () => {
   it("links only to safe social links", () => {
     render(<OrganizerPageView page={organizerPage()} supportEmail={SUPPORT} />)
 
-    expect(screen.getByRole("link", { name: /facebook\.com\/sarisari/ })).toHaveAttribute("href", "https://facebook.com/sarisari")
+    expect(screen.getByRole("link", { name: /facebook\.example\.test\/sari-sari-collective/ })).toHaveAttribute("href", "https://facebook.example.test/sari-sari-collective")
     expect(screen.queryByRole("link", { name: /alert/ })).not.toBeInTheDocument()
   })
 
@@ -99,7 +100,7 @@ const vendorPage = (overrides: Partial<PublicVendorPage> = {}): PublicVendorPage
     description: "Hand-picked preloved tops and denim.",
     products: "Tops, denim, jackets, bags",
     city: "Davao City",
-    socialLinks: ["https://instagram.com/lolasukay"],
+    socialLinks: ["https://instagram.example.test/lolas-ukay"],
     photos: ["https://files.example/1.webp", "https://files.example/2.webp"],
     joinedAt: "2026-03-01T00:00:00Z",
     eventsSoldAt: 2,
@@ -114,7 +115,7 @@ const vendorPage = (overrides: Partial<PublicVendorPage> = {}): PublicVendorPage
       endDate: "2026-11-14",
       opensAt: "17:00",
       closesAt: "23:00",
-      venueName: "Matina Town Square",
+      venueName: "Sampaguita Event Grounds",
       organizerName: "Sari-Sari Collective",
       slotLabel: "A-03",
       isPopup: false,
@@ -128,27 +129,28 @@ const vendorPage = (overrides: Partial<PublicVendorPage> = {}): PublicVendorPage
       endDate: "2026-10-17",
       opensAt: "17:00",
       closesAt: "23:00",
-      venueName: "Matina Town Square",
+      venueName: "Sampaguita Event Grounds",
       organizerName: "Sari-Sari Collective",
       slotLabel: "A-03",
       isPopup: false,
       upcoming: false,
     },
   ],
+  catalog: [],
   ...overrides,
 })
 
 // Feature 4.5 (spec §7.2, mockup VendorP4).
 describe("VendorPageView with pop-ups", () => {
   const popupRow = {
-    slug: "lolas-ukay-at-habi-cafe",
-    name: "Lola's Ukay at Habi Café",
+    slug: "lolas-ukay-at-pandan-lane-cafe",
+    name: "Lola's Ukay at Pandan Lane Café",
     typeName: "Pop-up",
     startDate: "2026-11-21",
     endDate: "2026-11-21",
     opensAt: "14:00",
     closesAt: "20:00",
-    venueName: "Habi Café",
+    venueName: "Pandan Lane Café",
     organizerName: "Lola's Ukay",
     slotLabel: null,
     isPopup: true,
@@ -158,7 +160,7 @@ describe("VendorPageView with pop-ups", () => {
   it("shows their next pop-up in Find them next at, marked Pop-up instead of a slot", () => {
     render(
       <VendorPageView
-        page={vendorPage({ next: { event: card("Lola's Ukay at Habi Café", "2026-11-21", "2026-11-21", { typeName: "Pop-up", isPopup: true }), slotLabel: null } })}
+        page={vendorPage({ next: { event: card("Lola's Ukay at Pandan Lane Café", "2026-11-21", "2026-11-21", { typeName: "Pop-up", isPopup: true }), slotLabel: null } })}
         supportEmail={SUPPORT}
       />,
     )
@@ -166,7 +168,7 @@ describe("VendorPageView with pop-ups", () => {
     const next = screen.getByRole("region", { name: "Find them next at" })
     expect(within(next).getByText("Their own")).toBeInTheDocument()
     expect(within(next).getByText("Pop-up")).toBeInTheDocument()
-    expect(within(next).getByRole("link", { name: "See pop-up" })).toHaveAttribute("href", "/events/lola-s-ukay-at-habi-caf-")
+    expect(within(next).getByRole("link", { name: "See pop-up" })).toHaveAttribute("href", "/events/lola-s-ukay-at-pandan-lane-caf-")
   })
 
   it("lists their pop-ups in Where they've sold, marked as theirs", () => {
@@ -174,7 +176,7 @@ describe("VendorPageView with pop-ups", () => {
 
     const sold = screen.getByRole("region", { name: "Where they've sold" })
     expect(within(sold).getByText("Events with a confirmed slot, and their own pop-ups")).toBeInTheDocument()
-    const row = within(sold).getByRole("link", { name: /Lola's Ukay at Habi Café/ })
+    const row = within(sold).getByRole("link", { name: /Lola's Ukay at Pandan Lane Café/ })
     expect(within(row).getByText("Their pop-up")).toBeInTheDocument()
     expect(within(row).getByText("Pop-up")).toBeInTheDocument()
   })
@@ -223,5 +225,59 @@ describe("VendorPageView", () => {
     expect(screen.queryByRole("region", { name: "Find them next at" })).not.toBeInTheDocument()
     expect(screen.queryByRole("region", { name: "Where they've sold" })).not.toBeInTheDocument()
     expect(screen.queryByRole("region", { name: "From the stall" })).not.toBeInTheDocument()
+  })
+})
+
+// B2's milestone: the products show on the vendor's public page
+// (docs/event-shop/04-build-plan-and-designs.md §2).
+describe("VendorPageView products", () => {
+  const item = (name: string, overrides: Partial<PublicVendorPage["catalog"][number]> = {}) => ({
+    id: `e1000000-0000-4000-8000-${name.length.toString().padStart(12, "0")}`,
+    name,
+    description: null,
+    price: 450,
+    currency: "PHP",
+    categoryName: "Preloved clothing",
+    photoUrls: [],
+    soldOutUntil: null,
+    ...overrides,
+  })
+
+  it("lists their products in order, with the cover photo, name, price and category", () => {
+    const catalog = [item("Denim jacket", { photoUrls: ["https://files.test/jacket.webp", "https://files.test/2.webp"] }), item("Vintage tote bag", { price: 1250 })]
+    render(<VendorPageView page={vendorPage({ catalog })} supportEmail={SUPPORT} />)
+
+    const products = screen.getByRole("region", { name: "Products" })
+    const tiles = within(products).getAllByRole("listitem")
+    expect(tiles.map((t) => within(t).getByRole("heading").textContent)).toEqual(["Denim jacket", "Vintage tote bag"])
+    expect(within(tiles[0]!).getByRole("img", { name: "Denim jacket" })).toHaveAttribute("src", "https://files.test/jacket.webp")
+    expect(within(tiles[1]!).getByText("₱1,250")).toBeInTheDocument()
+    expect(within(tiles[1]!).getByText("Preloved clothing")).toBeInTheDocument()
+    expect(within(products).getByText("2 products")).toBeInTheDocument()
+  })
+
+  it("marks a product sold out today until that time passes", async () => {
+    const catalog = [item("Denim jacket", { soldOutUntil: new Date(Date.now() + 3_600_000).toISOString() }), item("Vintage tote", { soldOutUntil: new Date(Date.now() - 1000).toISOString() })]
+    render(<VendorPageView page={vendorPage({ catalog })} supportEmail={SUPPORT} />)
+
+    const [jacket, tote] = within(screen.getByRole("region", { name: "Products" })).getAllByRole("listitem")
+    expect(await within(jacket!).findByText("Sold out today")).toBeInTheDocument()
+    expect(within(tote!).queryByText("Sold out today")).not.toBeInTheDocument()
+  })
+
+  it("shows the first 8, then the rest on request", async () => {
+    const catalog = Array.from({ length: 12 }, (_, i) => ({ ...item(`Item ${i + 1}`), id: `e1000000-0000-4000-8000-0000000000${String(i).padStart(2, "0")}` }))
+    render(<VendorPageView page={vendorPage({ catalog })} supportEmail={SUPPORT} />)
+
+    const products = screen.getByRole("region", { name: "Products" })
+    expect(within(products).getAllByRole("listitem")).toHaveLength(8)
+    await userEvent.click(within(products).getByRole("button", { name: "See all 12 products" }))
+    expect(within(products).getAllByRole("listitem")).toHaveLength(12)
+  })
+
+  it("has no Products section before they list any", () => {
+    render(<VendorPageView page={vendorPage()} supportEmail={SUPPORT} />)
+
+    expect(screen.queryByRole("region", { name: "Products" })).not.toBeInTheDocument()
   })
 })

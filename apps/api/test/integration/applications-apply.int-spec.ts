@@ -35,7 +35,7 @@ describe('applying to an event', () => {
     const organizer = await createOrganizer(prisma);
     await prisma.userRole.update({
       where: { userId_role: { userId: organizer.user.id, role: 'organizer' } },
-      data: { contactEmail: 'rhea@balikgamit.ph' },
+      data: { contactEmail: 'rhea@example.test' },
     });
     const eventId = await readyEvent(prisma, organizer.profile.id, { status: 'open_to_vendors', ...overrides });
     const parts = await eventParts(prisma, eventId);
@@ -139,7 +139,7 @@ describe('applying to an event', () => {
       expect(application.categories.map((c) => c.categoryId)).toEqual([s.preloved.id]);
       expect(application.documents).toHaveLength(1);
       const email = await prisma.emailNotification.findFirstOrThrow({ where: { type: 'application_submitted' } });
-      expect(email).toMatchObject({ toEmail: 'rhea@balikgamit.ph', userId: s.organizer.user.id, relatedEntityId: application.id });
+      expect(email).toMatchObject({ toEmail: 'rhea@example.test', userId: s.organizer.user.id, relatedEntityId: application.id });
       expect(email.payload).toMatchObject({ shopName: "Lola's Ukay", eventName: s.event.name });
     });
 
@@ -271,7 +271,7 @@ describe('applying to an event', () => {
       const application = await prisma.application.findUniqueOrThrow({ where: { id: first.body.id } });
       expect(application.status).toBe('withdrawn');
       expect(application.withdrawnAt).not.toBeNull();
-      expect(await prisma.emailNotification.count({ where: { type: 'application_withdrawn', toEmail: 'rhea@balikgamit.ph' } })).toBe(1);
+      expect(await prisma.emailNotification.count({ where: { type: 'application_withdrawn', toEmail: 'rhea@example.test' } })).toBe(1);
       expect(await prisma.auditLog.count({ where: { entityId: first.body.id, action: 'application.withdraw' } })).toBe(1);
       expect((await apply(s)).status).toBe(201);
     });

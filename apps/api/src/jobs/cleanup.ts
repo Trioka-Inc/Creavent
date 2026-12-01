@@ -27,6 +27,7 @@ export async function cleanUpFiles(prisma: PrismaClient | PrismaService, storage
     vendorPhotos: { none: {} },
     applicationDocuments: { none: {} },
     paymentProofs: { none: {} },
+    productPhotos: { none: {} },
   };
   const removed = await prisma.file.findMany({ where: { deletedAt: { lt: before }, ...unused }, select: { id: true, purpose: true, storageKey: true, status: true } });
   result.kept += await prisma.file.count({ where: { deletedAt: { lt: before }, NOT: unused } });

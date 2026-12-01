@@ -4,9 +4,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestApp } from './app.js';
-import { assignedSlot, eventParts } from './applications.js';
+import { assignedSlot, eventParts, readyFile } from './applications.js';
 import { createTestPrisma, resetDatabase } from './db.js';
-import { createOrganizer, createVendor } from './factories.js';
+import { createOrganizer, createProduct, createVendor } from './factories.js';
 import { readyEvent } from './events.js';
 
 // Features 4.4 and 4.5: the organizer and vendor pages (spec §7.1, §7.2,
@@ -46,7 +46,7 @@ describe('the organizer and vendor pages', () => {
       const organizer = await createOrganizer(prisma, { displayName: 'Sari-Sari Collective' });
       await prisma.organizerProfile.update({
         where: { id: organizer.profile.id },
-        data: { about: 'Night markets since 2022.', city: 'Davao City', socialLinks: ['https://facebook.com/sarisari'] },
+        data: { about: 'Night markets since 2022.', city: 'Davao City', socialLinks: ['https://facebook.example.test/sari-sari-collective'] },
       });
       const later = await readyEvent(prisma, organizer.profile.id, { status: 'announced', name: 'Paskong Ukay Night', ...soon(20) });
       const next = await readyEvent(prisma, organizer.profile.id, { status: 'announced', name: 'Matina Night Flea', ...soon(5) });
@@ -71,7 +71,7 @@ describe('the organizer and vendor pages', () => {
         approved: true,
         about: 'Night markets since 2022.',
         city: 'Davao City',
-        socialLinks: ['https://facebook.com/sarisari'],
+        socialLinks: ['https://facebook.example.test/sari-sari-collective'],
         eventsHeld: 2,
       });
       expect(res.body.organizer.joinedAt).toEqual(expect.any(String));
@@ -79,7 +79,7 @@ describe('the organizer and vendor pages', () => {
       expect(res.body.past.map((e: { name: string }) => e.name)).toEqual(['Matina Night Flea, October', 'Matina Night Flea, September']);
       expect(res.body.tags).toEqual(expect.arrayContaining([`organizer:${organizer.profile.id}`, `event:${next}`, `event:${later}`, `event:${october}`]));
       // Contact details never show (spec §7).
-      expect(JSON.stringify(res.body)).not.toMatch(/0917|@/);
+      expect(JSON.stringify(res.body)).not.toMatch(/\+639\d{9}|09\d{2} \d{3} \d{4}|@/);
     });
 
     it('shows no seal while the organizer is not approved', async () => {
@@ -115,7 +115,7 @@ describe('the organizer and vendor pages', () => {
       const vendor = await createVendor(prisma, [preloved.id]);
       await prisma.vendorProfile.update({
         where: { id: vendor.profile.id },
-        data: { description: 'Hand-picked preloved tops.', products: 'Tops, denim', city: 'Davao City', socialLinks: ['https://instagram.com/lolasukay'] },
+        data: { description: 'Hand-picked preloved tops.', products: 'Tops, denim', city: 'Davao City', socialLinks: ['https://instagram.example.test/lolas-ukay'] },
       });
       const e = (status: 'announced' | 'completed' | 'open_to_vendors' | 'canceled', name: string, days: number) =>
         readyEvent(prisma, organizer.profile.id, { status, name, ...soon(days) });
@@ -147,7 +147,7 @@ describe('the organizer and vendor pages', () => {
         description: 'Hand-picked preloved tops.',
         products: 'Tops, denim',
         city: 'Davao City',
-        socialLinks: ['https://instagram.com/lolasukay'],
+        socialLinks: ['https://instagram.example.test/lolas-ukay'],
         photos: [],
         eventsSoldAt: 3,
       });
@@ -158,8 +158,10 @@ describe('the organizer and vendor pages', () => {
         ['Matina Night Flea, October', 'A-01', false],
       ]);
       expect(res.body.tags).toEqual(expect.arrayContaining([`vendor:${vendor.profile.id}`, `event:${next}`, `event:${after}`, `event:${past}`]));
-      // Never shown publicly (spec §7.2).
-      expect(JSON.stringify(res.body)).not.toMatch(/0918|@|amount|payment/i);
+      // Never shown publicly (spec §7.2): the vendor's number in any form, emails, amounts.
+      const body = JSON.stringify(res.body);
+      expect(body).not.toContain('9000000002');
+      expect(body).not.toMatch(/"phone"|@|amount|payment/i);
     });
 
     it('has no next event and an empty list for a new vendor', async () => {
@@ -167,7 +169,26 @@ describe('the organizer and vendor pages', () => {
 
       const res = await get(`vendors/${vendor.profile.slug}`);
 
-      expect(res.body).toMatchObject({ next: null, sold: [], vendor: { eventsSoldAt: 0 } });
+      expect(res.body).toMatchObject({ next: null, sold: [], catalog: [], vendor: { eventsSoldAt: 0 } });
+    });
+
+    // B2's milestone: the products show on the vendor's public page
+    // (docs/event-shop/04-build-plan-and-designs.md §2).
+    it('shows their listed products in their order, with photos and the sold-out time', async () => {
+      const vendor = await createVendor(prisma);
+      const photo = await readyFile(prisma, vendor.user.id, 'product_photo');
+      const until = new Date(Date.now() + 3_600_000);
+      await createProduct(prisma, vendor.profile.id, { name: 'Denim jacket', price: 450, photoFileIds: [photo.id] });
+      await createProduct(prisma, vendor.profile.id, { name: 'Stopped listing', isActive: false });
+      await createProduct(prisma, vendor.profile.id, { name: 'Deleted', deletedAt: new Date() });
+      await createProduct(prisma, vendor.profile.id, { name: 'Vintage tote', price: 800.5, soldOutUntil: until });
+
+      const res = await get(`vendors/${vendor.profile.slug}`);
+
+      expect(res.body.catalog).toEqual([
+        { id: expect.any(String), name: 'Denim jacket', description: null, price: 450, currency: 'PHP', categoryName: 'Preloved clothing', photoUrls: [`https://files.test/product_photo/${photo.id}.webp`], soldOutUntil: null },
+        { id: expect.any(String), name: 'Vintage tote', description: null, price: 800.5, currency: 'PHP', categoryName: 'Preloved clothing', photoUrls: [], soldOutUntil: until.toISOString() },
+      ]);
     });
 
     it('is Not found while the vendor role is suspended, once deleted, or for an unknown link', async () => {

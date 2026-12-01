@@ -83,7 +83,8 @@ export class ReportsService {
         // One reporter's requests run one at a time, so the hourly limit
         // (architecture §10, counted in the database like uploads) holds
         // against requests sent together.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`report:${userId}`}::text))`;
+        const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(hashtext(${`report:${userId}`}::text)) AS locked`;
+        if (!locked) throw new ConflictException('Your last report is still being sent. Wait a moment, then try again.');
         const lastHour = await tx.report.count({ where: { reporterUserId: userId, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });
         if (lastHour >= MAX_REPORTS_PER_HOUR) throw new HttpException('You sent a lot of reports in the last hour. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
         const existing = await tx.report.findFirst({ where: { reporterUserId: userId, status: 'open', ...target.where } });
@@ -92,7 +93,7 @@ export class ReportsService {
           data: { source: 'report_button', reporterUserId: userId, targetType: target.type, ...target.where, reason: input.reason, details: input.details ?? null },
         });
         return { number: report.number };
-      });
+      }, { timeout: 15_000 });
     } catch (error) {
       // Two reports sent at once: the partial unique index keeps one.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

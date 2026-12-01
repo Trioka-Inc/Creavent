@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { groupByWeekend, monthDays, nextMonthName, spanLabel } from "./listing"
+import { card } from "@/components/listing/fixtures"
+
+import { groupByWeekend, monthDays, nextMonthName, shopsToday, spanLabel } from "./listing"
 
 const ev = (name: string, startDate: string, endDate = startDate) => ({ name, startDate, endDate })
 
@@ -66,5 +68,21 @@ describe("spanLabel", () => {
 
   it("names a single day once", () => {
     expect(spanLabel([ev("A", "2026-12-05")])).toBe("Dec 5")
+  })
+})
+
+// Shop today on the home page (B3c): markets with an online shop that run
+// today. Whether ordering is open is read live by the browser.
+describe("shopsToday", () => {
+  it("keeps the markets with an online shop running today, not pop-ups", () => {
+    const running = card("Kalachuchi Weekday Market", "2026-11-10", "2026-11-16", { shopOnline: true })
+    const events = [
+      running,
+      card("Matina Night Flea", "2026-11-14", "2026-11-14", { shopOnline: true }),
+      card("Agdao Flea", "2026-11-12", "2026-11-12"),
+      card("Kape Kalinaw Sunday Brew", "2026-11-12", "2026-11-12", { shopOnline: true, isPopup: true }),
+    ]
+
+    expect(shopsToday({ events, today: "2026-11-12" })).toEqual([running])
   })
 })

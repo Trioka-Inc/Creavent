@@ -38,7 +38,7 @@ export function PolicyTab({ setup }: { setup: EventSetup }) {
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
       <div className="flex flex-col gap-6">
         {p.copiedFrom ? (
           <Alert tone="info">

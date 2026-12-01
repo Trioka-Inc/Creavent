@@ -20,7 +20,7 @@ describe("PublicEventView for a pop-up", () => {
     expect(within(host).getByText("Joined Mar 2026 · Sold at 6 Creavent events")).toBeInTheDocument()
     expect(within(host).getByText("Preloved clothing")).toBeInTheDocument()
     expect(within(host).getByText("Tops, denim, jackets, bags")).toBeInTheDocument()
-    expect(within(host).getByRole("link", { name: /instagram\.com/ })).toBeInTheDocument()
+    expect(within(host).getByRole("link", { name: /instagram\.example\.test/ })).toBeInTheDocument()
     expect(within(host).getByRole("link", { name: "See Lola's Ukay's page" })).toHaveAttribute("href", "/vendors/lolas-ukay")
     expect(screen.queryByRole("region", { name: "Organizer" })).not.toBeInTheDocument()
     expect(screen.queryByText(/vendors? confirmed/)).not.toBeInTheDocument()
@@ -37,11 +37,11 @@ describe("PublicEventView for a pop-up", () => {
   })
 
   it("says a canceled pop-up was called off, with the host's note", () => {
-    render(<PublicEventView event={popupEventFixture({ status: "canceled", canceled: { at: "2026-11-20T02:00:00Z", reason: "Habi Café is closed for a private event." } })} supportEmail={SUPPORT} />)
+    render(<PublicEventView event={popupEventFixture({ status: "canceled", canceled: { at: "2026-11-20T02:00:00Z", reason: "Pandan Lane Café is closed for a private event." } })} supportEmail={SUPPORT} />)
 
     expect(screen.getByText("This pop-up was canceled.")).toBeInTheDocument()
     expect(screen.getByText("Note from Lola's Ukay:")).toBeInTheDocument()
-    expect(screen.getByText("Habi Café is closed for a private event.")).toBeInTheDocument()
+    expect(screen.getByText("Pandan Lane Café is closed for a private event.")).toBeInTheDocument()
   })
 })
 
@@ -53,7 +53,7 @@ describe("PublicEventView", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Matina Night Flea" })).toBeInTheDocument()
     expect(screen.getByText("Saturday, Nov 14")).toBeInTheDocument()
     expect(screen.getByText("5 PM to 11 PM")).toBeInTheDocument()
-    expect(screen.getByText("Matina Town Square")).toBeInTheDocument()
+    expect(screen.getByText("Sampaguita Event Grounds")).toBeInTheDocument()
     expect(screen.getByText("3 vendors confirmed")).toBeInTheDocument()
     expect(screen.getAllByRole("link", { name: "Sari-Sari Collective" })[0]).toHaveAttribute("href", "/organizers/sari-sari-collective")
     expect(screen.getAllByRole("link", { name: /Approved by Creavent/ })[0]).toHaveAttribute("href", "/approved")
@@ -71,7 +71,7 @@ describe("PublicEventView", () => {
     const { unmount } = render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
     expect(screen.getByRole("link", { name: "Get directions" })).toHaveAttribute(
       "href",
-      "https://www.google.com/maps/search/?api=1&query=Matina%20Town%20Square%2C%20MacArthur%20Highway%2C%20Matina%2C%20Davao%20City",
+      "https://www.google.com/maps/search/?api=1&query=Sampaguita%20Event%20Grounds%2C%20MacArthur%20Highway%2C%20Matina%2C%20Davao%20City",
     )
     unmount()
 
@@ -185,5 +185,23 @@ describe("the other public states", () => {
     ).toBeInTheDocument()
     expect(screen.getByText("Fri, Nov 20 to Sun, Nov 22 · 9 AM to 5 PM daily")).toBeInTheDocument()
     expect(screen.getByText("Venue fell through.")).toBeInTheDocument()
+  })
+})
+
+// The way into the market's online page (docs/event-shop/02 P3, §3.3).
+describe("PublicEventView, Shop online", () => {
+  it("offers Shop online while a vendor with a confirmed slot lists products", () => {
+    render(<PublicEventView event={publicEventFixture({ shopOnline: true })} supportEmail={SUPPORT} />)
+
+    const card = screen.getByRole("region", { name: "Shop online" })
+    expect(within(card).getByText("Shop this market online.")).toBeInTheDocument()
+    expect(within(card).getByText("Order from the booths for delivery during market hours, until 1 hour before closing.")).toBeInTheDocument()
+    expect(within(card).getByRole("link", { name: "Shop online" })).toHaveAttribute("href", "/events/matina-night-flea/shop")
+  })
+
+  it("has no Shop online card without products to show", () => {
+    render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
+
+    expect(screen.queryByRole("region", { name: "Shop online" })).not.toBeInTheDocument()
   })
 })

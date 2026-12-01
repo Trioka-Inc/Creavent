@@ -44,10 +44,10 @@ describe("VendorApplicationPage (/vendor/applications/[id])", () => {
     renderWithQuery(<VendorApplicationPage id={APPLICATION_ID} />)
 
     const pay = await screen.findByRole("region", { name: "1. Send your payment" })
-    expect(within(pay).getByText("0928 115 7720")).toBeInTheDocument()
+    expect(within(pay).getByText("0900 000 7720")).toBeInTheDocument()
     expect(within(pay).getByRole("link", { name: "Show GCash QR code" })).toHaveAttribute("href", "/api/files/q1")
     await user.click(within(pay).getByRole("button", { name: "Copy GCash number" }))
-    expect(await navigator.clipboard.readText()).toBe("0928 115 7720")
+    expect(await navigator.clipboard.readText()).toBe("0900 000 7720")
     expect(screen.getByText(/Creavent doesn't hold or guarantee payments/)).toBeInTheDocument()
   })
 
@@ -66,8 +66,8 @@ describe("VendorApplicationPage (/vendor/applications/[id])", () => {
     ])
     expect(items[3]).toHaveAttribute("aria-current", "step")
     const contact = screen.getByRole("region", { name: "Organizer" })
-    expect(within(contact).getByText("Joanna Lim · 0928 115 7720")).toBeInTheDocument()
-    expect(within(contact).getByText("hello@sarisaricollective.ph")).toBeInTheDocument()
+    expect(within(contact).getByText("Joanna Lim · 0900 000 7720")).toBeInTheDocument()
+    expect(within(contact).getByText("sarisari@example.test")).toBeInTheDocument()
   })
 
   it("moves the timeline back to 'Slot assigned' after the vendor releases their slot", async () => {

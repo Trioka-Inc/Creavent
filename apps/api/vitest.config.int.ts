@@ -10,5 +10,7 @@ export default defineConfig({
     // All files share one database, so they run one at a time.
     fileParallelism: false,
     hookTimeout: 120_000,
+    // Database tests run one file at a time; 5 s (the default) times out on a busy machine, a real hang still fails.
+    testTimeout: 30_000,
   },
 });

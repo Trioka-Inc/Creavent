@@ -6,10 +6,10 @@ const parse = (link: string) => socialLinksSchema.safeParse([link]);
 // show. They must not be able to disguise where they go.
 describe('social links', () => {
   it.each([
-    ['facebook.com/bazaarngmintal', 'https://facebook.com/bazaarngmintal'],
-    ['  https://www.instagram.com/lolas  ', 'https://www.instagram.com/lolas'],
+    ['facebook.example.test/bazaar-ng-mintal', 'https://facebook.example.test/bazaar-ng-mintal'],
+    ['  https://www.instagram.example.test/lolas-ukay  ', 'https://www.instagram.example.test/lolas-ukay'],
     ['HTTPS://Facebook.com/Page', 'https://facebook.com/Page'],
-    ['tiktok.com/@lolasukay', 'https://tiktok.com/@lolasukay'],
+    ['tiktok.example.test/@lolas-ukay', 'https://tiktok.example.test/@lolas-ukay'],
   ])('accepts %s and stores it as %s', (input, stored) => {
     const res = parse(input);
     expect(res.success).toBe(true);
@@ -39,9 +39,9 @@ describe('social links', () => {
   });
 
   it('marks well-known social sites and shows the rest of the link', () => {
-    expect(describeLink('https://www.facebook.com/bazaar/posts/1')).toEqual({
+    expect(describeLink('https://www.facebook.com/example-bazaar/posts/1')).toEqual({
       host: 'www.facebook.com',
-      rest: '/bazaar/posts/1',
+      rest: '/example-bazaar/posts/1',
       known: true,
     });
     expect(describeLink('https://facebook.com.evil.example/page')).toMatchObject({ host: 'facebook.com.evil.example', known: false });

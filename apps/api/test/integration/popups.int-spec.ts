@@ -56,20 +56,20 @@ describe('pop-ups', () => {
     return done.body.id as string;
   }
 
-  async function draft(browser: Browser, name = "Lola's Ukay at Habi Café") {
+  async function draft(browser: Browser, name = "Lola's Ukay at Pandan Lane Café") {
     const res = await browser.post('/api/vendor/popups').send({ name });
     expect(res.status).toBe(201);
     return res.body.id as string;
   }
 
   const details = (overrides: Record<string, unknown> = {}) => ({
-    name: "Lola's Ukay at Habi Café",
+    name: "Lola's Ukay at Pandan Lane Café",
     description: 'Two racks of preloved tops and denim.',
     startDate: '2027-01-16',
     endDate: '2027-01-16',
     opensAt: '14:00',
     closesAt: '20:00',
-    venueName: 'Habi Café',
+    venueName: 'Pandan Lane Café',
     addressLine: 'Quirino Avenue, Obrero',
     city: 'Davao City',
     coverFileId: null,
@@ -109,7 +109,7 @@ describe('pop-ups', () => {
       expect(event.eventType.slug).toBe('pop-up');
       expect(res.body).toMatchObject({
         status: 'draft',
-        details: { name: "Lola's Ukay at Habi Café", startDate: null },
+        details: { name: "Lola's Ukay at Pandan Lane Café", startDate: null },
         checklist: { about: false, cover: false, schedule: false, venue: false, profile: true, host: false },
         shop: { shopName: "Lola's Ukay", categories: ['Preloved clothing'] },
       });
@@ -126,7 +126,7 @@ describe('pop-ups', () => {
       expect(long.status).toBe(400);
       expect(late.status).toBe(400);
       expect(ok.status).toBe(200);
-      expect(ok.body.details).toMatchObject({ startDate: '2027-01-16', opensAt: '14:00', venueName: 'Habi Café' });
+      expect(ok.body.details).toMatchObject({ startDate: '2027-01-16', opensAt: '14:00', venueName: 'Pandan Lane Café' });
     });
 
     it('is Not found for anyone but its host, and the organizer pages refuse it (rule 6.16)', async () => {
@@ -214,10 +214,10 @@ describe('pop-ups', () => {
       const id = await ready(browser);
       await browser.post(`/api/vendor/popups/${id}/announce`);
 
-      const res = await browser.put(`/api/vendor/popups/${id}`).send(details({ venueName: 'Habi Café garden', coverFileId: (await prisma.event.findUniqueOrThrow({ where: { id } })).coverFileId }));
+      const res = await browser.put(`/api/vendor/popups/${id}`).send(details({ venueName: 'Pandan Lane Café garden', coverFileId: (await prisma.event.findUniqueOrThrow({ where: { id } })).coverFileId }));
 
       expect(res.status).toBe(200);
-      expect(res.body.details.venueName).toBe('Habi Café garden');
+      expect(res.body.details.venueName).toBe('Pandan Lane Café garden');
       expect(await prisma.emailNotification.count()).toBe(0);
     });
 
@@ -274,7 +274,7 @@ describe('pop-ups', () => {
         prisma.event.findUniqueOrThrow({ where: { id }, include: { coverFile: true } }),
         prisma.event.findUniqueOrThrow({ where: { id: res.body.id }, include: { coverFile: true } }),
       ]);
-      expect(copy).toMatchObject({ status: 'draft', name: source.name, description: source.description, venueName: 'Habi Café', startsAt: null, endsAt: null });
+      expect(copy).toMatchObject({ status: 'draft', name: source.name, description: source.description, venueName: 'Pandan Lane Café', startsAt: null, endsAt: null });
       expect(copy.coverFileId).not.toBe(source.coverFileId);
       expect(copy.coverFile).toMatchObject({ uploadedBy: user.id, status: 'ready', purpose: 'event_cover' });
       expect(storage.objects.has(`public/${copy.coverFile!.storageKey}`)).toBe(true);

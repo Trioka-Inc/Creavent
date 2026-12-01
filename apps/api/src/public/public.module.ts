@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { PublicController } from './public.controller.js';
+import { PublicMarketService } from './public-market.service.js';
 import { PublicPagesService } from './public-pages.service.js';
 import { PublicRefreshService } from './public-refresh.service.js';
 
@@ -7,7 +8,7 @@ import { PublicRefreshService } from './public-refresh.service.js';
 @Global()
 @Module({
   controllers: [PublicController],
-  providers: [PublicPagesService, PublicRefreshService],
+  providers: [PublicPagesService, PublicMarketService, PublicRefreshService],
   exports: [PublicPagesService, PublicRefreshService],
 })
 export class PublicModule {}

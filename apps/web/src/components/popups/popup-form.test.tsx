@@ -36,7 +36,7 @@ describe("PopupEditor (/vendor/popups/[id])", () => {
     )
     renderWithQuery(<PopupEditor id={POPUP_ID} />)
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Lola's Ukay at Habi Café" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1, name: "Lola's Ukay at Pandan Lane Café" })).toBeInTheDocument()
     expect(screen.getByText("Only you can see this draft.")).toBeInTheDocument()
     const checklist = screen.getByRole("region", { name: "Before you announce" })
     expect(within(checklist).getByText("3 of 6 done")).toBeInTheDocument()
@@ -47,17 +47,17 @@ describe("PopupEditor (/vendor/popups/[id])", () => {
 
   it("saves the details", async () => {
     serve(popup())
-    vi.mocked(api.PUT).mockResolvedValue({ data: popup({ details: { ...popup().details, venueName: "Habi Garden" } }), response: { status: 200 } } as never)
+    vi.mocked(api.PUT).mockResolvedValue({ data: popup({ details: { ...popup().details, venueName: "Pandan Lane Garden" } }), response: { status: 200 } } as never)
     renderWithQuery(<PopupEditor id={POPUP_ID} />)
 
     const venue = await screen.findByLabelText("Venue name")
     await userEvent.clear(venue)
-    await userEvent.type(venue, "Habi Garden")
+    await userEvent.type(venue, "Pandan Lane Garden")
     await userEvent.click(screen.getByRole("button", { name: "Save" }))
 
     expect(api.PUT).toHaveBeenCalledWith("/api/vendor/popups/{id}", {
       ...path,
-      body: expect.objectContaining({ name: "Lola's Ukay at Habi Café", venueName: "Habi Garden", startDate: "2026-11-21", opensAt: "14:00", city: "Davao City" }),
+      body: expect.objectContaining({ name: "Lola's Ukay at Pandan Lane Café", venueName: "Pandan Lane Garden", startDate: "2026-11-21", opensAt: "14:00", city: "Davao City" }),
     })
   })
 
@@ -80,7 +80,7 @@ describe("PopupEditor (/vendor/popups/[id])", () => {
     renderWithQuery(<PopupEditor id={POPUP_ID} />)
 
     expect(await screen.findByText("Your pop-up is on the events page")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "View page" })).toHaveAttribute("href", "/events/lolas-ukay-at-habi-cafe")
+    expect(screen.getByRole("link", { name: "View page" })).toHaveAttribute("href", "/events/lolas-ukay-at-pandan-lane-cafe")
     await userEvent.click(screen.getByRole("button", { name: "More actions" }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel pop-up" }))
     const dialog = await screen.findByRole("alertdialog", { name: "Cancel this pop-up?" })

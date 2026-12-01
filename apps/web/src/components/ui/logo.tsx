@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 // "Market grid" logo (design brief §9): a 3 x 3 grid in ink, the center square
 // in ember, the last square outlined, next to the lowercase wordmark. Sized in
 // em, so it scales with font size: 22px in headers, 20px on phones.
-function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+function Logo({ className, href = "/", wordmarkClassName }: { className?: string; href?: string; wordmarkClassName?: string }) {
   return (
     <Link
       href={href}
@@ -26,7 +26,7 @@ function Logo({ className, href = "/" }: { className?: string; href?: string }) 
           />
         ))}
       </span>
-      creavent
+      <span className={wordmarkClassName}>creavent</span>
     </Link>
   )
 }

@@ -27,6 +27,7 @@
     "dev:worker": "node --env-file-if-exists=.env --watch dist/worker.js",
     "start:worker": "node dist/worker",
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
+    "maya:webhooks": "tsx --env-file-if-exists=.env src/maya-webhooks.ts",
     "db:reset": "node --env-file-if-exists=.env scripts/assert-local-db.mjs && prisma migrate reset --force && pnpm db:seed"
   },
   "dependencies": {

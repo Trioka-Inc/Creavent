@@ -12,8 +12,11 @@ import {
   type OrganizerEventRow,
   type OrganizerEvents,
   type OrganizerTodo,
+  type venuePinSchema,
 } from '@creavent/shared';
 import type { z } from 'zod';
+import { barangayAt } from '../accounts/address-location.js';
+import { plusCode } from '../accounts/plus-code.js';
 import { writeAuditLog } from '../audit/audit-log.js';
 import { ACTIVE, isOverdue, slotLabel } from '../applications/slot-status.js';
 import { appConfig } from '../config.js';
@@ -182,6 +185,7 @@ export class OrganizerEventsService {
       ended: event.endsAt !== null && event.endsAt <= new Date(),
       undoAnnounceUntil: undoAnnounceUntil(event)?.toISOString() ?? null,
       canceled: event.canceledAt ? { at: event.canceledAt.toISOString(), reason: event.cancelReason } : null,
+      ordering: { enabled: event.orderingEnabled },
       id: event.id,
       slug: event.slug,
       status: event.status,
@@ -204,6 +208,16 @@ export class OrganizerEventsService {
         vendorContactInfo: event.vendorContactInfo,
         applicationsCloseAt: close ? `${close.date}T${close.time}` : null,
         ingressInfo: event.ingressInfo,
+        venuePin:
+          event.latitude !== null && event.longitude !== null
+            ? {
+                latitude: Number(event.latitude),
+                longitude: Number(event.longitude),
+                landmark: event.landmark,
+                barangay: event.barangay,
+                plusCode: event.plusCode,
+              }
+            : null,
       },
       eventTypes: await this.eventTypes(),
       categories: await this.prisma.category.findMany({
@@ -242,6 +256,7 @@ export class OrganizerEventsService {
         mode: event.slotMode,
         defaultPrice: event.defaultSlotPrice === null ? null : Number(event.defaultSlotPrice),
         maxSlotsPerVendor: event.maxSlotsPerVendor,
+        priceVisibility: event.slotPriceVisibility,
         vendorFloorPlan: image(event.vendorFloorPlanFile),
         publicFloorPlan: image(event.publicFloorPlanFile),
         list: event.slots.map((slot) => ({
@@ -447,6 +462,42 @@ export class OrganizerEventsService {
       await queueChangeEmails(tx, this.outbox, event, after);
     });
     void this.refresh.refresh([tags.listing, tags.event(eventId)]);
+    return this.setup(userId, eventId);
+  }
+
+  // "Let shoppers order at this event" (00 §4). Turning it off stops new
+  // orders only: placed and accepted ones carry on. The market page reads it
+  // live (00 §4: ordering status is always live), so no page needs a refresh.
+  async updateOrdering(userId: string, eventId: string, enabled: boolean) {
+    await this.prisma.$transaction(async (tx) => {
+      const event = await ownEvent(tx, userId, eventId);
+      await tx.event.update({ where: { id: event.id }, data: { orderingEnabled: enabled } });
+    });
+    return this.setup(userId, eventId);
+  }
+
+  // The venue's map pin (docs/event-shop/00-overview.md §4), confirmed by the
+  // organizer. Its barangay and Plus Code come from the pin, as for addresses.
+  async updateVenuePin(userId: string, eventId: string, input: z.output<typeof venuePinSchema>) {
+    await this.prisma.$transaction(async (tx) => {
+      const event = await ownEvent(tx, userId, eventId);
+      const cities = appConfig().deliveryAreaCities;
+      const found = barangayAt(input.latitude, input.longitude);
+      if (!found || !cities.includes(found.city)) throw new BadRequestException(`Put the pin inside ${cities.join(' or ')}`);
+      await tx.event.update({
+        where: { id: event.id },
+        data: {
+          latitude: input.latitude,
+          longitude: input.longitude,
+          landmark: input.landmark,
+          barangay: found.barangay,
+          barangayPsgcCode: found.barangayPsgcCode,
+          plusCode: plusCode(input.latitude, input.longitude),
+        },
+      });
+    });
+    // The public event page's Get directions uses the pin.
+    void this.refresh.refresh([tags.event(eventId)]);
     return this.setup(userId, eventId);
   }
 }

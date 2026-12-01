@@ -102,7 +102,7 @@ describe('admin users and events', () => {
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
         email: organizer.user.email,
-        phone: '+639171234567',
+        phone: '+639000000001',
         roles: [{ role: 'organizer', name: 'Mega Sale DVO', approvalStatus: 'approved', suspended: false, upcomingEvents: 1 }],
         events: [{ name: 'Black Friday Mega Ukay', status: 'announced', hidden: false }],
         reports: [{ number: 1, reason: 'scam', open: true }],

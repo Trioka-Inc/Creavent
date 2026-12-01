@@ -31,7 +31,9 @@ export const vendorEventCardSchema = z.object({
   city: z.string().nullable(),
   coverUrl: z.string().nullable(),
   organizer: organizerSchema,
-  feeRange: z.string().nullable(),
+  // Left out when the viewer may not see prices (pricesHidden).
+  feeRange: z.string().nullable().optional(),
+  pricesHidden: z.boolean(),
   applicationsCloseAt: z.string().nullable(),
   acceptingApplications: z.boolean(),
   preferredSlots: z.boolean(),
@@ -73,20 +75,24 @@ export const vendorEventSchema = z.object({
       range: z.string(),
       sizes: z.string().nullable(),
       notes: z.string().nullable(),
-      feeRange: z.string().nullable(),
+      feeRange: z.string().nullable().optional(),
       open: z.number().int(),
       total: z.number().int(),
     }),
   ),
   vendorFloorPlanUrl: z.string().nullable(),
   policy: z.string().nullable(),
-  summary: z.object({ feeRange: z.string().nullable(), deadlineHours: z.number().int(), paidTo: z.string().nullable() }),
+  summary: z.object({ feeRange: z.string().nullable().optional(), deadlineHours: z.number().int(), paidTo: z.string().nullable() }),
+  // Slot prices are left out for this viewer: "Price shared after approval".
+  pricesHidden: z.boolean(),
   vendorContactInfo: z.string().nullable(),
   // The viewer's vendor categories, for "Your category is accepted".
   myCategoryIds: z.array(z.uuid()),
   // The viewer's latest application here: the page shows its status and a
   // link instead of Apply (sitemap §3).
   myApplication: z.object({ id: z.uuid(), status: vendorStatusSchema, canReapply: z.boolean().nullable() }).nullable(),
+  // The Shop online card, as on the public page (docs/event-shop/02 P3).
+  shopOnline: z.boolean(),
 });
 export type VendorEvent = z.infer<typeof vendorEventSchema>;
 

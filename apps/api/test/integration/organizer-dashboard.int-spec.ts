@@ -52,7 +52,7 @@ describe('organizer dashboard', () => {
     expect(res.body.upcoming.map((e: { name: string }) => e.name)).toEqual(['Ready draft', 'Open market', 'Undated draft']);
     expect(res.body.past.map((e: { name: string }) => e.name)).toEqual(['Last year']);
     const [readyRow, openRow, undated] = res.body.upcoming;
-    expect(readyRow).toMatchObject({ status: 'draft', typeName: 'Flea market', venueName: 'Damosa Gateway', slotCount: 3, nextStep: 'Open to vendors', startDate: '2027-01-15' });
+    expect(readyRow).toMatchObject({ status: 'draft', typeName: 'Flea market', venueName: 'Lantaw Covered Court', slotCount: 3, nextStep: 'Open to vendors', startDate: '2027-01-15' });
     expect(openRow.nextStep).toBe('Applications open');
     expect(undated).toMatchObject({ startDate: null, slotCount: 0, nextStep: 'Fill in details' });
   });

@@ -27,12 +27,24 @@ describe("BrowseEvents (/vendor/events)", () => {
 
     const card = await screen.findByRole("article", { name: "Lanang Holiday Flea" })
     expect(within(card).getByRole("link", { name: "Lanang Holiday Flea" })).toHaveAttribute("href", "/events/lanang-holiday-flea")
-    expect(within(card).getByText("Fri, Dec 18 to Sun, Dec 20 · 3 PM to 11 PM daily · Damosa Gateway")).toBeInTheDocument()
+    expect(within(card).getByText("Fri, Dec 18 to Sun, Dec 20 · 3 PM to 11 PM daily · Lantaw Covered Court")).toBeInTheDocument()
     expect(within(card).getByText("₱800 to ₱1,500")).toBeInTheDocument()
     expect(within(card).getByText("Preloved clothing: 5 of 12 spots left")).toBeInTheDocument()
     expect(within(card).getByText("Choose a preferred slot")).toBeInTheDocument()
     expect(within(card).getByText("Applications close Thu, Dec 10, 11:59 PM")).toBeInTheDocument()
     expect(screen.getByText("1 event, soonest first")).toBeInTheDocument()
+  })
+
+  // The API leaves the fee out on approved_vendors events (docs/event-shop/02 P1).
+  it("says the price is shared after approval when it is hidden", async () => {
+    const card = cardFixture({ pricesHidden: true })
+    delete card.feeRange
+    vi.mocked(api.GET).mockResolvedValue({ data: { events: [card] }, response: { status: 200 } } as never)
+    renderWithQuery(<BrowseEvents />)
+
+    const article = await screen.findByRole("article", { name: "Lanang Holiday Flea" })
+    expect(within(article).getByText("Price shared after approval")).toBeInTheDocument()
+    expect(within(article).queryByText("Not set")).not.toBeInTheDocument()
   })
 
   it("shows the vendor's own status at the event", async () => {
@@ -94,8 +106,16 @@ describe("EventPageView (/events/[slug])", () => {
     expect(within(slots).getByText("You can choose a preferred slot when you apply. The organizer assigns your slot after approving you.")).toBeInTheDocument()
     expect(screen.getByText("Sanitary permit · Food and drinks only")).toBeInTheDocument()
     expect(screen.getByText("Pay within 24 hours.")).toBeInTheDocument()
-    expect(screen.getByText("Rhea Montemayor · 0917 482 1093")).toBeInTheDocument()
+    expect(screen.getByText("Rhea Montemayor · 0900 000 1093")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Apply as vendor" })).toHaveAttribute("href", "/vendor/events/lanang-holiday-flea/apply")
+  })
+
+  it("offers Shop online under the summary while the market has products online (02 P3)", async () => {
+    show({ view: "vendor", preview: false, event: eventFixture({ status: "announced", shopOnline: true }) })
+    renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
+
+    const card = await screen.findByRole("region", { name: "Shop online" })
+    expect(within(card).getByRole("link", { name: "Shop online" })).toHaveAttribute("href", "/events/lanang-holiday-flea/shop")
   })
 
   it("replaces Apply with Applications closed", async () => {
@@ -143,6 +163,46 @@ describe("EventPageView (/events/[slug])", () => {
     expect(await screen.findByText("Your categories aren't accepted at this event. Check the list below before you apply.")).toBeInTheDocument()
   })
 
+  // An approved_vendors event for a vendor who isn't approved (02 P1).
+  function hiddenEvent(overrides: Parameters<typeof eventFixture>[0] = {}) {
+    const e = eventFixture({ pricesHidden: true, ...overrides })
+    delete e.summary.feeRange
+    for (const g of e.slotGroups) delete g.feeRange
+    return e
+  }
+
+  it("says the price is shared after approval when it is hidden, keeping sizes, notes and open counts", async () => {
+    show({ view: "vendor", preview: false, event: hiddenEvent() })
+    renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
+
+    const summary = await screen.findByRole("region", { name: "Summary" })
+    expect(within(summary).getByText("Price shared after approval")).toBeInTheDocument()
+    expect(within(summary).getByText("24 hours of assignment")).toBeInTheDocument()
+    const slots = screen.getByRole("region", { name: /Slots and prices/ })
+    expect(within(slots).getAllByText("Price shared after approval")).toHaveLength(1)
+    expect(within(slots).queryByText("Price to follow")).not.toBeInTheDocument()
+    expect(within(slots).getByText("B-01 to B-12 · 3 × 3 m · Near the gate")).toBeInTheDocument()
+    expect(within(slots).getByText("4 of 12")).toBeInTheDocument()
+    expect(screen.getByText("Rhea Montemayor · 0900 000 1093")).toBeInTheDocument()
+  })
+
+  it("says when there are no slots yet, without a price line or an empty list", async () => {
+    show({ view: "vendor", preview: false, event: hiddenEvent({ slotGroups: [] }) })
+    renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
+
+    const slots = await screen.findByRole("region", { name: /Slots and prices/ })
+    expect(within(slots).getByText("The organizer hasn't added slots yet.")).toBeInTheDocument()
+    expect(within(slots).queryByText("Price shared after approval")).not.toBeInTheDocument()
+    expect(within(slots).queryByRole("list")).not.toBeInTheDocument()
+  })
+
+  it("tells the organizer's preview that unapproved vendors don't see prices", async () => {
+    show({ view: "vendor", preview: true, event: hiddenEvent() })
+    renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
+
+    expect(await screen.findByText("Preview: vendors you haven't approved see 'Price shared after approval'.")).toBeInTheDocument()
+  })
+
   it("marks the organizer's preview", async () => {
     show({ view: "vendor", preview: true, event: eventFixture({ status: "draft" }) })
     renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
@@ -180,7 +240,7 @@ describe("EventPageView (/events/[slug])", () => {
 
   it("shows a pop-up's host the public view with Manage pop-up, and no vendor preview", async () => {
     show({ view: "public", manage: { eventId: "p1", popup: true }, event: popupEventFixture() })
-    renderWithQuery(<EventPageView slug="lolas-ukay-at-habi-cafe" supportEmail="support@creavent.example">{server}</EventPageView>)
+    renderWithQuery(<EventPageView slug="lolas-ukay-at-pandan-lane-cafe" supportEmail="support@creavent.example">{server}</EventPageView>)
 
     expect(await screen.findByText("Your pop-up, as visitors will see it")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Manage pop-up" })).toHaveAttribute("href", "/vendor/popups/p1")

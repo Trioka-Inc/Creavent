@@ -39,7 +39,7 @@ describe("PopupsPage (/vendor/popups)", () => {
     expect(rows).toHaveLength(2)
     expect(within(rows[0]!).getByText("Announced")).toBeInTheDocument()
     expect(within(rows[0]!).getByText("On the events page")).toBeInTheDocument()
-    expect(within(rows[0]!).getByRole("link", { name: /Edit Lola's Ukay at Habi Café/ })).toHaveAttribute("href", `/vendor/popups/${POPUP_ID}`)
+    expect(within(rows[0]!).getByRole("link", { name: /Edit Lola's Ukay at Pandan Lane Café/ })).toHaveAttribute("href", `/vendor/popups/${POPUP_ID}`)
     expect(within(rows[1]!).getByText("Set the dates and hours")).toBeInTheDocument()
     expect(within(rows[1]!).getByRole("link", { name: /Continue/ })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: /Past/ })).toHaveTextContent("1")

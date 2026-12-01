@@ -54,7 +54,7 @@ describe('the event listing', () => {
     const matina = await make(sari.profile.id, 'Matina Night Flea', weekend, weekend);
     const vintage = await make(tiangge.profile.id, 'Lanang Vintage Swap', plus(9), plus(9));
     const fair = await make(sari.profile.id, 'Pasalubong and Handmade Fair', plus(20), plus(22));
-    await prisma.event.update({ where: { id: fair }, data: { eventTypeId: bazaar.id, venueName: 'Rizal Park' } });
+    await prisma.event.update({ where: { id: fair }, data: { eventTypeId: bazaar.id, venueName: 'Tagpo Fair Grounds' } });
     // Not listed: only open to vendors, a draft, hidden, ended, canceled.
     const open = await readyEvent(prisma, sari.profile.id, { status: 'open_to_vendors', name: 'Bajada Christmas Flea', startsAt: at(plus(30), '16:00'), endsAt: at(plus(30), '22:00') });
     await readyEvent(prisma, sari.profile.id, { name: 'A draft', startsAt: at(plus(3), '16:00'), endsAt: at(plus(3), '22:00') });
@@ -72,7 +72,7 @@ describe('the event listing', () => {
     expect(res.status).toBe(200);
     expect(res.body.today).toBe(today);
     expect(res.body.events.map((e: { name: string }) => e.name)).toEqual(['Matina Night Flea', 'Lanang Vintage Swap', 'Pasalubong and Handmade Fair']);
-    expect(res.body.events[0]).toMatchObject({ typeName: 'Flea market', venueName: 'Damosa Gateway', city: 'Davao City', organizer: { displayName: 'Sari-Sari Collective', approved: true } });
+    expect(res.body.events[0]).toMatchObject({ typeName: 'Flea market', venueName: 'Lantaw Covered Court', city: 'Davao City', organizer: { displayName: 'Sari-Sari Collective', approved: true } });
     expect(res.body.tags).toEqual(expect.arrayContaining(['listing', `event:${matina}`, `event:${vintage}`, `event:${fair}`]));
   });
 
@@ -105,7 +105,7 @@ describe('the event listing', () => {
     const names = async (q: string) => (await listing({ q })).body.events.map((e: { name: string }) => e.name);
 
     expect(await names('vint')).toEqual(['Lanang Vintage Swap']);
-    expect(await names('rizal')).toEqual(['Pasalubong and Handmade Fair']);
+    expect(await names('tagpo')).toEqual(['Pasalubong and Handmade Fair']);
     expect(await names('tiangge')).toEqual(['Lanang Vintage Swap']);
     expect(await names('night matina')).toEqual(['Matina Night Flea']);
     expect(await names('davao')).toHaveLength(3);

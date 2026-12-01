@@ -12,7 +12,7 @@ vi.mock("@/lib/auth-client", () => ({ authClient: { changeEmail: vi.fn(), change
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 
 const vendorRole = { role: "vendor" as const, approvalStatus: null, rejectionReason: null, onboardingStep: 4, suspended: false, suspensionReason: null }
-const me = { ...signedInMe, phone: "+639174821093", roles: [vendorRole] }
+const me = { ...signedInMe, phone: "+639000001093", roles: [vendorRole] }
 const details = {
   passwordChangedAt: "2026-03-02T02:00:00.000Z",
   googleLinked: false,
@@ -27,7 +27,14 @@ const config = { termsVersion: "2026-11-12", privacyVersion: "2026-11-12", minim
 
 function serve(overrides: { me?: object; details?: object } = {}) {
   vi.mocked(api.GET).mockImplementation((async (path: string) => ({
-    data: path === "/api/me" ? { ...me, ...overrides.me } : path === "/api/account" ? { ...details, ...overrides.details } : config,
+    data:
+      path === "/api/me"
+        ? { ...me, ...overrides.me }
+        : path === "/api/account"
+          ? { ...details, ...overrides.details }
+          : path === "/api/me/addresses"
+            ? { addresses: [] }
+            : config,
     response: { status: 200 },
   })) as never)
 }
@@ -40,17 +47,19 @@ beforeEach(() => {
 })
 
 describe("AccountPage", () => {
-  it("has the four sections, with links to each", async () => {
+  it("has the five sections, with links to each", async () => {
     renderWithQuery(<AccountPage />)
 
     const nav = await screen.findByRole("navigation", { name: "Account sections" })
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual([
       "Personal details",
+      "Delivery addresses",
       "Email and sign-in",
       "Roles",
       "Terms and privacy",
     ])
     expect(section("Personal details")).toBeInTheDocument()
+    expect(await within(section("Delivery addresses")).findByText("No delivery addresses yet.")).toBeInTheDocument()
   })
 
   it("saves the name and mobile number together", async () => {
@@ -62,7 +71,7 @@ describe("AccountPage", () => {
     await userEvent.type(name, "Maria Clara")
     await userEvent.click(within(section("Personal details")).getByRole("button", { name: "Save details" }))
 
-    expect(api.PATCH).toHaveBeenCalledWith("/api/me", { body: { fullName: "Maria Clara", phone: "9174821093" } })
+    expect(api.PATCH).toHaveBeenCalledWith("/api/me", { body: { fullName: "Maria Clara", phone: "9000001093" } })
   })
 
   it("shows the email as confirmed and changes it from a form that opens on demand", async () => {

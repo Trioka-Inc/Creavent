@@ -19,10 +19,10 @@ describe('accounts data rules', () => {
   });
 
   it('refuses a second account with the same email in different letter case', async () => {
-    await createUser(prisma, { email: 'Maria.Santos@gmail.com' });
+    await createUser(prisma, { email: 'Maria.Santos@example.test' });
 
     await expect(
-      createUser(prisma, { email: 'maria.santos@GMAIL.com' }),
+      createUser(prisma, { email: 'maria.santos@EXAMPLE.test' }),
     ).rejects.toThrow(/Unique constraint/);
   });
 

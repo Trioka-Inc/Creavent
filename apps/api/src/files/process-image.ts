@@ -17,6 +17,9 @@ const resize: Record<UploadPurpose, ResizeOptions> = {
   public_floor_plan: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
   application_document: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
   payment_proof: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
+  // Light enough for a grid of tiles on a slow phone, and still sharp in the
+  // product sheet at 2x (docs/event-shop/01-data-and-api.md §2.3).
+  product_photo: { width: 800, height: 800, fit: 'inside', withoutEnlargement: true },
 };
 
 // Event covers are 16:9, at most 1600 x 900, and never enlarged (spec §11.5).

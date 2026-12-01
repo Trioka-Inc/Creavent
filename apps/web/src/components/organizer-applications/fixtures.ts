@@ -48,7 +48,7 @@ export function detailFixture(overrides: Partial<ApplicationDetail> = {}): Appli
     canReapply: null,
     policyAcceptedAt: "2026-11-10T02:00:00.000Z",
     event: { id: EVENT_A, name: "Lanang Holiday Flea", slug: "lanang-holiday-flea", startDate: "2026-12-18", endDate: "2026-12-20", preferredSlots: true, vendorFloorPlanUrl: null },
-    vendor: { shopName: "Tahi-Tahi PH", slug: "tahi-tahi-ph", avatarUrl: null, description: "Hand-embroidered pouches.", products: "Pouches, totes", photoUrls: ["https://files.test/p1.webp"], fullName: "Carla Dizon", phone: "+639181234567" },
+    vendor: { shopName: "Tahi-Tahi PH", slug: "tahi-tahi-ph", avatarUrl: null, description: "Hand-embroidered pouches.", products: "Pouches, totes", photoUrls: ["https://files.test/p1.webp"], fullName: "Carla Dizon", phone: "+639000000002" },
     categories: [{ name: "Handmade and crafts", approved: 6, max: 8 }],
     documents: [
       { id: "d1", name: "Barangay business clearance", url: "/api/files/f1", isPdf: false, uploadedAt: "2026-11-10T02:00:00.000Z" },

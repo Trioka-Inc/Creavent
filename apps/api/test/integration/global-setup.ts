@@ -17,6 +17,8 @@ export default async function setup(project: TestProject) {
     cwd: `${import.meta.dirname}/../..`,
     env: { ...process.env, DATABASE_URL: databaseUrl },
     stdio: 'inherit',
+    // pnpm is a .cmd shim on Windows, which Node only starts through a shell.
+    shell: process.platform === 'win32',
   });
 
   project.provide('databaseUrl', databaseUrl);

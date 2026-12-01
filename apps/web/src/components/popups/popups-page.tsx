@@ -53,8 +53,8 @@ export function PopupsPage() {
         </Alert>
       )}
 
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
-        <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
+        <div className="@container flex flex-col gap-4">
           {none ? (
             <section className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-5 md:p-6">
               <h2 className="text-h2">Host your own pop-up</h2>
@@ -156,7 +156,9 @@ function Row({ row: r }: { row: PopupRow }) {
   const action = r.status === "draft" ? "Continue" : r.status === "announced" ? "Edit" : "Open"
   const schedule = formatSchedule(r)
   return (
-    <article aria-labelledby={id} className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-4 md:flex-nowrap md:items-center md:gap-5">
+    // As the organizer's event rows: one line only when the list (the column
+    // beside the host card) is at least 48rem wide, so the name keeps room.
+    <article aria-labelledby={id} className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-surface p-4 @min-[48rem]:flex-nowrap @min-[48rem]:items-center @min-[48rem]:gap-5">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         {r.startDate ? (
           <DateStamp date={stampDate(r.startDate)} endDay={days > 1 && r.endDate ? Number(r.endDate.slice(8)) : undefined} />
@@ -166,18 +168,18 @@ function Row({ row: r }: { row: PopupRow }) {
           </span>
         )}
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 id={id} className="text-label font-semibold">
+          <h3 id={id} className="text-label font-semibold break-words">
             {r.name}
           </h3>
           <p className="text-cap text-muted">{[schedule, r.venueName].filter(Boolean).join(" · ") || "Dates and venue not set yet"}</p>
         </div>
       </div>
-      <div className="order-3 flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 md:order-2 md:w-[300px] md:flex-none md:border-t-0 md:pt-0">
+      <div className="order-3 flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3 @min-[48rem]:order-2 @min-[48rem]:w-[300px] @min-[48rem]:flex-none @min-[48rem]:border-t-0 @min-[48rem]:pt-0">
         <EventStatusBadge status={r.status} />
         {r.hidden && <Badge tone="danger">Hidden</Badge>}
         <span className="text-sm text-muted">{r.nextStep}</span>
       </div>
-      <Button asChild variant="secondary" className="order-2 flex-none md:order-3">
+      <Button asChild variant="secondary" className="order-2 flex-none @min-[48rem]:order-3">
         <Link href={`/vendor/popups/${r.id}`} aria-label={`${action} ${r.name}`}>
           {action}
         </Link>

@@ -205,6 +205,14 @@ The upload rules are in [Feature specification §11](feature-specification.md#11
 - **Search:** Postgres full-text search with filters for event type, location (city), and date, as in spec §7. The listing's List and Calendar views use the same filtered data. No separate search service and no map search in the MVP. There is no vendor search (spec §7.2).
 - **Language:** English only. No translation setup.
 
+### 8.1 Maps (event shop)
+
+Delivery addresses and the event venue are placed with a map pin (`docs/event-shop/01-data-and-api.md` §5.3, `02-flows-and-pages.md`).
+
+- **Map:** the Google Maps JavaScript API with Place Autocomplete when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is set in the web app (Google needs billing; the key is public, so restrict it to the site's origins and to the Maps JavaScript API and Places API (New)). Without it, in development and production, MapLibre GL JS with OpenFreeMap tiles, which need no key and have no request limits; attribution is required, and MapLibre shows it.
+- **Place search without Google:** LocationIQ Autocomplete through the API (`GET /api/me/addresses/search`, `LOCATIONIQ_KEY` on the API, never sent to the browser). The free plan allows 5,000 requests a day and asks for a visible "Search by LocationIQ.com" link, which the results show. The API limits each signed-in user to 2 searches a second, 30 a minute and 500 a day. Without the key there is no search box; the pin and Use my location still work.
+- **Barangay and Plus Code:** worked out by the API offline, from the PSGC barangay boundaries in `apps/api/data/barangays.geojson` (`apps/api/data/README.md`) and a local Plus Code encoder. No map service is called for them.
+
 ## 9. Environments, deploys, and backups
 
 ### 9.1 Environments

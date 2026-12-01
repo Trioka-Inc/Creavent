@@ -270,12 +270,12 @@ These don't stop any phase. They must be done before real users' data is collect
 Check a feature when its commit is on the phase branch with its tests passing. Check the milestone when the phase PR is merged and the milestone works on staging, and note the PR next to it.
 
 **Phase 0: Foundation**
-- [x] Codebase setup: monorepo, web and API skeletons, design tokens and components ([Aycees/Creavent#4](https://github.com/Aycees/Creavent/pull/4))
-- [x] 0.1 CI ([Aycees/Creavent#6](https://github.com/Aycees/Creavent/pull/6))
-- [x] 0.2 Staging config ([Aycees/Creavent#7](https://github.com/Aycees/Creavent/pull/7))
-- [x] 0.3 API conventions ([Aycees/Creavent#9](https://github.com/Aycees/Creavent/pull/9))
-- [x] 0.4 Test setup ([Aycees/Creavent#8](https://github.com/Aycees/Creavent/pull/8))
-- [x] 0.5 Page shells ([Aycees/Creavent#10](https://github.com/Aycees/Creavent/pull/10))
+- [x] Codebase setup: monorepo, web and API skeletons, design tokens and components ([Trioka-Inc/Creavent#4](https://github.com/Trioka-Inc/Creavent/pull/4))
+- [x] 0.1 CI ([Trioka-Inc/Creavent#6](https://github.com/Trioka-Inc/Creavent/pull/6))
+- [x] 0.2 Staging config ([Trioka-Inc/Creavent#7](https://github.com/Trioka-Inc/Creavent/pull/7))
+- [x] 0.3 API conventions ([Trioka-Inc/Creavent#9](https://github.com/Trioka-Inc/Creavent/pull/9))
+- [x] 0.4 Test setup ([Trioka-Inc/Creavent#8](https://github.com/Trioka-Inc/Creavent/pull/8))
+- [x] 0.5 Page shells ([Trioka-Inc/Creavent#10](https://github.com/Trioka-Inc/Creavent/pull/10))
 - [x] **M0** CI and the app shells work (2026-11-13)
 
 **Phase 1: Accounts and approval**
@@ -287,7 +287,7 @@ Check a feature when its commit is on the phase branch with its tests passing. C
 - [x] 1.6 Organizer onboarding (branch `feat/phase-1-accounts`)
 - [x] 1.7 Admin approvals (branch `feat/phase-1-accounts`)
 - [x] 1.8 Account page (branch `feat/phase-1-accounts`)
-- [x] **M1** An organizer signs up and gets approved ([Aycees/Creavent#12](https://github.com/Aycees/Creavent/pull/12), merged 2026-11-14; works on a local run from `main`)
+- [x] **M1** An organizer signs up and gets approved ([Trioka-Inc/Creavent#12](https://github.com/Trioka-Inc/Creavent/pull/12), merged 2026-11-14; works on a local run from `main`)
 
 **Phase 2: Events**
 - [x] 2.1 Create a draft (branch `feat/phase-2-events`)
@@ -337,6 +337,17 @@ Check a feature when its commit is on the phase branch with its tests passing. C
 - [x] 6.4 Public pages (branch `feat/phase-6-popup-events`)
 - [x] 6.5 Moderation (branch `feat/phase-6-popup-events`)
 - [ ] **M6** A vendor hosts a pop-up that an attendee finds
+
+**Event shop** (outside the phase plan: built in the prototype repo, `Trioka-Inc/creavent-prototype`, and brought in on branch `feat/event-shop`; `docs/event-shop/`, state in `STATUS.md`)
+- [x] B1 Slot price privacy
+- [x] B2 Vendor products
+- [x] B3 Shopper accounts and addresses, the venue pin, the market online, shops-first browse
+- [x] B4 Ordering from a booth
+- [x] B5 Test payments (Maya sandbox)
+- [x] B6 Delivery booked by staff in Maxim
+- [x] B7 Counts page and demo seed
+- [x] B8 Automatic delivery booking with a test courier
+- [ ] Open questions on the concept's differences (`docs/open-questions.md`, Event shop)
 
 **Phase 7: Launch readiness**
 - [ ] 7.1 Legal answers

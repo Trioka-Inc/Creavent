@@ -21,12 +21,28 @@ beforeEach(() => {
 
 function serve(currentSlotLabel: string | null, slotsRequested = 1) {
   vi.mocked(api.GET).mockResolvedValue({
-    data: { currentSlotLabel, slotsRequested, preferredSlotIds: [], vendorFloorPlanUrl: null, slotGroups: groups },
+    data: { currentSlotLabel, slotsRequested, preferredSlotIds: [], vendorFloorPlanUrl: null, slotGroups: groups, pricesHidden: false },
     response: { status: 200 },
   } as never)
 }
 
 describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
+  // Not approved yet, on an approved_vendors event (docs/event-shop/01 §4.3).
+  it("says the price is shared after approval when it is hidden", async () => {
+    const hidden = applyFormFixture().slotGroups
+    for (const s of hidden.flatMap((g) => g.slots)) delete s.price
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { currentSlotLabel: null, slotsRequested: 1, preferredSlotIds: [], vendorFloorPlanUrl: null, slotGroups: hidden, pricesHidden: true },
+      response: { status: 200 },
+    } as never)
+    renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
+
+    await userEvent.click(await screen.findByRole("button", { name: "B-01, open" }))
+
+    expect(screen.getByText("Price shared after approval")).toBeInTheDocument()
+    expect(screen.queryByText(/₱/)).not.toBeInTheDocument()
+  })
+
   it("swaps an unpaid slot for the new pick", async () => {
     serve("A-01")
     vi.mocked(api.POST).mockResolvedValue({ data: {}, response: { status: 201 } } as never)

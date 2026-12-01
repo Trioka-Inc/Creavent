@@ -95,6 +95,28 @@ describe('reports', () => {
       expect(await prisma.report.count()).toBe(1);
     });
 
+    it("answers at once while the reporter's last report is still being sent, never a 500 from a long wait", async () => {
+      const { event } = await announcedEvent();
+      const { vendor, browser } = await vendorBrowser();
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      const held = prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`report:${vendor.user.id}`}::text))`;
+          await released;
+        },
+        { timeout: 20_000 },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      const res = await browser.post('/api/reports').send({ targetType: 'event', targetId: event.id, reason: 'scam' });
+      release();
+      await held;
+
+      expect(res).toMatchObject({ status: 409, body: { message: 'Your last report is still being sent. Wait a moment, then try again.' } });
+      expect(await prisma.report.count()).toBe(0);
+    });
+
     it("can't report yourself or your own event", async () => {
       const { organizer, event } = await announcedEvent();
       const browser = await signInAs(app, organizer.user.email);

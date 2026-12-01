@@ -7,6 +7,8 @@ import Link from "next/link"
 import * as React from "react"
 
 import { YourPopups } from "@/components/popups/your-popups"
+import { NewOrderRows } from "@/components/vendor-orders/inbox"
+import { useLiveOrders } from "@/components/vendor-orders/live"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,6 +18,7 @@ import { formatDateTime, formatDay, formatDeadline, formatSchedule, stampDate } 
 
 // /vendor (spec §4.6, mockup VendorDashboard).
 export function VendorDashboardPage() {
+  const waiting = useLiveOrders()?.inbox?.openCount ?? 0
   const { data, isError } = useQuery({
     queryKey: ["vendor-dashboard"],
     queryFn: async (): Promise<VendorDashboard> => {
@@ -37,26 +40,33 @@ export function VendorDashboardPage() {
 
       <section aria-labelledby="action-h" className="flex flex-col gap-3">
         <h2 id="action-h" className="text-h2">Needs your action</h2>
-        {data.needsAction.length === 0 ? (
-          <p className="text-sm text-muted">Nothing needs your action.</p>
-        ) : (
-          data.needsAction.map((n) => (
-            <div key={n.applicationId} className="flex flex-wrap items-center gap-4 rounded-lg border border-warning bg-warning-soft p-4 md:p-5">
-              {n.startDate && <DateStamp date={stampDate(n.startDate)} />}
-              <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
-                <p className="text-cap font-semibold text-warning-ink">{n.rejected ? "Proof rejected: upload a new one" : `Payment due ${formatDeadline(n.deadlineAt)}`}</p>
-                <p className="text-label font-semibold">{`Pay ${formatPeso(n.amountDue)} for ${slotWords(n.slotLabel)} at ${n.eventName}`}</p>
-                <p className="text-sm">{`Send it to ${n.organizerName}${n.paidTo ? ` by ${n.paidTo}` : ""}, then upload your receipt.`}</p>
-              </div>
-              <Button asChild className="max-md:w-full">
-                <Link href={`/vendor/applications/${n.applicationId}`}>Upload proof of payment</Link>
-              </Button>
+        {data.needsAction.length === 0 && !data.productsNudge && waiting === 0 && <p className="text-sm text-muted">Nothing needs your action.</p>}
+        <NewOrderRows />
+        {data.needsAction.map((n) => (
+          <div key={n.applicationId} className="flex flex-wrap items-center gap-4 rounded-lg border border-warning bg-warning-soft p-4 md:p-5">
+            {n.startDate && <DateStamp date={stampDate(n.startDate)} />}
+            <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
+              <p className="text-cap font-semibold text-warning-ink">{n.rejected ? "Proof rejected: upload a new one" : `Payment due ${formatDeadline(n.deadlineAt)}`}</p>
+              <p className="text-label font-semibold">{`Pay ${formatPeso(n.amountDue)} for ${slotWords(n.slotLabel)} at ${n.eventName}`}</p>
+              <p className="text-sm">{`Send it to ${n.organizerName}${n.paidTo ? ` by ${n.paidTo}` : ""}, then upload your receipt.`}</p>
             </div>
-          ))
+            <Button asChild className="max-md:w-full">
+              <Link href={`/vendor/applications/${n.applicationId}`}>Upload proof of payment</Link>
+            </Button>
+          </div>
+        ))}
+        {/* docs/event-shop/02-flows-and-pages.md §3.3. On phones it is also the way to Products. */}
+        {data.productsNudge && (
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface p-4 md:p-5">
+            <p className="min-w-0 flex-[1_1_240px] text-label font-semibold">{`Add products so customers can order from your booth at ${data.productsNudge.eventName}.`}</p>
+            <Button asChild variant="secondary" className="max-md:w-full">
+              <Link href="/vendor/products/new">Add a product</Link>
+            </Button>
+          </div>
         )}
       </section>
 
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-8">
+      <div className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_340px] @min-[44rem]:items-start @min-[44rem]:gap-8">
         <section aria-labelledby="apps-h" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="apps-h" className="text-h2">Applications</h2>

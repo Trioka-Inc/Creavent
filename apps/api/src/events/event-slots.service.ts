@@ -96,6 +96,7 @@ export class EventSlotsService {
           defaultSlotPrice: input.defaultPrice,
           vendorFloorPlanFileId: input.vendorFloorPlanFileId,
           maxSlotsPerVendor: input.maxSlotsPerVendor,
+          slotPriceVisibility: input.priceVisibility,
         },
       });
     });

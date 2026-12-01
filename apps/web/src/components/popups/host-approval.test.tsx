@@ -14,7 +14,7 @@ function serve(host: HostApproval) {
   vi.mocked(api.GET).mockImplementation(((path: string) =>
     Promise.resolve(
       path === "/api/public-config"
-        ? { data: { supportEmail: "support@creavent.ph", googleSignIn: false }, response: { status: 200 } }
+        ? { data: { supportEmail: "support@example.test", googleSignIn: false }, response: { status: 200 } }
         : { data: host, response: { status: 200 } }
     )) as never)
 }
@@ -44,19 +44,19 @@ describe("HostApprovalPage (/vendor/host-approval)", () => {
     vi.mocked(api.POST).mockResolvedValue({ data: hostApproval({ status: "pending_review" }), response: { status: 200 } } as never)
     renderWithQuery(<HostApprovalPage />)
 
-    await userEvent.type(await screen.findByLabelText("Link to your shop's page"), "instagram.com/tahistudio.dvo{Enter}")
+    await userEvent.type(await screen.findByLabelText("Link to your shop's page"), "instagram.example.test/tahi-studio{Enter}")
     await userEvent.click(screen.getByRole("button", { name: "Submit for review" }))
 
-    expect(api.POST).toHaveBeenCalledWith("/api/vendor/host-approval", { body: { socialLinks: ["instagram.com/tahistudio.dvo"] } })
+    expect(api.POST).toHaveBeenCalledWith("/api/vendor/host-approval", { body: { socialLinks: ["instagram.example.test/tahi-studio"] } })
   })
 
   it("shows the links being checked while pending", async () => {
-    serve(hostApproval({ status: "pending_review", submittedAt: "2026-11-12T02:00:00.000Z", socialLinks: ["https://instagram.com/tahistudio.dvo"] }))
+    serve(hostApproval({ status: "pending_review", submittedAt: "2026-11-12T02:00:00.000Z", socialLinks: ["https://instagram.example.test/tahi-studio"] }))
     renderWithQuery(<HostApprovalPage />)
 
     expect(await screen.findByRole("heading", { name: "We're checking your shop" })).toBeInTheDocument()
     expect(screen.getByText(/Submitted Thu, Nov 12/)).toBeInTheDocument()
-    expect(within(screen.getByRole("list", { name: "Links we're checking" })).getByText("instagram.com/tahistudio.dvo")).toBeInTheDocument()
+    expect(within(screen.getByRole("list", { name: "Links we're checking" })).getByText("instagram.example.test/tahi-studio")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /Submit/ })).not.toBeInTheDocument()
   })
 
@@ -71,7 +71,7 @@ describe("HostApprovalPage (/vendor/host-approval)", () => {
   })
 
   it("shows the reason after a rejection and lets the vendor resubmit", async () => {
-    serve(hostApproval({ status: "rejected", decidedAt: "2026-11-13T02:00:00.000Z", rejectionReason: "Your Instagram has no posts yet.", socialLinks: ["https://instagram.com/tahistudio.dvo"] }))
+    serve(hostApproval({ status: "rejected", decidedAt: "2026-11-13T02:00:00.000Z", rejectionReason: "Your Instagram has no posts yet.", socialLinks: ["https://instagram.example.test/tahi-studio"] }))
     vi.mocked(api.POST).mockResolvedValue({ data: hostApproval({ status: "pending_review" }), response: { status: 200 } } as never)
     renderWithQuery(<HostApprovalPage />)
 
@@ -79,7 +79,7 @@ describe("HostApprovalPage (/vendor/host-approval)", () => {
     expect(screen.getByText(/Your Instagram has no posts yet/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Resubmit for review" }))
 
-    expect(api.POST).toHaveBeenCalledWith("/api/vendor/host-approval", { body: { socialLinks: ["https://instagram.com/tahistudio.dvo"] } })
+    expect(api.POST).toHaveBeenCalledWith("/api/vendor/host-approval", { body: { socialLinks: ["https://instagram.example.test/tahi-studio"] } })
   })
 
   it("explains a revoke: pop-ups hidden, selling elsewhere still works, and how to host again", async () => {
@@ -89,7 +89,7 @@ describe("HostApprovalPage (/vendor/host-approval)", () => {
     expect(await screen.findByRole("heading", { name: "Your host approval was revoked" })).toBeInTheDocument()
     expect(screen.getByText("Revoked")).toBeInTheDocument()
     expect(screen.getByText(/Your announced pop-ups are hidden/)).toBeInTheDocument()
-    expect(await screen.findByRole("link", { name: "support@creavent.ph" })).toHaveAttribute("href", "mailto:support@creavent.ph")
+    expect(await screen.findByRole("link", { name: "support@example.test" })).toHaveAttribute("href", "mailto:support@example.test")
     expect(screen.getByRole("button", { name: "Resubmit for review" })).toBeInTheDocument()
   })
 })

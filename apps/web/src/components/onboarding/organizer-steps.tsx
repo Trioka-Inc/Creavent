@@ -134,7 +134,7 @@ export function OrganizerContactStep({ state, onBack, finishLater }: StepProps) 
       />
       <Field label="Mobile number" required htmlFor="phone" error={errors.phone?.message}>
         <InputPrefix prefix="+63">
-          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="917 123 4567" aria-invalid={!!errors.phone} {...register("phone")} />
+          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="900 000 0000" aria-invalid={!!errors.phone} {...register("phone")} />
         </InputPrefix>
       </Field>
       <Field

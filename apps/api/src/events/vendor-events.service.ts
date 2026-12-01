@@ -16,8 +16,9 @@ import { approvedPerCategory, spotsLeft } from '../applications/category-counts.
 import { takenSlotIds } from '../applications/slot-status.js';
 import { FilesService } from '../files/files.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { PublicPagesService } from '../public/public-pages.service.js';
+import { PublicPagesService, sellingOnline, shopOnline } from '../public/public-pages.service.js';
 import { organizerOf } from './event-status.js';
+import { eventsWithVisiblePrices } from './slot-prices.js';
 
 const include = {
   eventType: true,
@@ -44,9 +45,9 @@ export class VendorEventsService {
 
   // Visible events open to vendors or announced that haven't ended, soonest
   // first.
-  async browse(userId: string, query: z.output<typeof vendorEventsQuerySchema>): Promise<{ events: VendorEventCard[] }> {
+  async browse(viewer: SessionUser, query: z.output<typeof vendorEventsQuerySchema>): Promise<{ events: VendorEventCard[] }> {
     // Browsing only shows: a suspended vendor can still look (decision R8).
-    const vendor = await vendorProfile(this.prisma, userId, { read: true });
+    const vendor = await vendorProfile(this.prisma, viewer.id, { read: true });
     const now = new Date();
     // Events that end today or later, by the Manila day (flow 4).
     const startOfToday = new Date(`${manilaParts(now).date}T00:00:00+08:00`);
@@ -77,6 +78,7 @@ export class VendorEventsService {
       counts.set(row.application.eventId, perEvent);
     }
     const latest = await this.latestApplications(vendor.id, ids);
+    const visible = await eventsWithVisiblePrices(this.prisma, viewer, events);
     return {
       events: events.map((e) => ({
         slug: e.slug,
@@ -88,7 +90,9 @@ export class VendorEventsService {
         city: e.city,
         coverUrl: e.coverFile ? this.files.url(e.coverFile.storageKey) : null,
         organizer: this.organizer(e),
-        feeRange: formatPriceRange(prices(e)),
+        // Left out, not blanked, when hidden: the JSON is readable (01 §4.1).
+        ...(visible.has(e.id) ? { feeRange: formatPriceRange(prices(e)) } : {}),
+        pricesHidden: !visible.has(e.id),
         applicationsCloseAt: closeAt(e),
         acceptingApplications: accepting(e, now),
         preferredSlots: e.slotMode === 'vendor_preference',
@@ -125,18 +129,26 @@ export class VendorEventsService {
     if (isOrganizer && as !== 'vendor') {
       return { view: 'public', event: await this.publicPages.publicEventById(event.id), manage: { eventId: event.id, popup: false } };
     }
-    if (isOrganizer || isAdmin) return { view: 'vendor', preview: true, event: await this.vendorView(event, viewer!.id) };
+    // Preview as vendor shows what a vendor without an approved application
+    // sees, so the organizer gets the hidden view; admins still see prices.
+    if (isOrganizer || isAdmin) {
+      const showPrices = isAdmin || event.slotPriceVisibility === 'all_vendors';
+      return { view: 'vendor', preview: true, event: await this.vendorView(event, viewer!.id, showPrices) };
+    }
     if (event.status === 'draft' || event.moderationState === 'hidden') throw new NotFoundException('Event not found');
 
     const vendor = viewer
       ? await this.prisma.userRole.findUnique({ where: { userId_role: { userId: viewer.id, role: 'vendor' } } })
       : null;
-    if (vendor && !vendor.suspendedAt) return { view: 'vendor', preview: false, event: await this.vendorView(event, viewer!.id) };
+    if (vendor && !vendor.suspendedAt) {
+      const showPrices = (await eventsWithVisiblePrices(this.prisma, viewer!, [event])).has(event.id);
+      return { view: 'vendor', preview: false, event: await this.vendorView(event, viewer!.id, showPrices) };
+    }
     const { page } = await this.publicPages.event(slug);
     return page.view === 'public' ? { ...page, manage: null } : page;
   }
 
-  private async vendorView(e: FullEvent, viewerId: string) {
+  private async vendorView(e: FullEvent, viewerId: string, showPrices: boolean) {
     const now = new Date();
     const mine = await this.prisma.vendorProfileCategory.findMany({
       where: { vendorProfile: { userId: viewerId } },
@@ -174,7 +186,7 @@ export class VendorEventsService {
           range: g.slots.length > 1 ? `${g.slots[0].label} to ${g.slots[g.slots.length - 1].label}` : g.slots[0].label,
           sizes: sizes.length ? sizes.join(', ') : null,
           notes: notes.length ? notes.join(', ') : null,
-          feeRange: formatPriceRange(groupPrices),
+          ...(showPrices ? { feeRange: formatPriceRange(groupPrices) } : {}),
           open: g.slots.filter((s) => !taken.has(s.id)).length,
           total: g.slots.length,
         };
@@ -182,13 +194,15 @@ export class VendorEventsService {
       vendorFloorPlanUrl: e.vendorFloorPlanFile ? this.files.url(e.vendorFloorPlanFile.storageKey) : null,
       policy: e.policyText,
       summary: {
-        feeRange: formatPriceRange(prices(e)),
+        ...(showPrices ? { feeRange: formatPriceRange(prices(e)) } : {}),
         deadlineHours: e.paymentDeadlineHours,
         paidTo: channels.length ? channels.join(' or ') : null,
       },
+      pricesHidden: !showPrices,
       vendorContactInfo: e.vendorContactInfo,
       myCategoryIds: mine.map((c) => c.categoryId),
       myApplication: latest ?? null,
+      shopOnline: shopOnline({ ...e, _count: { assignments: await this.prisma.slotAssignment.count({ where: { eventId: e.id, ...sellingOnline } }) } }),
     };
   }
 

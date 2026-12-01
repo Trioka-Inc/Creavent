@@ -65,7 +65,7 @@ describe('reviewing applications', () => {
     expect(res.body.applications[0]).toMatchObject({
       id: s.application.id,
       status: 'submitted',
-      vendor: { shopName: "Lola's Ukay", phone: '+639181234567' },
+      vendor: { shopName: "Lola's Ukay", phone: '+639000000002' },
       categories: [{ id: s.preloved.id, name: 'Preloved clothing' }],
       documents: [{ name: 'Barangay business clearance', url: `/api/files/${file.id}`, isPdf: false }],
       slotsRequested: 1,

@@ -15,6 +15,7 @@ export const uploadPurposeSchema = z.enum([
   'public_floor_plan',
   'application_document',
   'payment_proof',
+  'product_photo',
 ]);
 export type UploadPurpose = z.infer<typeof uploadPurposeSchema>;
 
@@ -36,6 +37,7 @@ export const uploadRules: Record<
   public_floor_plan: { maxBytes: 10 * MB, label: 'Public floor plan' },
   application_document: { maxBytes: 10 * MB, label: 'Document', private: true, pdf: true },
   payment_proof: { maxBytes: 10 * MB, label: 'Proof of payment', private: true },
+  product_photo: { maxBytes: 10 * MB, label: 'Product photo' },
 };
 
 // Step 1, Ask: what the browser is about to upload.

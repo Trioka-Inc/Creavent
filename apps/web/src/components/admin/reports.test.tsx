@@ -205,7 +205,7 @@ describe("ReportReview", () => {
       target: {
         type: "event",
         id: eventId,
-        name: "Lola's Ukay at Habi Café",
+        name: "Lola's Ukay at Pandan Lane Café",
         subtitle: "Pop-up by Lola's Ukay · announced",
         startsAt: null,
         organizer: null,

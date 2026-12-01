@@ -72,11 +72,33 @@ describe("event setup header", () => {
     expect(screen.getByRole("menuitem", { name: "See the public page" })).toHaveAttribute("href", "/events/matina-night-flea-january")
   })
 
+  // The header wraps a long name instead of cutting it (the layout itself is
+  // checked in screenshots), so the page title stays whole.
+  it("keeps a 100-character event name whole as the page heading", async () => {
+    const name = "Lanang Holiday Flea and Pasalubong Fair for Local Makers, Growers, Thrifters and Home Cooks of Davao"
+    const base = setupFixture()
+    setup = setupFixture({ status: "open_to_vendors", applicationsOpen: true, checklist: ready, details: { ...base.details, name } })
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    expect(await screen.findByRole("heading", { level: 1, name })).toBeInTheDocument()
+  })
+
   it("keeps the setup sections as tabs", async () => {
     setup = setupFixture({ status: "open_to_vendors", applicationsOpen: true, checklist: ready })
     renderWithQuery(<EventSetupPage id={EVENT_ID} />)
 
     const sections = await screen.findByRole("tablist", { name: "Event setup" })
     expect(within(sections).getAllByRole("tab")).toHaveLength(6)
+  })
+
+  // Touch targets stay 44 px (h-11) at every width: tablets are touch screens too.
+  it("keeps every setup tab 44 px tall at all widths", async () => {
+    setup = setupFixture({ status: "open_to_vendors", applicationsOpen: true, checklist: ready })
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    for (const tab of within(await screen.findByRole("tablist", { name: "Event setup" })).getAllByRole("tab")) {
+      expect(tab).toHaveClass("h-11")
+      expect(tab.className).not.toMatch(/:h-(?!11\b)\d+/)
+    }
   })
 })

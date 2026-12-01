@@ -9,6 +9,7 @@ import { initialsOf } from "@/lib/shell-user"
 
 import { joinedMonth, PastRow } from "./organizer-page"
 import { SocialLinks } from "./social-links"
+import { VendorProducts } from "./vendor-products"
 
 // /vendors/[slug] (spec §7.2, mockup VendorP4). No contact form, and never
 // the phone, email, applications, documents, or payments.
@@ -95,6 +96,8 @@ export function VendorPageView({ page, supportEmail, report }: { page: PublicVen
           </section>
         )}
       </section>
+
+      {page.catalog.length > 0 && <VendorProducts products={page.catalog} />}
 
       {v.photos.length > 0 && (
         <section aria-labelledby="photos-h" className="flex flex-col gap-4">

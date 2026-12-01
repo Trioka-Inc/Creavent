@@ -82,7 +82,7 @@ describe('assigning slots', () => {
     expect(assignment).toMatchObject({ status: 'assigned', vendorProfileId: s.vendor.profile.id, assignedById: s.organizer.user.id });
     expect(Number(assignment.priceLocked)).toBe(1500);
     expect(assignment.paymentInstructionsSnapshot).toEqual([
-      expect.objectContaining({ channel: 'gcash', label: 'GCash, Rhea M.', accountNumber: '0917 482 1093' }),
+      expect.objectContaining({ channel: 'gcash', label: 'GCash, Rhea M.', accountNumber: '0900 000 1093' }),
     ]);
     const hours = (assignment.deadlineAt.getTime() - before) / 3_600_000;
     expect(hours).toBeGreaterThan(23.9);

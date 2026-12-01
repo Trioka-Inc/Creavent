@@ -105,7 +105,7 @@ export function HostApprovalPage() {
 
   // Not submitted, rejected, or revoked: the request form.
   return (
-    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,600px)_280px] md:items-start md:gap-8">
+    <div className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,600px)_280px] @min-[44rem]:items-start @min-[44rem]:gap-8">
       <div className="flex flex-col gap-6">
         {host.revoked ? (
           <Header badge={<Badge tone="danger">Revoked</Badge>} title="Your host approval was revoked">
@@ -135,7 +135,7 @@ export function HostApprovalPage() {
         )}
         <RequestForm host={host} />
       </div>
-      <aside className="flex flex-col gap-4 md:pt-10">
+      <aside className="flex flex-col gap-4 @min-[44rem]:pt-10">
         <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
           <h2 className="text-label font-semibold">What we check</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">

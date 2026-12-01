@@ -40,6 +40,7 @@ const needsRole: Partial<Record<UploadPurpose, 'vendor' | 'organizer' | 'either'
   public_floor_plan: 'organizer',
   application_document: 'vendor',
   payment_proof: 'vendor',
+  product_photo: 'vendor',
 };
 const incomingKey = (id: string) => `incoming/${id}`;
 

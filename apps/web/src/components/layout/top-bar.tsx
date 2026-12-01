@@ -26,13 +26,17 @@ function RoleSwitch({ current }: { current: "vendor" | "organizer" }) {
 
 // `.topbar`: 64px bar with the breadcrumb, role switch (or the Admin badge), and account menu.
 // On phones the side menu's logo is hidden, so the logo shows here instead of the breadcrumb.
+// The bar is a container: the name beside the avatar shows only when the bar
+// has room for it next to the breadcrumb and role switch (tablets don't), and
+// on phones under about 368 px the role switch leaves room for the logo's grid
+// only, still a 44 px target.
 export function TopBar({ area, user, className }: { area: Area; user: ShellUser; className?: string }) {
-  const hasBothRoles = user.roles.includes("vendor") && user.roles.includes("organizer")
+  const hasRoleSwitch = area !== "admin" && user.roles.includes("vendor") && user.roles.includes("organizer")
   const crumbs = appNav[area].map(({ label, href, exact }) => ({ label, href, exact }))
 
   return (
-    <div className={cn("flex h-16 items-center gap-2 border-b border-border bg-surface px-4 md:gap-4 md:px-8", className)}>
-      <Logo className="md:hidden" />
+    <div className={cn("@container flex h-16 items-center gap-2 border-b border-border bg-surface px-4 md:gap-4 md:px-8", className)}>
+      <Logo className="min-h-11 min-w-11 md:hidden" wordmarkClassName={cn(hasRoleSwitch && "sr-only @min-[21rem]:not-sr-only")} />
       {area === "admin" ? (
         // Admins search users, organizers and events from every page (sitemap §5).
         <AdminSearch className="min-w-0 flex-1 md:max-w-[420px]" />
@@ -45,9 +49,9 @@ export function TopBar({ area, user, className }: { area: Area; user: ShellUser;
           Admin
         </Badge>
       ) : (
-        hasBothRoles && <RoleSwitch current={area} />
+        hasRoleSwitch && <RoleSwitch current={area} />
       )}
-      <AccountMenu user={user} />
+      <AccountMenu user={user} nameClassName="@min-[44rem]:block" />
     </div>
   )
 }

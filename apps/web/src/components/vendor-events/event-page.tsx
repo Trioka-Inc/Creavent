@@ -12,7 +12,7 @@ import { ApprovedMark } from "@/components/ui/approved-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DateStamp } from "@/components/ui/date-stamp"
-import { PublicEventView } from "@/components/public/public-event"
+import { PublicEventView, ShopOnlineCard } from "@/components/public/public-event"
 import { api } from "@/lib/api"
 import { useMe } from "@/lib/queries"
 import { eventDays, formatDateTime, formatSchedule, stampDate } from "@/lib/event-format"
@@ -92,7 +92,7 @@ export function VendorView({ event: e, preview }: { event: VendorEvent; preview:
     <div className="flex flex-col gap-6">
       {preview ? (
         <Alert tone="warning">
-          {`Preview: this is what vendors see.${e.status === "draft" ? " This event is a draft, so only you can see it." : ""}`}
+          {`${e.pricesHidden ? "Preview: vendors you haven't approved see 'Price shared after approval'." : "Preview: this is what vendors see."}${e.status === "draft" ? " This event is a draft, so only you can see it." : ""}`}
         </Alert>
       ) : (
         e.status === "open_to_vendors" && (
@@ -141,7 +141,11 @@ export function VendorView({ event: e, preview }: { event: VendorEvent; preview:
           <section aria-label="Summary" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
             <div>
               <p className="text-cap text-muted">Slot fee</p>
-              <p className="text-price tabular-nums">{e.summary.feeRange ?? "Not set"}</p>
+              {e.pricesHidden ? (
+                <p className="text-label font-semibold">Price shared after approval</p>
+              ) : (
+                <p className="text-price tabular-nums">{e.summary.feeRange ?? "Not set"}</p>
+              )}
             </div>
             <dl className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between gap-3">
@@ -183,6 +187,8 @@ export function VendorView({ event: e, preview }: { event: VendorEvent; preview:
               <p className="rounded-md bg-sunken px-4 py-3 text-center text-label">Applications closed</p>
             )}
           </section>
+
+          {e.shopOnline && <ShopOnlineCard slug={e.slug} variant="secondary" />}
 
           <section aria-label="Contact the organizer" className="order-last flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 md:p-5">
             <h2 className="text-h3">Contact the organizer</h2>
@@ -255,23 +261,30 @@ export function VendorView({ event: e, preview }: { event: VendorEvent; preview:
                 ? "You can choose a preferred slot when you apply. The organizer assigns your slot after approving you."
                 : "The organizer assigns your slot after approving you."}
             </p>
-            <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-              {e.slotGroups.map((g) => (
-                <li key={g.name} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
-                  <div className="flex min-w-0 flex-col">
-                    <span className="text-label font-semibold">{g.name}</span>
-                    <span className="text-cap text-muted">{[g.range, g.sizes, g.notes].filter(Boolean).join(" · ")}</span>
-                  </div>
-                  <div className="flex flex-col items-end">
-                    <span className="text-sm tabular-nums">{g.feeRange ?? "Price to follow"}</span>
-                    <span className="text-cap text-muted tabular-nums">
-                      <span className="sr-only">Open: </span>
-                      {`${g.open} of ${g.total}`}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {e.slotGroups.length === 0 ? (
+              <p className="text-sm text-muted">The organizer hasn&apos;t added slots yet.</p>
+            ) : (
+              <>
+                {e.pricesHidden && <p className="text-label font-semibold">Price shared after approval</p>}
+                <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+                  {e.slotGroups.map((g) => (
+                    <li key={g.name} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="text-label font-semibold">{g.name}</span>
+                        <span className="text-cap text-muted">{[g.range, g.sizes, g.notes].filter(Boolean).join(" · ")}</span>
+                      </div>
+                      <div className="flex flex-col items-end">
+                        {!e.pricesHidden && <span className="text-sm tabular-nums">{g.feeRange ?? "Price to follow"}</span>}
+                        <span className="text-cap text-muted tabular-nums">
+                          <span className="sr-only">Open: </span>
+                          {`${g.open} of ${g.total}`}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {e.vendorFloorPlanUrl && (
               <a href={e.vendorFloorPlanUrl} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-md border border-border">
                 {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}

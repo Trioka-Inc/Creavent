@@ -1,10 +1,12 @@
-import { listingQuerySchema, listingWhenSchema } from "@creavent/shared"
+import { listingQuerySchema, listingWhenSchema, type Listing } from "@creavent/shared"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { listingHref, ListingView, type ListingParams } from "@/components/listing/listing-view"
+import { ShopToday, ShopTodaySkeleton } from "@/components/listing/shop-today"
 import { getListing } from "@/lib/public-api"
-import { monthDays } from "@/lib/listing"
+import { monthDays, shopsToday } from "@/lib/listing"
+import { todaysMarkets } from "@/lib/shop-today"
 
 export const metadata: Metadata = {
   title: "Creavent · Markets, bazaars and pop-ups in Davao",
@@ -36,6 +38,10 @@ function readParams(raw: Record<string, string | string[] | undefined>): Listing
   }
 }
 
+async function TodaysMarkets({ listing }: { listing: Listing }) {
+  return <ShopToday markets={await todaysMarkets(listing)} />
+}
+
 async function View({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = readParams(await searchParams)
   // The calendar shows a whole month, so it asks for that month's events.
@@ -50,7 +56,15 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
     }
   }
   const listing = await getListing(listingHref(apiParams).slice(2))
-  return <ListingView listing={listing} query={params.view === "calendar" && !params.month ? { ...params, month: params.day?.slice(0, 7) } : params} />
+  // Shop today (B3c) on the plain list only: a filter or the calendar is a search for events. It streams in
+  // after the listing, so a cold API delays it instead of dropping a market.
+  const plain = !params.q && !params.type && !params.city && !params.when && !params.view
+  const shopToday = plain && shopsToday(listing).length > 0 && (
+    <Suspense fallback={<ShopTodaySkeleton />}>
+      <TodaysMarkets listing={listing} />
+    </Suspense>
+  )
+  return <ListingView listing={listing} shopToday={shopToday} query={params.view === "calendar" && !params.month ? { ...params, month: params.day?.slice(0, 7) } : params} />
 }
 
 // / (spec §7.3, flow 10).

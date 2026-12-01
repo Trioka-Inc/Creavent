@@ -164,6 +164,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AddressesController_list"];
+        put?: never;
+        post: operations["AddressesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/addresses/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AddressesController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/addresses/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddressesController_locate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AddressesController_update"];
+        post?: never;
+        delete: operations["AddressesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/addresses/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddressesController_makeDefault"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding": {
         parameters: {
             query?: never;
@@ -532,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/events/{id}/venue-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["OrganizerEventsController_venuePin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/events/{id}/requirements": {
         parameters: {
             query?: never;
@@ -653,6 +749,22 @@ export interface paths {
         };
         get?: never;
         put: operations["OrganizerEventsController_slotSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizer/events/{id}/ordering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["OrganizerEventsController_ordering"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1268,6 +1380,374 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendor/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VendorProductsController_list"];
+        put?: never;
+        post: operations["VendorProductsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/products/sort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorProductsController_sort"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorProductsController_update"];
+        post?: never;
+        delete: operations["VendorProductsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/products/{id}/sold-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorProductsController_soldOut"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{slug}/ordering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrderingController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{slug}/orders/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrderingController_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/{slug}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["OrderingController_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsumerOrdersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsumerOrdersController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsumerOrdersController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsumerOrdersController_pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/payment/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsumerOrdersController_checkPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/extend-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsumerOrdersController_extendPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VendorOrdersController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VendorOrdersController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/orders/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VendorOrdersController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/orders/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VendorOrdersController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VendorOrdersController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vendor/ordering": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["VendorOrdersController_ordering"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/maya": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MayaWebhookController_maya"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminDeliveriesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/deliveries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminDeliveriesController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/deliveries/{id}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminDeliveriesController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/events": {
         parameters: {
             query?: never;
@@ -1294,6 +1774,38 @@ export interface paths {
         get: operations["PublicController_event"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/events/{slug}/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_market"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/events/{slug}/market/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PublicController_view"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1406,6 +1918,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AdminReportsController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminController_counts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1634,7 +2162,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    purpose: "avatar" | "vendor_photo" | "organizer_logo" | "event_cover" | "payment_qr" | "vendor_floor_plan" | "public_floor_plan" | "application_document" | "payment_proof";
+                    purpose: "avatar" | "vendor_photo" | "organizer_logo" | "event_cover" | "payment_qr" | "vendor_floor_plan" | "public_floor_plan" | "application_document" | "payment_proof" | "product_photo";
                     /** @enum {string} */
                     mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
                     sizeBytes: number;
@@ -1707,7 +2235,7 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                         /** @enum {string} */
-                        purpose: "avatar" | "vendor_photo" | "organizer_logo" | "event_cover" | "payment_qr" | "vendor_floor_plan" | "public_floor_plan" | "application_document" | "payment_proof";
+                        purpose: "avatar" | "vendor_photo" | "organizer_logo" | "event_cover" | "payment_qr" | "vendor_floor_plan" | "public_floor_plan" | "application_document" | "payment_proof" | "product_photo";
                         url: string;
                         width: number | null;
                         height: number | null;
@@ -2126,6 +2654,438 @@ export interface operations {
                         minimumAge: number;
                         supportEmail: string;
                         googleSignIn: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        addresses: {
+                            /** Format: uuid */
+                            id: string;
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            barangayPsgcCode: string;
+                            city: string;
+                            latitude: number;
+                            longitude: number;
+                            plusCode: string;
+                            /** @enum {string} */
+                            pinSource: "gps" | "search" | "drag";
+                            gpsAccuracyM: number | null;
+                            pinConfirmedAt: string;
+                            googlePlaceId: string | null;
+                            notes: string | null;
+                            isDefault: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    latitude: number;
+                    longitude: number;
+                    label?: string | null;
+                    recipientName: string;
+                    phone: string;
+                    addressLine: string;
+                    landmark: string;
+                    notes?: string | null;
+                    /** @enum {string} */
+                    pinSource: "gps" | "search" | "drag";
+                    gpsAccuracyM?: number | null;
+                    /** @enum {boolean} */
+                    pinConfirmed: true;
+                    googlePlaceId?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        label: string | null;
+                        recipientName: string;
+                        phone: string;
+                        addressLine: string;
+                        landmark: string;
+                        barangay: string;
+                        barangayPsgcCode: string;
+                        city: string;
+                        latitude: number;
+                        longitude: number;
+                        plusCode: string;
+                        /** @enum {string} */
+                        pinSource: "gps" | "search" | "drag";
+                        gpsAccuracyM: number | null;
+                        pinConfirmedAt: string;
+                        googlePlaceId: string | null;
+                        notes: string | null;
+                        isDefault: boolean;
+                    };
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        label: string | null;
+                        recipientName: string;
+                        phone: string;
+                        addressLine: string;
+                        landmark: string;
+                        barangay: string;
+                        barangayPsgcCode: string;
+                        city: string;
+                        latitude: number;
+                        longitude: number;
+                        plusCode: string;
+                        /** @enum {string} */
+                        pinSource: "gps" | "search" | "drag";
+                        gpsAccuracyM: number | null;
+                        pinConfirmedAt: string;
+                        googlePlaceId: string | null;
+                        notes: string | null;
+                        isDefault: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_search: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        results: {
+                            label: string;
+                            latitude: number;
+                            longitude: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_locate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    latitude: number;
+                    longitude: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        barangay: string;
+                        barangayPsgcCode: string;
+                        city: string;
+                        plusCode: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    latitude: number;
+                    longitude: number;
+                    label?: string | null;
+                    recipientName: string;
+                    phone: string;
+                    addressLine: string;
+                    landmark: string;
+                    notes?: string | null;
+                    /** @enum {string} */
+                    pinSource: "gps" | "search" | "drag";
+                    gpsAccuracyM?: number | null;
+                    /** @enum {boolean} */
+                    pinConfirmed: true;
+                    googlePlaceId?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        label: string | null;
+                        recipientName: string;
+                        phone: string;
+                        addressLine: string;
+                        landmark: string;
+                        barangay: string;
+                        barangayPsgcCode: string;
+                        city: string;
+                        latitude: number;
+                        longitude: number;
+                        plusCode: string;
+                        /** @enum {string} */
+                        pinSource: "gps" | "search" | "drag";
+                        gpsAccuracyM: number | null;
+                        pinConfirmedAt: string;
+                        googlePlaceId: string | null;
+                        notes: string | null;
+                        isDefault: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AddressesController_makeDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        addresses: {
+                            /** Format: uuid */
+                            id: string;
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            barangayPsgcCode: string;
+                            city: string;
+                            latitude: number;
+                            longitude: number;
+                            plusCode: string;
+                            /** @enum {string} */
+                            pinSource: "gps" | "search" | "drag";
+                            gpsAccuracyM: number | null;
+                            pinConfirmedAt: string;
+                            googlePlaceId: string | null;
+                            notes: string | null;
+                            isDefault: boolean;
+                        }[];
                     };
                 };
             };
@@ -4007,6 +4967,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -4077,11 +5044,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -4238,6 +5210,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -4308,11 +5287,212 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
+                            vendorFloorPlan: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            publicFloorPlan: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            list: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                section: string | null;
+                                sizeLabel: string | null;
+                                note: string | null;
+                                price: number | null;
+                                setAside: {
+                                    note: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OrganizerEventsController_venuePin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    latitude: number;
+                    longitude: number;
+                    landmark?: string | null;
+                    /** @enum {boolean} */
+                    pinConfirmed: true;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "open_to_vendors" | "announced" | "completed" | "canceled";
+                        applicationsOpen: boolean;
+                        checklist: {
+                            details: boolean;
+                            requirements: boolean;
+                            policy: boolean;
+                            slots: boolean;
+                            payments: boolean;
+                        };
+                        organizerApproved: boolean;
+                        hiddenByCreavent: {
+                            reason: string | null;
+                        } | null;
+                        details: {
+                            name: string;
+                            /** Format: uuid */
+                            eventTypeId: string;
+                            description: string | null;
+                            startDate: string | null;
+                            endDate: string | null;
+                            opensAt: string | null;
+                            closesAt: string | null;
+                            venueName: string | null;
+                            addressLine: string | null;
+                            city: string | null;
+                            cover: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            vendorContactInfo: string | null;
+                            applicationsCloseAt: string | null;
+                            ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
+                        };
+                        eventTypes: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            slug: string;
+                        }[];
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        requirements: {
+                            categories: {
+                                /** Format: uuid */
+                                categoryId: string;
+                                maxVendors: number | null;
+                            }[];
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                /** Format: uuid */
+                                categoryId: string | null;
+                            }[];
+                        };
+                        policy: {
+                            text: string | null;
+                            copiedFrom: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            example: string;
+                        };
+                        payments: {
+                            deadlineHours: number;
+                            methods: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                channel: "gcash" | "maya" | "bank" | "other";
+                                label: string;
+                                accountName: string | null;
+                                accountNumber: string | null;
+                                qr: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    url: string;
+                                } | null;
+                                notes: string | null;
+                            }[];
+                        };
+                        lineup: {
+                            confirmedVendors: number;
+                            activeVendors: number;
+                            unpaid: {
+                                slotLabel: string;
+                                shopName: string;
+                                /** @enum {string} */
+                                state: "overdue" | "proof_submitted" | "waiting";
+                            }[];
+                        };
+                        ended: boolean;
+                        undoAnnounceUntil: string | null;
+                        canceled: {
+                            at: string;
+                            reason: string | null;
+                        } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
+                        slots: {
+                            /** @enum {string} */
+                            mode: "organizer_assigns" | "vendor_preference";
+                            defaultPrice: number | null;
+                            maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -4430,6 +5610,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -4500,11 +5687,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -4610,6 +5802,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -4680,11 +5879,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -4801,6 +6005,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -4871,11 +6082,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -4985,6 +6201,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5055,11 +6278,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -5129,6 +6357,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5199,11 +6434,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -5314,6 +6554,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5384,11 +6631,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -5458,6 +6710,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5528,11 +6787,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -5633,6 +6897,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5703,11 +6974,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -5818,6 +7094,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -5888,11 +7171,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6000,6 +7288,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6070,11 +7365,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6139,6 +7439,8 @@ export interface operations {
                     vendorFloorPlanFileId: string | null;
                     /** @default 1 */
                     maxSlotsPerVendor?: number;
+                    /** @enum {string} */
+                    priceVisibility: "all_vendors" | "approved_vendors";
                 };
             };
         };
@@ -6186,6 +7488,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6256,11 +7565,208 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
+                            vendorFloorPlan: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            publicFloorPlan: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            list: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                                section: string | null;
+                                sizeLabel: string | null;
+                                note: string | null;
+                                price: number | null;
+                                setAside: {
+                                    note: string | null;
+                                } | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OrganizerEventsController_ordering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "open_to_vendors" | "announced" | "completed" | "canceled";
+                        applicationsOpen: boolean;
+                        checklist: {
+                            details: boolean;
+                            requirements: boolean;
+                            policy: boolean;
+                            slots: boolean;
+                            payments: boolean;
+                        };
+                        organizerApproved: boolean;
+                        hiddenByCreavent: {
+                            reason: string | null;
+                        } | null;
+                        details: {
+                            name: string;
+                            /** Format: uuid */
+                            eventTypeId: string;
+                            description: string | null;
+                            startDate: string | null;
+                            endDate: string | null;
+                            opensAt: string | null;
+                            closesAt: string | null;
+                            venueName: string | null;
+                            addressLine: string | null;
+                            city: string | null;
+                            cover: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            } | null;
+                            vendorContactInfo: string | null;
+                            applicationsCloseAt: string | null;
+                            ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
+                        };
+                        eventTypes: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            slug: string;
+                        }[];
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        requirements: {
+                            categories: {
+                                /** Format: uuid */
+                                categoryId: string;
+                                maxVendors: number | null;
+                            }[];
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                description: string | null;
+                                /** Format: uuid */
+                                categoryId: string | null;
+                            }[];
+                        };
+                        policy: {
+                            text: string | null;
+                            copiedFrom: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            } | null;
+                            example: string;
+                        };
+                        payments: {
+                            deadlineHours: number;
+                            methods: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                channel: "gcash" | "maya" | "bank" | "other";
+                                label: string;
+                                accountName: string | null;
+                                accountNumber: string | null;
+                                qr: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    url: string;
+                                } | null;
+                                notes: string | null;
+                            }[];
+                        };
+                        lineup: {
+                            confirmedVendors: number;
+                            activeVendors: number;
+                            unpaid: {
+                                slotLabel: string;
+                                shopName: string;
+                                /** @enum {string} */
+                                state: "overdue" | "proof_submitted" | "waiting";
+                            }[];
+                        };
+                        ended: boolean;
+                        undoAnnounceUntil: string | null;
+                        canceled: {
+                            at: string;
+                            reason: string | null;
+                        } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
+                        slots: {
+                            /** @enum {string} */
+                            mode: "organizer_assigns" | "vendor_preference";
+                            defaultPrice: number | null;
+                            maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6367,6 +7873,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6437,11 +7950,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6541,6 +8059,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6611,11 +8136,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6685,6 +8215,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6755,11 +8292,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -6859,6 +8401,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -6929,11 +8478,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7003,6 +8557,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7073,11 +8634,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7177,6 +8743,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7247,11 +8820,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7321,6 +8899,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7391,11 +8976,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7501,6 +9091,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7571,11 +9168,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7645,6 +9247,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7715,11 +9324,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -7918,6 +9532,13 @@ export interface operations {
                             vendorContactInfo: string | null;
                             applicationsCloseAt: string | null;
                             ingressInfo: string | null;
+                            venuePin: {
+                                latitude: number;
+                                longitude: number;
+                                landmark: string | null;
+                                barangay: string | null;
+                                plusCode: string | null;
+                            } | null;
                         };
                         eventTypes: {
                             /** Format: uuid */
@@ -7988,11 +9609,16 @@ export interface operations {
                             at: string;
                             reason: string | null;
                         } | null;
+                        ordering: {
+                            enabled: boolean;
+                        };
                         slots: {
                             /** @enum {string} */
                             mode: "organizer_assigns" | "vendor_preference";
                             defaultPrice: number | null;
                             maxSlotsPerVendor: number;
+                            /** @enum {string} */
+                            priceVisibility: "all_vendors" | "approved_vendors";
                             vendorFloorPlan: {
                                 /** Format: uuid */
                                 id: string;
@@ -8076,7 +9702,8 @@ export interface operations {
                                 logoUrl: string | null;
                                 approved: boolean;
                             };
-                            feeRange: string | null;
+                            feeRange?: string | null;
+                            pricesHidden: boolean;
                             applicationsCloseAt: string | null;
                             acceptingApplications: boolean;
                             preferredSlots: boolean;
@@ -8175,17 +9802,18 @@ export interface operations {
                                 range: string;
                                 sizes: string | null;
                                 notes: string | null;
-                                feeRange: string | null;
+                                feeRange?: string | null;
                                 open: number;
                                 total: number;
                             }[];
                             vendorFloorPlanUrl: string | null;
                             policy: string | null;
                             summary: {
-                                feeRange: string | null;
+                                feeRange?: string | null;
                                 deadlineHours: number;
                                 paidTo: string | null;
                             };
+                            pricesHidden: boolean;
                             vendorContactInfo: string | null;
                             myCategoryIds: string[];
                             myApplication: {
@@ -8195,6 +9823,7 @@ export interface operations {
                                 status: "submitted" | "approved" | "slot_assigned" | "reserved" | "declined" | "withdrawn" | "removed" | "event_canceled";
                                 canReapply: boolean | null;
                             } | null;
+                            shopOnline: boolean;
                         };
                     } | {
                         /** @enum {string} */
@@ -8247,6 +9876,7 @@ export interface operations {
                                 categories: string[];
                                 slotLabel: string;
                             }[];
+                            shopOnline: boolean;
                             updatedAt: string;
                             canceled: {
                                 at: string;
@@ -9379,10 +11009,11 @@ export interface operations {
                                 label: string;
                                 sizeLabel: string | null;
                                 note: string | null;
-                                price: number | null;
+                                price?: number | null;
                                 taken: boolean;
                             }[];
                         }[];
+                        pricesHidden: boolean;
                     };
                 };
             };
@@ -9528,6 +11159,9 @@ export interface operations {
                             organizerPhone: string | null;
                             ingressInfo: string | null;
                             vendorFloorPlanUrl: string | null;
+                        } | null;
+                        productsNudge: {
+                            eventName: string;
                         } | null;
                         openEvents: {
                             slug: string;
@@ -10318,10 +11952,11 @@ export interface operations {
                                 label: string;
                                 sizeLabel: string | null;
                                 note: string | null;
-                                price: number | null;
+                                price?: number | null;
                                 taken: boolean;
                             }[];
                         }[];
+                        pricesHidden: boolean;
                     };
                 };
             };
@@ -12743,6 +14378,2182 @@ export interface operations {
             };
         };
     };
+    VendorProductsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        products: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            price: number;
+                            currency: string;
+                            /** Format: uuid */
+                            categoryId: string;
+                            categoryName: string;
+                            isActive: boolean;
+                            soldOut: boolean;
+                            soldOutUntil: string | null;
+                            orderable: boolean;
+                            /** @enum {string|null} */
+                            notOrderableReason: "inactive" | "sold_out" | "category_excluded" | null;
+                            photos: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            }[];
+                            sortOrder: number;
+                        }[];
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            buyAtBooth: boolean;
+                        }[];
+                        suspended: boolean;
+                        ordersEnabledAt: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProductsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    description?: string | null;
+                    price: number;
+                    /** Format: uuid */
+                    categoryId: string;
+                    /** @default true */
+                    isActive?: boolean;
+                    /** @default [] */
+                    photoFileIds?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        price: number;
+                        currency: string;
+                        /** Format: uuid */
+                        categoryId: string;
+                        categoryName: string;
+                        isActive: boolean;
+                        soldOut: boolean;
+                        soldOutUntil: string | null;
+                        orderable: boolean;
+                        /** @enum {string|null} */
+                        notOrderableReason: "inactive" | "sold_out" | "category_excluded" | null;
+                        photos: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                        }[];
+                        sortOrder: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProductsController_sort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    productIds: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        products: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            price: number;
+                            currency: string;
+                            /** Format: uuid */
+                            categoryId: string;
+                            categoryName: string;
+                            isActive: boolean;
+                            soldOut: boolean;
+                            soldOutUntil: string | null;
+                            orderable: boolean;
+                            /** @enum {string|null} */
+                            notOrderableReason: "inactive" | "sold_out" | "category_excluded" | null;
+                            photos: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            }[];
+                            sortOrder: number;
+                        }[];
+                        categories: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            buyAtBooth: boolean;
+                        }[];
+                        suspended: boolean;
+                        ordersEnabledAt: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProductsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    description?: string | null;
+                    price: number;
+                    /** Format: uuid */
+                    categoryId: string;
+                    /** @default true */
+                    isActive?: boolean;
+                    /** @default [] */
+                    photoFileIds?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        description: string | null;
+                        price: number;
+                        currency: string;
+                        /** Format: uuid */
+                        categoryId: string;
+                        categoryName: string;
+                        isActive: boolean;
+                        soldOut: boolean;
+                        soldOutUntil: string | null;
+                        orderable: boolean;
+                        /** @enum {string|null} */
+                        notOrderableReason: "inactive" | "sold_out" | "category_excluded" | null;
+                        photos: {
+                            /** Format: uuid */
+                            id: string;
+                            url: string;
+                        }[];
+                        sortOrder: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProductsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProductsController_soldOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    soldOut: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        product: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            price: number;
+                            currency: string;
+                            /** Format: uuid */
+                            categoryId: string;
+                            categoryName: string;
+                            isActive: boolean;
+                            soldOut: boolean;
+                            soldOutUntil: string | null;
+                            orderable: boolean;
+                            /** @enum {string|null} */
+                            notOrderableReason: "inactive" | "sold_out" | "category_excluded" | null;
+                            photos: {
+                                /** Format: uuid */
+                                id: string;
+                                url: string;
+                            }[];
+                            sortOrder: number;
+                        };
+                        waitingOrderCount: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OrderingController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        serverTime: string;
+                        enabled: boolean;
+                        startsAt: string;
+                        endsAt: string;
+                        cutoffMinutes: number;
+                        acceptMinutes: number;
+                        deliveryFeeFrom: number | null;
+                        deliveryCities: string[];
+                        eventName: string;
+                        venueName: string | null;
+                        booths: {
+                            /** Format: uuid */
+                            vendorProfileId: string;
+                            slug: string | null;
+                            shopName: string;
+                            slotLabel: string;
+                            takingOrders: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OrderingController_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    vendorProfileId: string;
+                    /** Format: uuid */
+                    addressId?: string;
+                    items?: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        delivery?: {
+                            inRange: boolean;
+                            fee: number | null;
+                            distanceKm: number;
+                            /** @enum {string} */
+                            basis: "formula" | "courier_quote";
+                        };
+                        items?: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal?: number;
+                        total?: number | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OrderingController_place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    vendorProfileId: string;
+                    /** Format: uuid */
+                    addressId: string;
+                    items: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                        unitPrice: number;
+                    }[];
+                    deliveryFee: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            slug: string;
+                            name: string;
+                        };
+                        shop: {
+                            shopName: string;
+                            slug: string | null;
+                            slotLabel: string;
+                            avatarUrl: string | null;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        deliveryFee: number;
+                        deliveryDistanceKm: number;
+                        total: number;
+                        currency: string;
+                        dropoff: {
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            city: string;
+                            notes: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        payExtensionMinutes: number;
+                        serverTime: string;
+                        canCancel: boolean;
+                        canPay: boolean;
+                        payment: {
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                            inProgress: boolean;
+                            amount: number;
+                            method: string | null;
+                            paidAt: string | null;
+                        } | null;
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                            pickedUpAt: string | null;
+                            deliveredAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        serverTime: string;
+                        orders: {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            event: {
+                                slug: string;
+                                name: string;
+                            };
+                            shop: {
+                                shopName: string;
+                                slug: string | null;
+                                slotLabel: string;
+                                avatarUrl: string | null;
+                            };
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            deliveryFee: number;
+                            deliveryDistanceKm: number;
+                            total: number;
+                            currency: string;
+                            dropoff: {
+                                label: string | null;
+                                recipientName: string;
+                                phone: string;
+                                addressLine: string;
+                                landmark: string;
+                                barangay: string;
+                                city: string;
+                                notes: string | null;
+                            } | null;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            placedAt: string;
+                            acceptBy: string;
+                            payBy: string | null;
+                            payExtendedAt: string | null;
+                            paidAt: string | null;
+                            payExtensionMinutes: number;
+                            serverTime: string;
+                            canCancel: boolean;
+                            canPay: boolean;
+                            payment: {
+                                /** @enum {string} */
+                                status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                                inProgress: boolean;
+                                amount: number;
+                                method: string | null;
+                                paidAt: string | null;
+                            } | null;
+                            delivery: {
+                                /** @enum {string} */
+                                status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                                riderName: string | null;
+                                riderPhone: string | null;
+                                vehiclePlate: string | null;
+                                riderAssignedAt: string | null;
+                                pickedUpAt: string | null;
+                                deliveredAt: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            slug: string;
+                            name: string;
+                        };
+                        shop: {
+                            shopName: string;
+                            slug: string | null;
+                            slotLabel: string;
+                            avatarUrl: string | null;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        deliveryFee: number;
+                        deliveryDistanceKm: number;
+                        total: number;
+                        currency: string;
+                        dropoff: {
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            city: string;
+                            notes: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        payExtensionMinutes: number;
+                        serverTime: string;
+                        canCancel: boolean;
+                        canPay: boolean;
+                        payment: {
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                            inProgress: boolean;
+                            amount: number;
+                            method: string | null;
+                            paidAt: string | null;
+                        } | null;
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                            pickedUpAt: string | null;
+                            deliveredAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            slug: string;
+                            name: string;
+                        };
+                        shop: {
+                            shopName: string;
+                            slug: string | null;
+                            slotLabel: string;
+                            avatarUrl: string | null;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        deliveryFee: number;
+                        deliveryDistanceKm: number;
+                        total: number;
+                        currency: string;
+                        dropoff: {
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            city: string;
+                            notes: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        payExtensionMinutes: number;
+                        serverTime: string;
+                        canCancel: boolean;
+                        canPay: boolean;
+                        payment: {
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                            inProgress: boolean;
+                            amount: number;
+                            method: string | null;
+                            paidAt: string | null;
+                        } | null;
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                            pickedUpAt: string | null;
+                            deliveredAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        checkoutUrl: string;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_checkPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            slug: string;
+                            name: string;
+                        };
+                        shop: {
+                            shopName: string;
+                            slug: string | null;
+                            slotLabel: string;
+                            avatarUrl: string | null;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        deliveryFee: number;
+                        deliveryDistanceKm: number;
+                        total: number;
+                        currency: string;
+                        dropoff: {
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            city: string;
+                            notes: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        payExtensionMinutes: number;
+                        serverTime: string;
+                        canCancel: boolean;
+                        canPay: boolean;
+                        payment: {
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                            inProgress: boolean;
+                            amount: number;
+                            method: string | null;
+                            paidAt: string | null;
+                        } | null;
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                            pickedUpAt: string | null;
+                            deliveredAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ConsumerOrdersController_extendPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            slug: string;
+                            name: string;
+                        };
+                        shop: {
+                            shopName: string;
+                            slug: string | null;
+                            slotLabel: string;
+                            avatarUrl: string | null;
+                        };
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        deliveryFee: number;
+                        deliveryDistanceKm: number;
+                        total: number;
+                        currency: string;
+                        dropoff: {
+                            label: string | null;
+                            recipientName: string;
+                            phone: string;
+                            addressLine: string;
+                            landmark: string;
+                            barangay: string;
+                            city: string;
+                            notes: string | null;
+                        } | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        payExtensionMinutes: number;
+                        serverTime: string;
+                        canCancel: boolean;
+                        canPay: boolean;
+                        payment: {
+                            /** @enum {string} */
+                            status: "pending" | "paid" | "expired" | "failed" | "refunded";
+                            inProgress: boolean;
+                            amount: number;
+                            method: string | null;
+                            paidAt: string | null;
+                        } | null;
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                            pickedUpAt: string | null;
+                            deliveredAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_inbox: {
+        parameters: {
+            query?: {
+                view?: "open" | "done";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        serverTime: string;
+                        openCount: number;
+                        orderingNow: {
+                            /** Format: uuid */
+                            eventId: string;
+                            eventName: string;
+                            closesAt: string;
+                        }[];
+                        payMinutes: number;
+                        orders: {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            event: {
+                                /** Format: uuid */
+                                id: string;
+                                slug: string;
+                                name: string;
+                            };
+                            slotLabel: string;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            commissionRate: number;
+                            commissionAmount: number;
+                            vendorAmount: number;
+                            currency: string;
+                            recipientFirstName: string | null;
+                            recipientPhone: string | null;
+                            dropoffBarangay: string | null;
+                            dropoffCity: string | null;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            placedAt: string;
+                            acceptBy: string;
+                            payBy: string | null;
+                            payExtendedAt: string | null;
+                            paidAt: string | null;
+                            serverTime: string;
+                            history: {
+                                /** @enum {string} */
+                                status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                                at: string;
+                            }[];
+                            delivery: {
+                                /** @enum {string} */
+                                status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                                riderName: string | null;
+                                riderPhone: string | null;
+                                vehiclePlate: string | null;
+                                riderAssignedAt: string | null;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        slotLabel: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        commissionRate: number;
+                        commissionAmount: number;
+                        vendorAmount: number;
+                        currency: string;
+                        recipientFirstName: string | null;
+                        recipientPhone: string | null;
+                        dropoffBarangay: string | null;
+                        dropoffCity: string | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        serverTime: string;
+                        history: {
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            at: string;
+                        }[];
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        slotLabel: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        commissionRate: number;
+                        commissionAmount: number;
+                        vendorAmount: number;
+                        currency: string;
+                        recipientFirstName: string | null;
+                        recipientPhone: string | null;
+                        dropoffBarangay: string | null;
+                        dropoffCity: string | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        serverTime: string;
+                        history: {
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            at: string;
+                        }[];
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    reason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other";
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        slotLabel: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        commissionRate: number;
+                        commissionAmount: number;
+                        vendorAmount: number;
+                        currency: string;
+                        recipientFirstName: string | null;
+                        recipientPhone: string | null;
+                        dropoffBarangay: string | null;
+                        dropoffCity: string | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        serverTime: string;
+                        history: {
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            at: string;
+                        }[];
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        slotLabel: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        commissionRate: number;
+                        commissionAmount: number;
+                        vendorAmount: number;
+                        currency: string;
+                        recipientFirstName: string | null;
+                        recipientPhone: string | null;
+                        dropoffBarangay: string | null;
+                        dropoffCity: string | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        serverTime: string;
+                        history: {
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            at: string;
+                        }[];
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_ordering: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                    /** @enum {boolean} */
+                    acceptTerms?: true;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ordersEnabledAt: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    MayaWebhookController_maya: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        received: boolean;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminDeliveriesController_list: {
+        parameters: {
+            query?: {
+                view?: "needs_staff" | "active";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        serverTime: string;
+                        counts: {
+                            needsStaff: number;
+                            active: number;
+                        };
+                        deliveries: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            /** @enum {string} */
+                            provider: "staff_maxim" | "grabexpress" | "maxim_business" | "test_courier";
+                            lastError: string | null;
+                            riderName: string | null;
+                            dropoffBarangay: string | null;
+                            order: {
+                                /** Format: uuid */
+                                id: string;
+                                number: string;
+                                paidAt: string | null;
+                                shopName: string;
+                                slotLabel: string;
+                                eventName: string;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminDeliveriesController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                        /** @enum {string} */
+                        provider: "staff_maxim" | "grabexpress" | "maxim_business" | "test_courier";
+                        externalRef: string | null;
+                        quoteAmount: number | null;
+                        fareAmount: number | null;
+                        riderName: string | null;
+                        riderPhone: string | null;
+                        vehiclePlate: string | null;
+                        lastError: string | null;
+                        bookedAt: string | null;
+                        riderAssignedAt: string | null;
+                        pickedUpAt: string | null;
+                        deliveredAt: string | null;
+                        failedAt: string | null;
+                        serverTime: string;
+                        order: {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            paidAt: string | null;
+                            shopName: string;
+                            slotLabel: string;
+                            eventName: string;
+                            subtotal: number;
+                            deliveryFee: number;
+                            deliveryDistanceKm: number;
+                            failReason: string | null;
+                            items: {
+                                name: string;
+                                quantity: number;
+                            }[];
+                        };
+                        pickup: {
+                            shopName: string;
+                            vendorName?: string | null;
+                            vendorPhone?: string | null;
+                            slotLabel?: string | null;
+                            eventName?: string | null;
+                            venueName?: string | null;
+                            addressLine?: string | null;
+                            barangay?: string | null;
+                            city?: string | null;
+                            landmark?: string | null;
+                            plusCode?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
+                            mapsUrl?: string | null;
+                            entryNotes?: string | null;
+                        } | null;
+                        dropoff: {
+                            recipientName: string;
+                            phone?: string | null;
+                            addressLine?: string | null;
+                            landmark?: string | null;
+                            barangay?: string | null;
+                            city?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
+                            plusCode?: string | null;
+                            mapsUrl?: string | null;
+                            notes?: string | null;
+                        } | null;
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string|null} */
+                            fromStatus: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed" | null;
+                            /** @enum {string|null} */
+                            toStatus: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed" | null;
+                            actorName: string | null;
+                            note: string | null;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminDeliveriesController_act: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "book";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                    externalRef: string;
+                    fareAmount: number;
+                } | {
+                    /** @enum {string} */
+                    action: "assign_rider";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                    riderName: string;
+                    riderPhone: string;
+                    vehiclePlate?: string | null;
+                } | {
+                    /** @enum {string} */
+                    action: "pick_up";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                } | {
+                    /** @enum {string} */
+                    action: "deliver";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                } | {
+                    /** @enum {string} */
+                    action: "take_over";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                    note: string;
+                } | {
+                    /** @enum {string} */
+                    action: "fail";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                    note: string;
+                } | {
+                    /** @enum {string} */
+                    action: "rebook";
+                    /** @enum {string} */
+                    from: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                        /** @enum {string} */
+                        provider: "staff_maxim" | "grabexpress" | "maxim_business" | "test_courier";
+                        externalRef: string | null;
+                        quoteAmount: number | null;
+                        fareAmount: number | null;
+                        riderName: string | null;
+                        riderPhone: string | null;
+                        vehiclePlate: string | null;
+                        lastError: string | null;
+                        bookedAt: string | null;
+                        riderAssignedAt: string | null;
+                        pickedUpAt: string | null;
+                        deliveredAt: string | null;
+                        failedAt: string | null;
+                        serverTime: string;
+                        order: {
+                            /** Format: uuid */
+                            id: string;
+                            number: string;
+                            paidAt: string | null;
+                            shopName: string;
+                            slotLabel: string;
+                            eventName: string;
+                            subtotal: number;
+                            deliveryFee: number;
+                            deliveryDistanceKm: number;
+                            failReason: string | null;
+                            items: {
+                                name: string;
+                                quantity: number;
+                            }[];
+                        };
+                        pickup: {
+                            shopName: string;
+                            vendorName?: string | null;
+                            vendorPhone?: string | null;
+                            slotLabel?: string | null;
+                            eventName?: string | null;
+                            venueName?: string | null;
+                            addressLine?: string | null;
+                            barangay?: string | null;
+                            city?: string | null;
+                            landmark?: string | null;
+                            plusCode?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
+                            mapsUrl?: string | null;
+                            entryNotes?: string | null;
+                        } | null;
+                        dropoff: {
+                            recipientName: string;
+                            phone?: string | null;
+                            addressLine?: string | null;
+                            landmark?: string | null;
+                            barangay?: string | null;
+                            city?: string | null;
+                            latitude?: number | null;
+                            longitude?: number | null;
+                            plusCode?: string | null;
+                            mapsUrl?: string | null;
+                            notes?: string | null;
+                        } | null;
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string|null} */
+                            fromStatus: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed" | null;
+                            /** @enum {string|null} */
+                            toStatus: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed" | null;
+                            actorName: string | null;
+                            note: string | null;
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     PublicController_listing: {
         parameters: {
             query?: {
@@ -12783,6 +16594,7 @@ export interface operations {
                                 approved: boolean;
                             };
                             isPopup: boolean;
+                            shopOnline: boolean;
                         }[];
                         types: {
                             slug: string;
@@ -12886,6 +16698,7 @@ export interface operations {
                                     categories: string[];
                                     slotLabel: string;
                                 }[];
+                                shopOnline: boolean;
                                 updatedAt: string;
                                 canceled: {
                                     at: string;
@@ -12910,6 +16723,118 @@ export interface operations {
                         };
                     };
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_market: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tags: string[];
+                        market: {
+                            /** Format: uuid */
+                            eventId: string;
+                            slug: string;
+                            name: string;
+                            /** @enum {string} */
+                            status: "announced" | "completed";
+                            vendors: {
+                                /** Format: uuid */
+                                vendorProfileId: string;
+                                shopName: string;
+                                slug: string;
+                                avatarUrl: string | null;
+                                slotLabel: string;
+                                categories: string[];
+                                products: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    description: string | null;
+                                    price: number;
+                                    currency: string;
+                                    categoryName: string;
+                                    photoUrls: string[];
+                                    soldOutUntil: string | null;
+                                    orderableCategory: boolean;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId?: string;
+                };
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -12977,6 +16902,7 @@ export interface operations {
                                 approved: boolean;
                             };
                             isPopup: boolean;
+                            shopOnline: boolean;
                         }[];
                         past: {
                             slug: string;
@@ -13060,6 +16986,7 @@ export interface operations {
                                     approved: boolean;
                                 };
                                 isPopup: boolean;
+                                shopOnline: boolean;
                             };
                             slotLabel: string | null;
                         } | null;
@@ -13076,6 +17003,17 @@ export interface operations {
                             slotLabel: string | null;
                             isPopup: boolean;
                             upcoming: boolean;
+                        }[];
+                        catalog: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            description: string | null;
+                            price: number;
+                            currency: string;
+                            categoryName: string;
+                            photoUrls: string[];
+                            soldOutUntil: string | null;
                         }[];
                     };
                 };
@@ -13486,6 +17424,110 @@ export interface operations {
                             addedBy: string | null;
                             createdAt: string;
                         }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminController_counts: {
+        parameters: {
+            query?: {
+                eventId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        views: {
+                            /** Format: uuid */
+                            eventId: string;
+                            eventName: string;
+                            marketVisits: number;
+                            productViews: number;
+                        }[];
+                        vendorOrders: {
+                            /** Format: uuid */
+                            eventId: string;
+                            eventName: string;
+                            shopName: string;
+                            orders: number;
+                            paidOrders: number;
+                            averageOrderValue: number | null;
+                        }[];
+                        answers: {
+                            accepted: number;
+                            declined: number;
+                            expired: number;
+                            acceptanceRate: number | null;
+                            expiredShare: number | null;
+                            medianAnswerSeconds: number | null;
+                        };
+                        delivery: {
+                            booked: number;
+                            bookedWithoutStaff: number;
+                            withoutStaffShare: number | null;
+                            medianPaidToRiderSeconds: number | null;
+                            ended: number;
+                            failed: number;
+                            failedShare: number | null;
+                        };
+                        slotPrices: {
+                            events: number;
+                            approvedVendors: number;
+                            share: number | null;
+                        };
+                        fees: {
+                            deliveries: {
+                                orderNumber: string;
+                                eventName: string;
+                                distanceKm: number;
+                                fee: number;
+                                fare: number;
+                            }[];
+                            bands: {
+                                deliveries: number;
+                                averageFee: number | null;
+                                averageFare: number | null;
+                                averageDifference: number | null;
+                                label: string;
+                            }[];
+                            total: {
+                                deliveries: number;
+                                averageFee: number | null;
+                                averageFare: number | null;
+                                averageDifference: number | null;
+                            };
+                        };
                     };
                 };
             };

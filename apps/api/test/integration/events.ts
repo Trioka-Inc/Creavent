@@ -16,6 +16,7 @@ export async function readyEvent(
     applicationsCloseAt: Date | null;
     slotMode: 'organizer_assigns' | 'vendor_preference';
     moderationState: 'visible' | 'hidden';
+    slotPriceVisibility: 'all_vendors' | 'approved_vendors';
   }> = {},
 ) {
   counter += 1;
@@ -50,10 +51,10 @@ export async function readyEvent(
       coverFileId: coverId,
       startsAt: overrides.startsAt ?? new Date('2027-01-15T09:00:00Z'),
       endsAt: overrides.endsAt ?? new Date('2027-01-17T15:00:00Z'),
-      venueName: 'Damosa Gateway',
+      venueName: 'Lantaw Covered Court',
       addressLine: 'Lanang',
       city: 'Davao City',
-      vendorContactInfo: 'Rhea · 0917 482 1093',
+      vendorContactInfo: 'Rhea · 0900 000 1093',
       policyText: 'Pay within 24 hours.',
       ingressInfo: 'From 1 PM, Gate 2',
       status,
@@ -63,6 +64,8 @@ export async function readyEvent(
       announcedAt: status === 'announced' || status === 'completed' ? new Date() : null,
       slotMode: overrides.slotMode ?? 'organizer_assigns',
       moderationState: overrides.moderationState ?? 'visible',
+      // Today's behaviour, which the older tests describe (docs/event-shop 01 §4).
+      slotPriceVisibility: overrides.slotPriceVisibility ?? 'all_vendors',
       defaultSlotPrice: 800,
       categories: { create: [{ categoryId: preloved.id, maxVendors: 12 }, { categoryId: food.id, maxVendors: null }] },
       documents: {
@@ -71,7 +74,7 @@ export async function readyEvent(
           { name: 'Sanitary permit', categoryId: food.id, sortOrder: 1 },
         ],
       },
-      paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Rhea M.', accountName: 'Rhea M.', accountNumber: '0917 482 1093', sortOrder: 0 }] },
+      paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Rhea M.', accountName: 'Rhea M.', accountNumber: '0900 000 1093', sortOrder: 0 }] },
       slots: {
         create: [
           { label: 'A-01', section: 'Main walkway', sizeLabel: '2 × 2 m', sortOrder: 0 },

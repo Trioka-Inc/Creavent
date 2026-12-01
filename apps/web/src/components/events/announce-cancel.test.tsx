@@ -52,6 +52,18 @@ describe("Announce event", () => {
     expect(within(dialog).getByText(/No public floor plan yet/)).toBeInTheDocument()
   })
 
+  it.each([
+    [0, "No vendors have a confirmed slot yet, so none show on the event page."],
+    [1, "The 1 vendor with a confirmed slot shows on the event page."],
+  ])("says what announcing shows with %i confirmed vendors", async (confirmedVendors, line) => {
+    setup = open({ lineup: { confirmedVendors, activeVendors: confirmedVendors, unpaid: [] } })
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    await userEvent.click(await screen.findByRole("button", { name: "Announce event" }))
+    const dialog = await screen.findByRole("dialog", { name: "Announce Matina Night Flea, January?" })
+    expect(within(dialog).getByText(`It goes on the Creavent event listing for everyone. ${line}`)).toBeInTheDocument()
+  })
+
   it("announces after confirming", async () => {
     setup = open()
     vi.mocked(api.POST).mockResolvedValue({ data: { ...setup, status: "announced" }, response: { status: 201 } } as never)
@@ -145,6 +157,23 @@ describe("Cancel event", () => {
     })
     expect(await screen.findByText(/This event is canceled/)).toBeInTheDocument()
     expect(screen.getByText("Typhoon signal 2.")).toBeInTheDocument()
+  })
+
+  it.each([
+    [0, "No vendors applied or have a slot, so no one is emailed.", "Matina Night Flea, January is canceled."],
+    [1, "We email the 1 vendor who applied or has a slot.", "Matina Night Flea, January is canceled. We're emailing your vendor."],
+  ])("says who is emailed with %i vendors", async (activeVendors, line, done) => {
+    setup = open({ status: "announced", lineup: { confirmedVendors: activeVendors, activeVendors, unpaid: [] } })
+    vi.mocked(api.POST).mockResolvedValue({ data: { ...setup, status: "canceled", canceled: { at: "2026-11-18T01:00:00Z", reason: null } }, response: { status: 201 } } as never)
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }))
+    await userEvent.click(screen.getByRole("menuitem", { name: "Cancel event" }))
+    const dialog = await screen.findByRole("alertdialog", { name: "Cancel Matina Night Flea, January?" })
+    expect(within(dialog).getByText(line)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel event" }))
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith(done))
   })
 
   it("keeps the event when the organizer changes their mind", async () => {

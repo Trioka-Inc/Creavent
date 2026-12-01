@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { AppShell } from "./app-shell"
+import { TopBar } from "./top-bar"
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn(), useRouter: () => ({ replace: vi.fn() }) }))
 
@@ -23,6 +24,9 @@ describe("AppShell, vendor area", () => {
     const menu = screen.getByRole("navigation", { name: "Vendor menu" })
 
     expect(within(menu).getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/vendor")
+    expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("href", "/vendor/orders")
+    // Desktop only: the phone tab bar has room for five (docs/event-shop/02-flows-and-pages.md §3.4).
+    expect(within(menu).getByRole("link", { name: "Products" })).toHaveAttribute("href", "/vendor/products")
     expect(within(menu).getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/vendor/events")
     expect(within(menu).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/vendor/applications")
     expect(within(menu).getByRole("link", { name: "Pop-ups" })).toHaveAttribute("href", "/vendor/popups")
@@ -38,19 +42,27 @@ describe("AppShell, vendor area", () => {
     expect(within(menu).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current")
   })
 
-  it("shows the phone tab bar with Dashboard, Browse, Applications, Pop-ups, and Profile", () => {
+  // Orders takes Pop-ups' place on phones (docs/event-shop/02-flows-and-pages.md §3.4, 04 §5 Q7).
+  it("shows the phone tab bar with Dashboard, Orders, Browse, Applications, and Profile", () => {
     onPath("/vendor/events")
     render(<AppShell area="vendor" user={bothRoles}>Page</AppShell>)
     const tabs = screen.getByRole("navigation", { name: "Vendor tabs" })
 
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Dashboard",
+      "Orders",
       "Browse",
       "Applications",
-      "Pop-ups",
       "Profile",
     ])
     expect(within(tabs).getByRole("link", { name: "Browse" })).toHaveAttribute("aria-current", "page")
+  })
+
+  it("puts a dot and the number of new orders on the Orders tab, and the count in the menu", () => {
+    render(<AppShell area="vendor" user={vendorOnly} counts={{ "/vendor/orders": 2 }}>Page</AppShell>)
+
+    expect(within(screen.getByRole("navigation", { name: "Vendor tabs" })).getByRole("link", { name: "Orders, 2 new" })).toBeInTheDocument()
+    expect(within(screen.getByRole("navigation", { name: "Vendor menu" })).getByRole("link", { name: /Orders/ })).toHaveTextContent("Orders 2")
   })
 
   it("shows the breadcrumb with the area and the current section", () => {
@@ -134,6 +146,10 @@ describe("AppShell, admin area", () => {
     expect(within(menu).getByRole("link", { name: "Reports 3" })).toHaveAttribute("href", "/admin/reports")
     expect(within(menu).getByRole("link", { name: "Users" })).toHaveAttribute("href", "/admin/users")
     expect(within(menu).getByRole("link", { name: "Events" })).toHaveAttribute("href", "/admin/events")
+    // The demo day counts sit next to Deliveries (docs/event-shop/04 §2 B7).
+    const links = within(menu).getAllByRole("link").map((l) => l.textContent)
+    expect(links.slice(links.indexOf("Deliveries"), links.indexOf("Deliveries") + 2)).toEqual(["Deliveries", "Counts"])
+    expect(within(menu).getByRole("link", { name: "Counts" })).toHaveAttribute("href", "/admin/counts")
   })
 })
 
@@ -147,5 +163,14 @@ describe("AppShell, account menu", () => {
     expect(screen.getByRole("menuitem", { name: "Become an organizer" })).toBeInTheDocument()
     expect(screen.queryByRole("menuitem", { name: "Become a vendor" })).not.toBeInTheDocument()
     expect(screen.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument()
+  })
+})
+
+describe("TopBar, logo", () => {
+  // On phones the logo is the way home, and beside the role switch it can be the grid alone.
+  it("keeps the logo link a 44 px target", () => {
+    render(<TopBar area="organizer" user={bothRoles} />)
+
+    expect(screen.getByRole("link", { name: "creavent" })).toHaveClass("min-h-11", "min-w-11")
   })
 })

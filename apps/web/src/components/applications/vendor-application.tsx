@@ -178,17 +178,17 @@ export function VendorApplicationPage({ id }: { id: string }) {
 
       {/* Phones: Pay by first, then the details, then the side panels.
           Desktop: Pay by tops the side column. */}
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-x-8">
+      <div className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_320px] @min-[44rem]:items-start @min-[44rem]:gap-x-8">
         {paying && slot && (
-          <div className="flex items-center gap-3 rounded-lg bg-warning-soft px-4 py-3.5 text-warning-ink md:col-start-2 md:row-start-1 md:flex-col md:items-start md:gap-1 md:px-6 md:py-5">
-            <ClockIcon aria-hidden="true" className="size-6 flex-none md:hidden" />
+          <div className="flex items-center gap-3 rounded-lg bg-warning-soft px-4 py-3.5 text-warning-ink @min-[44rem]:col-start-2 @min-[44rem]:row-start-1 @min-[44rem]:flex-col @min-[44rem]:items-start @min-[44rem]:gap-1 @min-[44rem]:px-6 @min-[44rem]:py-5">
+            <ClockIcon aria-hidden="true" className="size-6 flex-none @min-[44rem]:hidden" />
             <div className="flex flex-col gap-1">
-              <p className="text-label font-semibold md:text-h2">{`Pay by ${formatDeadline(slot.deadlineAt)}`}</p>
-              <p className="text-cap md:text-sm">{`${timeLeft(slot.deadlineAt, now)}. Late payments are flagged to the organizer, who may give the ${slot.slots.length > 1 ? "slots" : "slot"} to someone else.`}</p>
+              <p className="text-label font-semibold @min-[44rem]:text-h2">{`Pay by ${formatDeadline(slot.deadlineAt)}`}</p>
+              <p className="text-cap @min-[44rem]:text-sm">{`${timeLeft(slot.deadlineAt, now)}. Late payments are flagged to the organizer, who may give the ${slot.slots.length > 1 ? "slots" : "slot"} to someone else.`}</p>
             </div>
           </div>
         )}
-        <div className="flex flex-col gap-6 md:col-start-1 md:row-span-2 md:row-start-1">
+        <div className="flex flex-col gap-6 @min-[44rem]:col-start-1 @min-[44rem]:row-span-2 @min-[44rem]:row-start-1">
           <StatusPanel application={a} />
 
           {slot && (
@@ -232,7 +232,7 @@ export function VendorApplicationPage({ id }: { id: string }) {
           })()}
         </div>
 
-        <aside className="flex flex-col gap-4 md:col-start-2">
+        <aside className="flex flex-col gap-4 @min-[44rem]:col-start-2">
           <Timeline application={a} />
           <section aria-labelledby="org-h" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 md:p-5">
             <h2 id="org-h" className="text-h3">Organizer</h2>

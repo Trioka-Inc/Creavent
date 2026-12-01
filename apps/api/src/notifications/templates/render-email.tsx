@@ -13,6 +13,12 @@ const manila = new Intl.DateTimeFormat('en-PH', {
   timeStyle: 'short',
 });
 
+// Order emails (docs/event-shop/01-data-and-api.md §7).
+const orderBase = z.object({ name: z.string(), url: z.string(), supportEmail: z.string(), orderNumber: z.string(), shopName: z.string(), eventName: z.string() });
+const audience = z.enum(['consumer', 'vendor']);
+const TEST_MODE = 'Test mode. No real money moves.';
+const TEST_PAYMENT = "Test mode. No real money moves. Pay only with Maya's test cards or test wallet, and don't use Google Pay with a real card.";
+
 // One template per notification type (spec §8.1). Each validates the payload
 // the outbox row was written with.
 const templates = {
@@ -417,6 +423,270 @@ const templates = {
         <ActionButton href={p.url}>Open your event</ActionButton>
       </>
     ),
+  },
+  // ─── Ordering (docs/event-shop/02-flows-and-pages.md §5) ───────────────────
+  // One type per change, worded for each side by `audience`. Every email with
+  // an amount, or about paying, says test mode.
+  order_placed: {
+    payload: orderBase.extend({
+      audience: audience,
+      items: z.array(z.string()),
+      subtotal: z.string(),
+      acceptBy: z.string(),
+      acceptMinutes: z.number(),
+      dropoffBarangay: z.string().nullable().optional(),
+      total: z.string().optional(),
+    }),
+    subject: (p: { audience: string; orderNumber: string; acceptBy: string; shopName: string }) =>
+      p.audience === 'vendor' ? `New order ${p.orderNumber}: answer by ${p.acceptBy}` : `Order ${p.orderNumber} sent to ${p.shopName}`,
+    body: (p: { audience: string; name: string; orderNumber: string; shopName: string; eventName: string; items: string[]; subtotal: string; acceptBy: string; dropoffBarangay?: string | null; total?: string; url: string }) =>
+      p.audience === 'vendor' ? (
+        <>
+          <Heading>{`New order ${p.orderNumber}`}</Heading>
+          <Paragraph>Hi {firstName(p.name)},</Paragraph>
+          <Paragraph>A customer ordered from your booth at {p.eventName}.</Paragraph>
+          <InfoBox label={`Goods ${p.subtotal}`} lines={[...p.items, ...(p.dropoffBarangay ? [`Delivery to ${p.dropoffBarangay}`] : [])]} />
+          <Paragraph>Accept or decline it in Orders. Answer by {p.acceptBy}. After that the order is missed and can&apos;t be accepted.</Paragraph>
+          <ActionButton href={p.url}>Open the order</ActionButton>
+          <Note last>{TEST_MODE}</Note>
+        </>
+      ) : (
+        <>
+          <Heading>{`Order ${p.orderNumber} sent`}</Heading>
+          <Paragraph>Hi {firstName(p.name)},</Paragraph>
+          <InfoBox label={`${p.shopName} · total ${p.total}`} lines={p.items} />
+          <Paragraph>
+            {p.shopName} has until {p.acceptBy} to accept. Nothing is charged now. Keep the order page open: it plays a sound when
+            they answer.
+          </Paragraph>
+          <ActionButton href={p.url}>See your order</ActionButton>
+          <Note last>{TEST_MODE}</Note>
+        </>
+      ),
+  },
+  order_accepted: {
+    payload: orderBase.extend({ total: z.string(), payBy: z.string() }),
+    subject: (p: { shopName: string; orderNumber: string; payBy: string }) => `${p.shopName} accepted ${p.orderNumber}: pay by ${p.payBy}`,
+    body: (p: { name: string; shopName: string; orderNumber: string; total: string; payBy: string; url: string }) => (
+      <>
+        <Heading>{`${p.shopName} accepted your order`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <Paragraph>
+          {p.shopName} is setting the items of {p.orderNumber} aside for you. Total {p.total}.
+        </Paragraph>
+        <Paragraph>Pay by {p.payBy} to confirm your order. If you don&apos;t, it ends and nothing is charged.</Paragraph>
+        <ActionButton href={p.url}>{`Pay ${p.total}`}</ActionButton>
+        <Note last>{TEST_PAYMENT}</Note>
+      </>
+    ),
+  },
+  order_declined: {
+    payload: orderBase.extend({ reasonLabel: z.string().nullable(), note: z.string().nullable(), shopUrl: z.string() }),
+    subject: (p: { shopName: string; orderNumber: string }) => `${p.shopName} can't take ${p.orderNumber}`,
+    body: (p: { name: string; shopName: string; orderNumber: string; reasonLabel: string | null; note: string | null; shopUrl: string }) => (
+      <>
+        <Heading>{`${p.shopName} can't take your order`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        {p.reasonLabel && <Paragraph>{p.reasonLabel}</Paragraph>}
+        {p.note && <InfoBox label={p.orderNumber} lines={[`Note from ${p.shopName}: ${p.note}`]} />}
+        <Paragraph>Nothing was charged. You can order again from the booth while ordering is open.</Paragraph>
+        <ActionButton href={p.shopUrl}>{`Back to ${p.shopName}`}</ActionButton>
+      </>
+    ),
+  },
+  order_expired: {
+    payload: orderBase.extend({ audience: audience, acceptBy: z.string() }),
+    subject: (p: { audience: string; orderNumber: string }) => (p.audience === 'vendor' ? `You missed order ${p.orderNumber}` : `${p.orderNumber} wasn't answered in time`),
+    body: (p: { audience: string; name: string; shopName: string; orderNumber: string; acceptBy: string; url: string }) => (
+      <>
+        <Heading>{p.audience === 'vendor' ? `You missed ${p.orderNumber}` : `${p.orderNumber} wasn't answered`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        {p.audience === 'vendor' ? (
+          <Paragraph>No one answered it by {p.acceptBy}, so it was missed. Keep Orders open with the sound on during the market.</Paragraph>
+        ) : (
+          <Paragraph>
+            {p.shopName} didn&apos;t answer by {p.acceptBy}, so the order ended. Nothing was charged.
+          </Paragraph>
+        )}
+        <ActionButton href={p.url}>See the order</ActionButton>
+      </>
+    ),
+  },
+  order_canceled: {
+    payload: orderBase.extend({
+      audience: audience,
+      canceledBy: z.enum(['consumer', 'vendor', 'staff', 'system']),
+      reason: z.string().nullable(),
+      wasAccepted: z.boolean(),
+      items: z.array(z.string()),
+    }),
+    subject: (p: { canceledBy: string; shopName: string; orderNumber: string }) =>
+      p.canceledBy === 'consumer' ? `${p.orderNumber} was canceled by the customer` : p.canceledBy === 'vendor' ? `${p.shopName} canceled ${p.orderNumber}` : `${p.orderNumber} was canceled`,
+    body: (p: { audience: string; canceledBy: string; name: string; shopName: string; orderNumber: string; reason: string | null; wasAccepted: boolean; items: string[]; url: string }) => (
+      <>
+        <Heading>{`${p.orderNumber} was canceled`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <Paragraph>
+          {p.canceledBy === 'consumer' ? 'The customer canceled this order.' : p.canceledBy === 'vendor' ? `${p.shopName} canceled your order.` : 'Creavent canceled this order.'}
+        </Paragraph>
+        {p.reason && <InfoBox label="Reason" lines={[p.reason]} />}
+        {p.audience === 'vendor' ? (
+          <>
+            <InfoBox label="Items" lines={p.items} />
+            {p.wasAccepted && <Paragraph>Put the items back.</Paragraph>}
+          </>
+        ) : (
+          <Paragraph>Nothing was charged.</Paragraph>
+        )}
+        <ActionButton href={p.url}>See the order</ActionButton>
+      </>
+    ),
+  },
+  order_paid: {
+    payload: orderBase.extend({
+      audience: audience,
+      items: z.array(z.string()),
+      subtotal: z.string().optional(),
+      deliveryFee: z.string().optional(),
+      total: z.string().optional(),
+      method: z.string().optional(),
+      paidAt: z.string().optional(),
+      slotLabel: z.string().nullable().optional(),
+      vendorAmount: z.string().optional(),
+    }),
+    subject: (p: { audience: string; orderNumber: string }) => (p.audience === 'vendor' ? `${p.orderNumber} is paid: get it ready` : `Payment received for ${p.orderNumber}`),
+    body: (p: { audience: string; name: string; orderNumber: string; items: string[]; subtotal?: string; deliveryFee?: string; total?: string; method?: string; paidAt?: string; slotLabel?: string | null; vendorAmount?: string; url: string }) =>
+      p.audience === 'vendor' ? (
+        <>
+          <Heading>{`${p.orderNumber} is paid`}</Heading>
+          <Paragraph>Hi {firstName(p.name)},</Paragraph>
+          <InfoBox label="Get these ready" lines={p.items} />
+          <Paragraph>
+            {p.slotLabel ? `A rider will pick it up at ${p.slotLabel}.` : 'A rider will pick it up at your booth.'} We&apos;ll email you their name and plate.
+          </Paragraph>
+          {p.vendorAmount && <Paragraph>{`You'd receive ${p.vendorAmount}. Test mode: nothing is paid out.`}</Paragraph>}
+          <ActionButton href={p.url}>Open the order</ActionButton>
+          <Note last>{TEST_MODE}</Note>
+        </>
+      ) : (
+        <>
+          <Heading>Payment received</Heading>
+          <Paragraph>Hi {firstName(p.name)},</Paragraph>
+          <InfoBox
+            label={`Paid ${p.total} · ${p.method} (test)`}
+            lines={[...(p.paidAt ? [manila.format(new Date(p.paidAt))] : []), ...p.items, `Items ${p.subtotal}`, `Delivery ${p.deliveryFee}`]}
+          />
+          <Paragraph>We&apos;re booking a rider. We&apos;ll email you their details.</Paragraph>
+          <ActionButton href={p.url}>See your order</ActionButton>
+          <Note last>{TEST_PAYMENT}</Note>
+        </>
+      ),
+  },
+  order_payment_expired: {
+    payload: orderBase.extend({ audience: audience, payBy: z.string() }),
+    subject: (p: { audience: string; orderNumber: string }) => (p.audience === 'vendor' ? `${p.orderNumber} wasn't paid` : `Time to pay for ${p.orderNumber} ran out`),
+    body: (p: { audience: string; name: string; orderNumber: string; payBy: string; url: string }) => (
+      <>
+        <Heading>{p.audience === 'vendor' ? `${p.orderNumber} wasn't paid` : 'Time to pay ran out'}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <Paragraph>
+          {p.audience === 'vendor' ? `The customer didn't pay by ${p.payBy}. Put the items back.` : `The order ended at ${p.payBy}. Nothing was charged.`}
+        </Paragraph>
+        <ActionButton href={p.url}>See the order</ActionButton>
+        <Note last>{TEST_MODE}</Note>
+      </>
+    ),
+  },
+  // ─── Delivery (02 §5). No phone number or address in a payload (01 §7): the order page has Call rider. ───
+  delivery_rider_assigned: {
+    payload: orderBase.extend({ audience: audience, riderName: z.string(), vehiclePlate: z.string().nullable(), slotLabel: z.string().nullable() }),
+    subject: (p: { audience: string; orderNumber: string; riderName: string }) => (p.audience === 'vendor' ? `Rider for ${p.orderNumber}: ${p.riderName}` : `Your rider for ${p.orderNumber}`),
+    body: (p: { audience: string; name: string; orderNumber: string; shopName: string; riderName: string; vehiclePlate: string | null; slotLabel: string | null; url: string }) => (
+      <>
+        <Heading>{p.audience === 'vendor' ? `Rider for ${p.orderNumber}` : 'Your rider'}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <InfoBox label={p.riderName} lines={p.vehiclePlate ? [`Plate ${p.vehiclePlate}`] : []} />
+        <Paragraph>
+          {p.audience === 'vendor'
+            ? `Hand the order to this rider at ${p.slotLabel ?? 'your booth'}.`
+            : `${p.riderName} is going to ${p.shopName} to pick up your order. You can call them from your order page.`}
+        </Paragraph>
+        <ActionButton href={p.url}>{p.audience === 'vendor' ? 'Open the order' : 'See your order'}</ActionButton>
+      </>
+    ),
+  },
+  delivery_picked_up: {
+    payload: orderBase.extend({ riderName: z.string() }),
+    subject: (p: { orderNumber: string }) => `${p.orderNumber} is on the way`,
+    body: (p: { name: string; shopName: string; riderName: string; url: string }) => (
+      <>
+        <Heading>On the way to you</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <Paragraph>
+          {p.riderName} picked up your order from {p.shopName}.
+        </Paragraph>
+        <ActionButton href={p.url}>See your order</ActionButton>
+      </>
+    ),
+  },
+  order_completed: {
+    payload: orderBase.extend({ audience: audience, completedAt: z.string(), subtotal: z.string().optional(), commission: z.string().optional(), vendorAmount: z.string().optional() }),
+    subject: (p: { orderNumber: string }) => `${p.orderNumber} was delivered`,
+    body: (p: { audience: string; name: string; orderNumber: string; completedAt: string; subtotal?: string; commission?: string; vendorAmount?: string; url: string }) => (
+      <>
+        <Heading>{`${p.orderNumber} was delivered`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <Paragraph>Delivered at {p.completedAt}.</Paragraph>
+        {p.audience === 'vendor' && <InfoBox label="Money" lines={[`Goods ${p.subtotal}`, `Creavent fee ${p.commission}`, `You'd receive ${p.vendorAmount}`]} />}
+        <ActionButton href={p.url}>See the order</ActionButton>
+        {p.audience === 'vendor' && <Note last>Test mode. Nothing is paid out.</Note>}
+      </>
+    ),
+  },
+  order_failed: {
+    payload: orderBase.extend({ audience: audience, reason: z.string() }),
+    subject: (p: { orderNumber: string }) => `We couldn't deliver ${p.orderNumber}`,
+    body: (p: { audience: string; name: string; orderNumber: string; reason: string; url: string }) => (
+      <>
+        <Heading>{`We couldn't deliver ${p.orderNumber}`}</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <InfoBox label="Reason" lines={[p.reason]} />
+        {p.audience === 'consumer' && <Paragraph>This was a test payment, so no money moved.</Paragraph>}
+        <ActionButton href={p.url}>See the order</ActionButton>
+      </>
+    ),
+  },
+  // To staff (01 §7): a delivery to book in Maxim, one a courier handed to staff (B8), and the payment problems of B5.
+  staff_alert: {
+    payload: z.object({
+      url: z.string(),
+      supportEmail: z.string(),
+      reason: z.enum(['to_book', 'needs_staff', 'late_payment', 'payment_problem']),
+      orderNumbers: z.array(z.string()),
+      shopName: z.string(),
+      eventName: z.string().optional(),
+      slotLabel: z.string().nullable().optional(),
+      paidAt: z.string().nullable().optional(),
+      detail: z.string(),
+    }),
+    subject: (p: { reason: string; orderNumbers: string[]; shopName: string }) =>
+      p.reason === 'to_book' || p.reason === 'needs_staff' ? `Book a delivery: ${p.orderNumbers.join(', ')} from ${p.shopName}` : `Payment problem: ${p.orderNumbers.join(', ')}`,
+    body: (p: { reason: string; orderNumbers: string[]; shopName: string; eventName?: string; slotLabel?: string | null; paidAt?: string | null; detail: string; url: string }) =>
+      p.reason === 'to_book' || p.reason === 'needs_staff' ? (
+        <>
+          <Heading>{`Book a delivery: ${p.orderNumbers.join(', ')}`}</Heading>
+          <InfoBox label={p.shopName} lines={[[p.eventName, p.slotLabel && `Booth ${p.slotLabel}`].filter(Boolean).join(' · '), ...(p.paidAt ? [`Paid ${p.paidAt}`] : []), p.detail]} />
+          <ActionButton href={p.url}>Open the delivery</ActionButton>
+          <Note last>{TEST_MODE}</Note>
+        </>
+      ) : (
+        <>
+          <Heading>{`Payment problem: ${p.orderNumbers.join(', ')}`}</Heading>
+          <InfoBox label={p.shopName} lines={[p.detail]} />
+          <ActionButton href={p.url}>Open the admin</ActionButton>
+          <Note last>{TEST_MODE}</Note>
+        </>
+      ),
   },
 } satisfies Record<NotificationType, unknown>;
 

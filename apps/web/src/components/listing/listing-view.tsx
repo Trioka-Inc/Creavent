@@ -73,6 +73,12 @@ function Tags({ e }: { e: ListingCard }) {
           {`${days} days`}
         </Badge>
       )}
+      {/* Some booths have listed products (docs/event-shop/02 §3.1). */}
+      {e.shopOnline && (
+        <Badge tone="info" dot={false}>
+          Shop online
+        </Badge>
+      )}
     </span>
   )
 }
@@ -218,7 +224,7 @@ function Empty({ params, today }: { params: ListingParams; today: string }) {
   )
 }
 
-function FilterLink({ href, current, count, children }: { href: string; current: boolean; count?: number; children: React.ReactNode }) {
+export function FilterLink({ href, current, count, className, children }: { href: string; current: boolean; count?: number; className?: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -226,6 +232,7 @@ function FilterLink({ href, current, count, children }: { href: string; current:
       className={cn(
         "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-label whitespace-nowrap no-underline transition-[color,background-color,border-color,transform] duration-120 ease-out active:scale-[0.97] md:h-10",
         current ? "border-inverse bg-inverse text-on-inverse" : "border-border-strong bg-surface text-ink",
+        className,
       )}
     >
       {children}
@@ -239,9 +246,9 @@ function FilterLink({ href, current, count, children }: { href: string; current:
 // from being clipped by the scroll box.
 const scrollRow = "-my-1 flex items-center gap-2 overflow-x-auto py-1 pr-1 [scrollbar-width:none] md:-mx-1 md:px-1"
 // List or Calendar: 44px tall on phones, 40px (with the pill's inset) to match the chips on wider screens.
-const viewItem =
+export const viewItem =
   "inline-flex h-11 items-center rounded-pill px-3.5 text-label text-muted no-underline transition-[color,background-color,box-shadow,transform] duration-120 ease-out active:scale-[0.97] md:h-9 md:px-4"
-const viewOn = "bg-surface text-ink shadow-sm"
+export const viewOn = "bg-surface text-ink shadow-sm"
 
 const stripDay = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
@@ -448,7 +455,8 @@ function SellBand({ count }: { count: number }) {
 // / (spec §7.3, flow 10, mockup ListingP4). Rendered on the server from the
 // cached listing; every filter is a plain link, so it works before any
 // script loads on a slow phone.
-export function ListingView({ listing, query: params }: { listing: Listing; query: ListingParams }) {
+// shopToday: Shop today (B3c), streamed in by the page.
+export function ListingView({ listing, query: params, shopToday }: { listing: Listing; query: ListingParams; shopToday?: React.ReactNode }) {
   const calendar = params.view === "calendar"
   const listParams = without(params, "view", "month", "day")
   const total = listing.types.reduce((sum, t) => sum + t.count, 0)
@@ -501,6 +509,7 @@ export function ListingView({ listing, query: params }: { listing: Listing; quer
             <Next7 listing={listing} />
           </div>
         </section>
+        {shopToday}
       </Container>
 
       {/* One toolbar, each control rendered once. Phones: type chips on the first row, then

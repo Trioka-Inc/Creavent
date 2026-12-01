@@ -8,11 +8,18 @@ Project context and behavioral guidelines for Claude working on this codebase.
 
 Creavent is a web platform that brings vendor-based community events together. Roles: organizers, vendors, attendees. The MVP focuses on flea markets. Status: Phases 1 (accounts and approval) and 2 (events) merged. Phase 3 (the core loop) merged. Phase 4 (public discovery) merged. Phase 5 (admin and operations) merged. Phase 6 (pop-up events, vendor-hosted events with no organizer) built on `feat/phase-6-popup-events`. Phase 7 (launch readiness) follows. Development goes one phase per branch and PR (`docs/development-plan.md`). See `README.md` for development and `docs/` for details.
 
+The **event shop** (built in the prototype repo `Trioka-Inc/creavent-prototype`, phases B1 to B8, brought in on `feat/event-shop`): shoppers browse a market online and order from booths during the market, the vendor accepts, the shopper pays (Maya, test mode only), and delivery is booked (staff in Maxim, or the test courier). It also adds slot price privacy. Its spec and canonical names (tables, statuses, config) are in `docs/event-shop/`, starting with `00-overview.md`; it changes the rest of `docs/` where it says so.
+
+- **Current state:** `STATUS.md`.
+- **Branches and PRs:** `CONTRIBUTING.md`.
+
 ---
 
 ## Writing Rules
 
 - No em-dashes. Use commas, periods, colons, or parentheses instead.
+- No AI attribution anywhere: no `Co-Authored-By` trailer for an AI, no "Generated with" line, no tool or model credits in commits, PR text, code or docs. CI checks commit messages and PR text.
+- Payments stay in test mode. Never add live payment keys or code paths that move real money.
 
 ---
 

@@ -61,7 +61,7 @@ describe('pop-up host approval', () => {
   describe('the earned route', () => {
     it('approves a vendor who sold at a completed event, once, with no email or audit row', async () => {
       const { user, profile, browser } = await vendor();
-      await prisma.vendorProfile.update({ where: { id: profile.id }, data: { socialLinks: ['https://instagram.com/lolasukay'] } });
+      await prisma.vendorProfile.update({ where: { id: profile.id }, data: { socialLinks: ['https://instagram.example.test/lolas-ukay'] } });
       await soldAtCompletedEvent(profile.id);
 
       const first = await browser.get('/api/vendor/popups');
@@ -72,7 +72,7 @@ describe('pop-up host approval', () => {
       expect(second.body.host).toMatchObject({ status: 'approved', justEarned: false });
       const r = await role(user.id);
       expect(r).toMatchObject({ approvalStatus: 'approved', approvalSource: 'earned', reviewedById: null });
-      expect(r.reviewedLinks).toEqual(['https://instagram.com/lolasukay']);
+      expect(r.reviewedLinks).toEqual(['https://instagram.example.test/lolas-ukay']);
       expect(await prisma.emailNotification.count()).toBe(0);
       expect(await prisma.auditLog.count({ where: { action: { startsWith: 'host_approval' } } })).toBe(0);
     });
@@ -98,39 +98,39 @@ describe('pop-up host approval', () => {
       const { user, profile, browser } = await vendor();
 
       const none = await browser.post('/api/vendor/host-approval').send({ socialLinks: [] });
-      const res = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      const res = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
 
       expect(none.status).toBe(400);
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ status: 'pending_review', socialLinks: ['https://instagram.com/tahistudio'] });
-      expect((await prisma.vendorProfile.findUniqueOrThrow({ where: { id: profile.id } })).socialLinks).toEqual(['https://instagram.com/tahistudio']);
+      expect(res.body).toMatchObject({ status: 'pending_review', socialLinks: ['https://instagram.example.test/tahi-studio'] });
+      expect((await prisma.vendorProfile.findUniqueOrThrow({ where: { id: profile.id } })).socialLinks).toEqual(['https://instagram.example.test/tahi-studio']);
       expect((await role(user.id)).approvalSubmittedAt).not.toBeNull();
       expect(await prisma.auditLog.count({ where: { action: 'host_approval.submit' } })).toBe(1);
     });
 
     it('refuses a second request while pending or approved', async () => {
       const { browser } = await vendor();
-      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
 
-      const again = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      const again = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
 
       expect(again.status).toBe(409);
     });
 
     it('shows in the admin queue tagged as a host request, and an approval emails the vendor', async () => {
       const { user, browser } = await vendor();
-      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
       const asAdmin = await admin();
 
       const queue = await asAdmin.get('/api/admin/approvals');
       const detail = await asAdmin.get(`/api/admin/approvals/hosts/${user.id}`);
       const approved = await asAdmin
         .post(`/api/admin/approvals/hosts/${user.id}/approve`)
-        .send({ seen: { displayName: "Lola's Ukay", socialLinks: ['https://instagram.com/tahistudio'] } });
+        .send({ seen: { displayName: "Lola's Ukay", socialLinks: ['https://instagram.example.test/tahi-studio'] } });
 
       expect(queue.body.items).toEqual([expect.objectContaining({ userId: user.id, kind: 'host', displayName: "Lola's Ukay" })]);
       expect(detail.status).toBe(200);
-      expect(detail.body).toMatchObject({ kind: 'host', displayName: "Lola's Ukay", socialLinks: ['https://instagram.com/tahistudio'] });
+      expect(detail.body).toMatchObject({ kind: 'host', displayName: "Lola's Ukay", socialLinks: ['https://instagram.example.test/tahi-studio'] });
       expect(approved.status).toBe(200);
       expect(await role(user.id)).toMatchObject({ approvalStatus: 'approved', approvalSource: 'reviewed' });
       expect(await prisma.emailNotification.count({ where: { type: 'host_approved', userId: user.id } })).toBe(1);
@@ -139,14 +139,14 @@ describe('pop-up host approval', () => {
 
     it('a rejection gives the reason, and the vendor can resubmit, which clears it', async () => {
       const { user, browser } = await vendor();
-      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
       const asAdmin = await admin();
 
       const rejected = await asAdmin
         .post(`/api/admin/approvals/hosts/${user.id}/reject`)
-        .send({ seen: { displayName: "Lola's Ukay", socialLinks: ['https://instagram.com/tahistudio'] }, reason: 'Add a page with posts' });
+        .send({ seen: { displayName: "Lola's Ukay", socialLinks: ['https://instagram.example.test/tahi-studio'] }, reason: 'Add a page with posts' });
       const state = await browser.get('/api/vendor/host-approval');
-      const resubmitted = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio', 'https://facebook.com/tahi'] });
+      const resubmitted = await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio', 'https://facebook.example.test/tahi-studio'] });
 
       expect(rejected.status).toBe(200);
       expect(state.body).toMatchObject({ status: 'rejected', rejectionReason: 'Add a page with posts', revoked: false });
@@ -156,7 +156,7 @@ describe('pop-up host approval', () => {
 
     it('is for admins only', async () => {
       const { user, browser } = await vendor();
-      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.com/tahistudio'] });
+      await browser.post('/api/vendor/host-approval').send({ socialLinks: ['https://instagram.example.test/tahi-studio'] });
 
       expect((await browser.get(`/api/admin/approvals/hosts/${user.id}`)).status).toBe(403);
     });
@@ -165,10 +165,10 @@ describe('pop-up host approval', () => {
   describe('editing after approval', () => {
     async function approvedHost() {
       const v = await vendor();
-      await prisma.vendorProfile.update({ where: { id: v.profile.id }, data: { socialLinks: ['https://instagram.com/lolasukay'] } });
+      await prisma.vendorProfile.update({ where: { id: v.profile.id }, data: { socialLinks: ['https://instagram.example.test/lolas-ukay'] } });
       await prisma.userRole.update({
         where: { id: (await role(v.user.id)).id },
-        data: { approvalStatus: 'approved', approvalSource: 'reviewed', reviewedLinks: ['https://instagram.com/lolasukay'] },
+        data: { approvalStatus: 'approved', approvalSource: 'reviewed', reviewedLinks: ['https://instagram.example.test/lolas-ukay'] },
       });
       return v;
     }
@@ -181,7 +181,7 @@ describe('pop-up host approval', () => {
       products: null,
       avatarFileId: null,
       photoFileIds: [],
-      socialLinks: ['https://instagram.com/lolasukay'],
+      socialLinks: ['https://instagram.example.test/lolas-ukay'],
       ...overrides,
     });
 
@@ -190,7 +190,7 @@ describe('pop-up host approval', () => {
       const b = await approvedHost();
 
       await a.browser.put('/api/vendor/profile').send(body({ shopName: "Lola's Ukay and Vintage", slug: 'lolas-a' }));
-      await b.browser.put('/api/vendor/profile').send(body({ slug: 'lolas-b', socialLinks: ['https://instagram.com/lolasukay', 'https://facebook.com/lolas'] }));
+      await b.browser.put('/api/vendor/profile').send(body({ slug: 'lolas-b', socialLinks: ['https://instagram.example.test/lolas-ukay', 'https://facebook.example.test/lolas-ukay'] }));
 
       expect((await role(a.user.id)).approvalStatus).toBe('pending_review');
       expect((await role(b.user.id)).approvalStatus).toBe('pending_review');

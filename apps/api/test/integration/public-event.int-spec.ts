@@ -50,7 +50,7 @@ describe('the public event page', () => {
 
   it('shows an announced event with its organizer and the vendors with a reserved slot', async () => {
     const { organizer, id, slug } = await event('announced');
-    await prisma.organizerProfile.update({ where: { id: organizer.profile.id }, data: { about: 'Night markets since 2022.', socialLinks: ['https://facebook.com/balikgamit'] } });
+    await prisma.organizerProfile.update({ where: { id: organizer.profile.id }, data: { about: 'Night markets since 2022.', socialLinks: ['https://example.test/balik-gamit'] } });
     await readyEvent(prisma, organizer.profile.id, { status: 'completed' });
     const lola = await reservedVendor(id, organizer.user.id, 0, "Lola's Ukay");
     const parts = await eventParts(prisma, id);
@@ -69,13 +69,14 @@ describe('the public event page', () => {
       endDate: '2027-01-17',
       opensAt: '17:00',
       closesAt: '23:00',
-      venueName: 'Damosa Gateway',
+      venueName: 'Lantaw Covered Court',
       canceled: null,
-      organizer: { displayName: 'Balik-Gamit Davao', approved: true, about: 'Night markets since 2022.', socialLinks: ['https://facebook.com/balikgamit'], eventsHeld: 1 },
+      organizer: { displayName: 'Balik-Gamit Davao', approved: true, about: 'Night markets since 2022.', socialLinks: ['https://example.test/balik-gamit'], eventsHeld: 1 },
       vendors: [{ shopName: "Lola's Ukay", slug: lola.vendor.profile.slug, categories: ['Preloved clothing'], slotLabel: 'A-01' }],
     });
     // Contact details and payment facts never show publicly (spec §7.2).
-    expect(JSON.stringify(res.body)).not.toContain('0917');
+    // No mobile or GCash number, stored (+639...) or as typed (0900 000 1093).
+    expect(JSON.stringify(res.body)).not.toMatch(/\+639\d{9}|09\d{2} \d{3} \d{4}/);
     expect(res.body.tags).toEqual(expect.arrayContaining([`event:${id}`, `organizer:${organizer.profile.id}`, `vendor:${lola.vendor.profile.id}`]));
   });
 

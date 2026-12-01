@@ -41,11 +41,12 @@ describe("SessionGate", () => {
     expect(screen.getByText("secret")).not.toBeVisible()
   })
 
-  it("sends a user who must accept new terms to /account/legal first", async () => {
+  it("sends a user who must accept new terms to /account/legal first, coming back afterwards", async () => {
+    window.history.pushState({}, "", "/onboarding?role=vendor")
     signedInAs({ ...signedInMe, needsLegal: true })
     renderWithQuery(<SessionGate>{() => "page"}</SessionGate>)
 
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/account/legal"))
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/account/legal?next=%2Fonboarding%3Frole%3Dvendor"))
   })
 
   it("lets /account/legal itself show to that user", async () => {

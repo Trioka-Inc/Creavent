@@ -126,12 +126,12 @@ describe('set-aside slots and several slots per vendor', () => {
     it('saves the limit on the Slots tab and shows it on the apply form', async () => {
       const s = await setup();
 
-      const res = await s.org.put(`/api/organizer/events/${s.eventId}/slot-settings`).send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 3 });
+      const res = await s.org.put(`/api/organizer/events/${s.eventId}/slot-settings`).send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 3, priceVisibility: 'all_vendors' });
 
       expect(res.status).toBe(200);
       expect(res.body.slots.maxSlotsPerVendor).toBe(3);
       expect((await s.ven.get(`/api/vendor/events/${s.event.slug}/apply`)).body.event.maxSlotsPerVendor).toBe(3);
-      const tooMany = await s.org.put(`/api/organizer/events/${s.eventId}/slot-settings`).send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 11 });
+      const tooMany = await s.org.put(`/api/organizer/events/${s.eventId}/slot-settings`).send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 11, priceVisibility: 'all_vendors' });
       expect(tooMany.status).toBe(400);
     });
   });

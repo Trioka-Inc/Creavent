@@ -44,6 +44,16 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("checkbox", { name: /I sell at events/ })).not.toBeChecked()
   })
 
+  // Ordering needs an account (docs/event-shop/02-flows-and-pages.md §1.1), and this person has one.
+  it("tells a shopper their account can already order, with a way back to the events", async () => {
+    serve(signedInMe)
+    renderWithQuery(<OnboardingFlow wanted="organizer" confirmed />)
+
+    expect(await screen.findByText(/Just here to shop\? Your account is all you need to order\./)).toBeInTheDocument()
+    expect(screen.queryByText(/You don't need an account/)).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/")
+  })
+
   it("adds the chosen roles on Continue", async () => {
     serve(signedInMe)
     vi.mocked(api.PUT).mockResolvedValue({ data: emptyState, response: { status: 200 } } as never)
@@ -90,12 +100,12 @@ describe("OnboardingFlow", () => {
     vi.mocked(api.POST).mockResolvedValue({ data: emptyState, response: { status: 200 } } as never)
     renderWithQuery(<OnboardingFlow wanted={null} confirmed={false} />)
 
-    await userEvent.type(await screen.findByLabelText("Link to your page or a past event"), "facebook.com/bazaarngmintal")
+    await userEvent.type(await screen.findByLabelText("Link to your page or a past event"), "facebook.example.test/bazaar-ng-mintal")
     await userEvent.click(screen.getByRole("button", { name: "Add link" }))
     await userEvent.click(screen.getByRole("button", { name: "Submit for review" }))
 
     expect(api.POST).toHaveBeenCalledWith("/api/onboarding/organizer/approval", {
-      body: { socialLinks: ["facebook.com/bazaarngmintal"], submit: true },
+      body: { socialLinks: ["facebook.example.test/bazaar-ng-mintal"], submit: true },
     })
   })
 

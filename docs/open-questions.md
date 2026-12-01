@@ -2,7 +2,7 @@
 
 Questions found while checking that the docs line up. They are not blocking the current docs, but each one needs a decision before the related work starts (user flows, domain model, UI, development).
 
-Last updated: 2026-11-17
+Last updated: 2026-12-01
 
 How to use this file: discuss a question in a session, write the decision into the right doc ([Feature specification](feature-specification.md), [Project details](project-details.md), or [Revenue model](revenue-model.md)), then move the question to the "Resolved" section at the bottom with the date.
 
@@ -81,6 +81,23 @@ All questions in this section are resolved. See "Resolved" below (N1, decided on
 ## U. Pop-up events
 
 All questions in this section are resolved. See "Resolved" below (U1 to U23, decided on 2026-11-17).
+
+## Event shop
+
+The event shop was built in the prototype repo and brought in on 2026-12-01 as built (`docs/event-shop/`). The event shop concept (written 2026-11-28, before the prototype) decided some of these differently. Until a question here is decided, the build's behavior stands. Decide each one, write it into `docs/event-shop/00-overview.md` §2, and move it to "Resolved".
+
+| # | Question | Concept (2026-11-28) | As built |
+|---|---|---|---|
+| S1 | Can food be ordered? | Yes, what vendors already sell, food included | No: "Food and drinks" products show "Buy at the booth" (`ORDER_EXCLUDED_CATEGORY_SLUGS`) |
+| S2 | Does a buyer need an account? | No: guest checkout with phone and email, account optional | Yes: an account, a mobile number and a Davao City address |
+| S3 | Can buyers browse shops before the event days? | No, shops are hidden until they go live | Yes: the market's online page shows before and during the market; ordering is during the market only |
+| S4 | Pay first, or accept first? | The buyer pays; a declined order is refunded | The vendor accepts within 5 minutes, then the buyer pays within 10 (plus 5); nothing is charged if declined |
+| S5 | Creavent's cut | 3% of each order | 10% of the goods subtotal, a placeholder in `ORDER_COMMISSION_RATE` (00 §2, CR-10). No money moves |
+| S6 | Do pop-ups get shops? | Yes, for hosts who pass the gateway's identity check | No: ordering covers organizer events only (pop-ups have no slot assignment) |
+| S7 | Can an organizer turn the shop off? | No, every announced event has one | Yes: `events.ordering_enabled`, on by default; ordering also needs a venue pin |
+| S8 | How is delivery booked? | Automatically, through a courier's API | `test_courier` (automatic, test only) by default, or `staff_maxim` (staff book in the Maxim app). No real courier API is connected: Maxim has none, GrabExpress needs Davao access (STATUS.md) |
+| S9 | Which payment gateway? | Not chosen | Maya Checkout, sandbox only |
+| S10 | After the event, what do shop pages show? | Read-only, with a link to the vendor's next event | The online page stays, with "Ordering has ended for this market." (02 P3); no link to the vendor's next event |
 
 ## Resolved
 
@@ -196,7 +213,7 @@ Decisions are written into the [Feature specification](feature-specification.md)
 | L3 | Organizers add one or more payment options (GCash, bank transfer, QR, and so on). When uploading proof, the vendor selects the option they paid with, and the organizer sees it when reviewing (`payment_proofs.payment_method_id`). | 2026-11-12 |
 | L4 | The mockup fixes are made in the mockup: "Vintage" as the category name, the payment option on the proof upload and review, and screen-reader labels on the badge seals (the badges were already there). Two Friday to Sunday markets are added to the mockup as multi-day examples. | 2026-11-12 |
 
-**Preferred slots on 2026-11-14 (M1 to M5).** Prompted by a Davao organizer's registration form ("Holiday Rush"), where vendors tap a spot on a floor plan, see taken spots, and see prices per zone. A clickable floor plan with instant booking was judged too large for the MVP (it needs a map editor and slot holds), so this keeps the useful parts.
+**Preferred slots on 2026-11-14 (M1 to M5).** Prompted by a local organizer's registration form, where vendors tap a spot on a floor plan, see taken spots, and see prices per zone. A clickable floor plan with instant booking was judged too large for the MVP (it needs a map editor and slot holds), so this keeps the useful parts.
 
 | # | Decision | Date |
 |---|---|---|
@@ -279,7 +296,7 @@ Decisions are written into the [Feature specification](feature-specification.md)
 | U17 | Pages: `/vendor/popups` (Upcoming and Past), `/vendor/popups/new` and `/vendor/popups/[id]` (one form), and `/vendor/host-approval`. "Pop-ups" in the vendor menu and phone tab bar. The public link stays `/events/[slug]`. | 2026-11-17 |
 | U18 | The form has name, description, cover, dates and hours, and venue, all required to announce, with approved host status and the vendor basics. Categories come from the vendor profile. | 2026-11-17 |
 | U19 | No check against a vendor's reserved slots at the same time as their pop-up. | 2026-11-17 |
-| U20 | `event_types` gets `host_kind` (`organizer` or `vendor`), so the type list stays in seed data. The organizer form drops Pop-up. The seed renames "Marfori Pop-ups" and adds hosts in each approval state and pop-ups in every status. Tests that used Pop-up as an organizer type are updated. | 2026-11-17 |
+| U20 | `event_types` gets `host_kind` (`organizer` or `vendor`), so the type list stays in seed data. The organizer form drops Pop-up. The seed renames "Baratilyo Pop-ups" and adds hosts in each approval state and pop-ups in every status. Tests that used Pop-up as an organizer type are updated. | 2026-11-17 |
 | U21 | Emails: host approved, host rejected, host approval revoked, and event hidden (to the host, when an admin hides a pop-up directly). No email for an earned approval, for pop-ups hidden automatically by a suspension or revoke, or to attendees. Showing a pop-up again sends no email, as R4 says for every event. | 2026-11-17 |
 | U22 | Account deletion is refused while the vendor hosts an announced pop-up that hasn't ended. Legal questions L17 and L18 are added. Pop-up metrics are added to the revenue model. | 2026-11-17 |
 | U23 | Listing search matches a pop-up host's shop name, and pop-up cards show the shop name with the badge. `/admin/events` lists pop-ups with their host and a Pop-ups filter. Suspending a vendor's organizer role doesn't touch their pop-ups: hosting belongs to the vendor role. | 2026-11-17 |

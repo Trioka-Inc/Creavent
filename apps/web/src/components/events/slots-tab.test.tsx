@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
@@ -42,7 +43,7 @@ describe("Slots tab (spec §3.4)", () => {
 
     expect(api.PUT).toHaveBeenCalledWith("/api/organizer/events/{id}/slot-settings", {
       params: { path: { id: EVENT_ID } },
-      body: { mode: "vendor_preference", defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 1 },
+      body: { mode: "vendor_preference", defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 1, priceVisibility: "approved_vendors" },
     })
   })
 
@@ -53,8 +54,58 @@ describe("Slots tab (spec §3.4)", () => {
 
     expect(api.PUT).toHaveBeenCalledWith("/api/organizer/events/{id}/slot-settings", {
       params: { path: { id: EVENT_ID } },
-      body: { mode: "organizer_assigns", defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 3 },
+      body: { mode: "organizer_assigns", defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 3, priceVisibility: "approved_vendors" },
     })
+  })
+
+  // Who sees slot prices (docs/event-shop/02 P1).
+  it("starts a new event on Approved vendors only", async () => {
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    const group = await screen.findByRole("radiogroup", { name: "Who sees slot prices" })
+    expect(within(group).getByRole("radio", { name: /Approved vendors only/ })).toBeChecked()
+    expect(within(group).getByRole("radio", { name: /All vendors on Creavent/ })).not.toBeChecked()
+    expect(within(group).getByText(/Vendors apply without knowing the price, so some may ask you first\./)).toBeInTheDocument()
+  })
+
+  it("saves who sees slot prices with the other slot settings, and says what it means", async () => {
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    await userEvent.click(await screen.findByRole("radio", { name: /All vendors on Creavent/ }))
+
+    expect(api.PUT).toHaveBeenCalledWith("/api/organizer/events/{id}/slot-settings", {
+      params: { path: { id: EVENT_ID } },
+      body: { mode: "organizer_assigns", defaultPrice: 800, vendorFloorPlanFileId: null, maxSlotsPerVendor: 1, priceVisibility: "all_vendors" },
+    })
+    expect(toast.success).toHaveBeenCalledWith("Saved. All vendors see your slot prices.")
+  })
+
+  it("warns, after switching an open event to approved only, that vendors may have noted the prices", async () => {
+    setup = { ...setupFixture(), status: "open_to_vendors", slots: { ...setupFixture().slots, priceVisibility: "all_vendors" } }
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+    expect(await screen.findByRole("radio", { name: /All vendors on Creavent/ })).toBeChecked()
+    expect(screen.queryByText("Vendors who already saw your prices may have noted them.")).not.toBeInTheDocument()
+
+    setup = { ...setup, slots: { ...setup.slots, priceVisibility: "approved_vendors" } }
+    await userEvent.click(screen.getByRole("radio", { name: /Approved vendors only/ }))
+
+    expect(toast.success).toHaveBeenCalledWith("Saved. Only approved vendors see your slot prices.")
+    expect(await screen.findByText("Vendors who already saw your prices may have noted them.")).toBeInTheDocument()
+  })
+
+  it("keeps the note when switching back to all vendors fails", async () => {
+    setup = { ...setupFixture(), status: "open_to_vendors", slots: { ...setupFixture().slots, priceVisibility: "all_vendors" } }
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+    setup = { ...setup, slots: { ...setup.slots, priceVisibility: "approved_vendors" } }
+    await userEvent.click(await screen.findByRole("radio", { name: /Approved vendors only/ }))
+    await screen.findByText("Vendors who already saw your prices may have noted them.")
+
+    vi.mocked(api.PUT).mockResolvedValueOnce({ error: { message: "Something went wrong" }, response: { status: 500 } } as never)
+    await userEvent.click(screen.getByRole("radio", { name: /All vendors on Creavent/ }))
+
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /Approved vendors only/ })).toBeChecked()
+    expect(screen.getByText("Vendors who already saw your prices may have noted them.")).toBeInTheDocument()
   })
 
   it("sets a slot aside for the organizer's own booth, with a note", async () => {

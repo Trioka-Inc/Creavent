@@ -24,6 +24,12 @@ export function manilaInstant(date: string, time: string) {
   return new Date(`${date}T${time}:00${MANILA_OFFSET}`);
 }
 
+// The midnight that ends the Manila day `now` falls in: when "Sold out today"
+// ends (docs/event-shop/02-flows-and-pages.md P2). Manila has no daylight saving.
+export function endOfManilaDay(now: Date) {
+  return manilaInstant(manilaParts(new Date(now.getTime() + 86_400_000)).date, '00:00');
+}
+
 // An instant as its Manila date ("2027-01-15") and time ("17:00").
 export function manilaParts(instant: Date | string) {
   const shifted = new Date(new Date(instant).getTime() + 8 * 60 * 60 * 1000).toISOString();
@@ -223,6 +229,10 @@ export type EventPaymentsInput = z.input<typeof eventPaymentsSchema>;
 export const slotModeSchema = z.enum(['organizer_assigns', 'vendor_preference']);
 export type SlotMode = z.infer<typeof slotModeSchema>;
 
+// Who sees the event's slot prices (docs/event-shop/01-data-and-api.md §4).
+export const slotPriceVisibilitySchema = z.enum(['all_vendors', 'approved_vendors']);
+export type SlotPriceVisibility = z.infer<typeof slotPriceVisibilitySchema>;
+
 // Pesos, at most 2 decimals. Null: use the event's default price.
 const priceSchema = z
   .number('Enter a price')
@@ -296,6 +306,8 @@ export const slotSettingsSchema = z.object({
   defaultPrice: priceSchema,
   vendorFloorPlanFileId: z.uuid().nullable(),
   maxSlotsPerVendor: z.number().int().min(1).max(MAX_SLOTS_PER_VENDOR, `Allow up to ${MAX_SLOTS_PER_VENDOR} slots per vendor`).default(1),
+  // Required, so a stale client can't reset it.
+  priceVisibility: slotPriceVisibilitySchema,
 });
 
 // Keep a slot for the organizer's own booth or a sponsor (decision P1).
@@ -325,6 +337,17 @@ export const eventDetailsStateSchema = z.object({
   vendorContactInfo: z.string().nullable(),
   applicationsCloseAt: z.string().nullable(),
   ingressInfo: z.string().nullable(),
+  // The venue's map pin, saved on its own (docs/event-shop/00-overview.md §4).
+  // Ordering at the event needs it. The barangay and Plus Code come from the pin.
+  venuePin: z
+    .object({
+      latitude: z.number(),
+      longitude: z.number(),
+      landmark: z.string().nullable(),
+      barangay: z.string().nullable(),
+      plusCode: z.string().nullable(),
+    })
+    .nullable(),
 });
 
 // The five required steps before opening to vendors (spec §3.1).
@@ -399,10 +422,13 @@ export const eventSetupSchema = z.object({
   // While the announcement can still be undone (decision Q9).
   undoAnnounceUntil: z.string().nullable(),
   canceled: z.object({ at: z.string(), reason: z.string().nullable() }).nullable(),
+  // "Let shoppers order at this event" (docs/event-shop/00-overview.md §4). Ordering also needs the venue pin.
+  ordering: z.object({ enabled: z.boolean() }),
   slots: z.object({
     mode: slotModeSchema,
     defaultPrice: z.number().nullable(),
     maxSlotsPerVendor: z.number().int(),
+    priceVisibility: slotPriceVisibilitySchema,
     vendorFloorPlan: imageSchema.nullable(),
     publicFloorPlan: imageSchema.nullable(),
     list: z.array(

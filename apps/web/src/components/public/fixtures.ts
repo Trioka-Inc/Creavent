@@ -19,7 +19,7 @@ export function publicEventFixture(overrides: Partial<PublicEvent> = {}): Public
     endDate: "2026-11-14",
     opensAt: "17:00",
     closesAt: "23:00",
-    venueName: "Matina Town Square",
+    venueName: "Sampaguita Event Grounds",
     addressLine: "MacArthur Highway, Matina",
     city: "Davao City",
     latitude: null,
@@ -33,7 +33,7 @@ export function publicEventFixture(overrides: Partial<PublicEvent> = {}): Public
       logoUrl: null,
       approved: true,
       about: "Night markets around Matina since 2022.",
-      socialLinks: ["https://facebook.com/sarisari"],
+      socialLinks: ["https://facebook.example.test/sari-sari-collective"],
       eventsHeld: 9,
     },
     host: null,
@@ -44,6 +44,7 @@ export function publicEventFixture(overrides: Partial<PublicEvent> = {}): Public
     ],
     updatedAt: "2026-11-10T02:00:00Z",
     canceled: null,
+    shopOnline: false,
     ...overrides,
   }
 }
@@ -52,14 +53,14 @@ export function publicEventFixture(overrides: Partial<PublicEvent> = {}): Public
 // other vendors.
 export function popupEventFixture(overrides: Partial<PublicEvent> = {}): PublicEvent {
   return publicEventFixture({
-    slug: "lolas-ukay-at-habi-cafe",
-    name: "Lola's Ukay at Habi Café",
+    slug: "lolas-ukay-at-pandan-lane-cafe",
+    name: "Lola's Ukay at Pandan Lane Café",
     typeName: "Pop-up",
     startDate: "2026-11-21",
     endDate: "2026-11-21",
     opensAt: "14:00",
     closesAt: "20:00",
-    venueName: "Habi Café",
+    venueName: "Pandan Lane Café",
     addressLine: "Quirino Avenue, Obrero",
     publicFloorPlanUrl: null,
     organizer: null,
@@ -71,7 +72,7 @@ export function popupEventFixture(overrides: Partial<PublicEvent> = {}): PublicE
       categories: ["Preloved clothing", "Vintage"],
       products: "Tops, denim, jackets, bags",
       photos: ["https://files.example/p1.webp", "https://files.example/p2.webp"],
-      socialLinks: ["https://instagram.com/lolasukay"],
+      socialLinks: ["https://instagram.example.test/lolas-ukay"],
       joinedAt: "2026-03-02T02:00:00Z",
       eventsSoldAt: 6,
     },

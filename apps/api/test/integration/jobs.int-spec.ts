@@ -1,10 +1,11 @@
+import { Logger } from '@nestjs/common';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { cleanUpFiles } from '../../src/jobs/cleanup.js';
 import { purgeExpiredPaymentRecords } from '../../src/jobs/retention.js';
 import { assignedSlot, eventParts, readyFile } from './applications.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { readyEvent } from './events.js';
-import { createOrganizer, createVendor } from './factories.js';
+import { createOrganizer, createProduct, createVendor } from './factories.js';
 import { MemoryStorage } from './memory-storage.js';
 
 const DAY = 24 * 3_600_000;
@@ -199,6 +200,23 @@ describe('jobs', () => {
 
       expect(result).toEqual({ deleted: 1, abandoned: 0, kept: 1 });
       expect(await prisma.file.findUnique({ where: { id: avatar.id } })).not.toBeNull();
+    });
+
+    it('keeps a removed file still used as a product photo', async () => {
+      const storage = new MemoryStorage();
+      const vendor = await createVendor(prisma);
+      const photo = await readyFile(prisma, vendor.user.id, 'product_photo');
+      await createProduct(prisma, vendor.profile.id, { photoFileIds: [photo.id] });
+      await prisma.file.update({ where: { id: photo.id }, data: { deletedAt: new Date(now.getTime() - 25 * 3_600_000) } });
+      // Kept as in use, not by a delete the database refuses.
+      const warn = vi.spyOn(Logger.prototype, 'warn');
+
+      const result = await cleanUpFiles(prisma, storage, now);
+
+      expect(result).toEqual({ deleted: 0, abandoned: 0, kept: 1 });
+      expect(await prisma.file.findUnique({ where: { id: photo.id } })).not.toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 });

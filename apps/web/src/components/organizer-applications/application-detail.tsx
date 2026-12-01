@@ -97,8 +97,8 @@ export function ApplicationDetailPage({ id }: { id: string }) {
 
       {done && <Alert tone="success">{done}</Alert>}
 
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6">
-        <div className="flex flex-col gap-5 md:col-start-2 md:row-start-1">
+      <div className="flex flex-col gap-5 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_340px] @min-[44rem]:items-start @min-[44rem]:gap-6">
+        <div className="flex flex-col gap-5 @min-[44rem]:col-start-2 @min-[44rem]:row-start-1">
           {a.stage === "submitted" && <DecisionPanel application={a} onDone={setDone} />}
           {a.stage === "approved" && (
             <section aria-labelledby="next-h" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
@@ -160,7 +160,7 @@ export function ApplicationDetailPage({ id }: { id: string }) {
           )}
         </div>
 
-        <div className="flex flex-col gap-5 md:col-start-1 md:row-start-1">
+        <div className="flex flex-col gap-5 @min-[44rem]:col-start-1 @min-[44rem]:row-start-1">
           {(a.vendor.description || a.vendor.photoUrls.length > 0 || a.vendor.products) && (
             <section aria-labelledby="shop-h" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-6">
               <h2 id="shop-h" className="text-h3">About the shop</h2>
@@ -178,9 +178,10 @@ export function ApplicationDetailPage({ id }: { id: string }) {
           )}
 
           <section aria-labelledby="docs-h" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-6">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="docs-h" className="text-h3">Documents</h2>
-              {a.missingDocuments.length === 0 ? <Badge tone="success">All required uploaded</Badge> : <Badge tone="danger">{`Missing: ${a.missingDocuments.join(", ")}`}</Badge>}
+              {/* Several missing documents make a long badge: it wraps instead of running off a phone. */}
+              {a.missingDocuments.length === 0 ? <Badge tone="success">All required uploaded</Badge> : <Badge tone="danger" className="h-auto min-h-6 py-0.5 whitespace-normal">{`Missing: ${a.missingDocuments.join(", ")}`}</Badge>}
             </div>
             {a.documents.length === 0 ? (
               <p className="text-sm text-muted">No documents uploaded.</p>

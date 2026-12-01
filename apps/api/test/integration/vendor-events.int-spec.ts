@@ -92,7 +92,7 @@ describe('vendor browsing and the event page', () => {
       const browser = await vendor();
 
       const byName = (await browser.get('/api/vendor/events?q=matina')).body.events;
-      const byVenue = (await browser.get('/api/vendor/events?q=damosa')).body.events;
+      const byVenue = (await browser.get('/api/vendor/events?q=lantaw')).body.events;
       const soon = (await browser.get('/api/vendor/events?when=30d')).body.events;
       const elsewhere = (await browser.get('/api/vendor/events?city=Cebu%20City')).body.events;
 
@@ -149,12 +149,12 @@ describe('vendor browsing and the event page', () => {
         endDate: '2027-01-17',
         opensAt: '17:00',
         closesAt: '23:00',
-        venueName: 'Damosa Gateway',
+        venueName: 'Lantaw Covered Court',
         applicationsCloseAt: '2027-01-07T23:59',
         acceptingApplications: true,
         organizer: { displayName: 'Balik-Gamit Davao', approved: true },
         policy: 'Pay within 24 hours.',
-        vendorContactInfo: 'Rhea · 0917 482 1093',
+        vendorContactInfo: 'Rhea · 0900 000 1093',
         summary: { feeRange: '₱800 to ₱1,500', deadlineHours: 24, paidTo: 'GCash' },
         myCategoryIds: [preloved, plants],
       });

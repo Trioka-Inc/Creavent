@@ -10,16 +10,20 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { authClient } from "@/lib/auth-client"
 import { meQueryKey } from "@/lib/queries"
 import type { ShellUser } from "@/lib/shell-user"
+import { cn } from "@/lib/utils"
 
 // Account menu (sitemap §5): a dashboard link for each role (and Admin for
 // admins), Account, a "Become a ..." entry for each missing role, Log out.
-export function AccountMenu({ user }: { user: ShellUser }) {
+// The name beside the avatar is cut short (or hidden where `nameClassName`
+// says), so the menu starts with it in full.
+export function AccountMenu({ user, nameClassName = "md:block" }: { user: ShellUser; nameClassName?: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
@@ -40,10 +44,12 @@ export function AccountMenu({ user }: { user: ShellUser }) {
             {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
             <AvatarFallback>{user.initials}</AvatarFallback>
           </Avatar>
-          <span className="hidden md:inline">{user.name}</span>
+          <span className={cn("hidden max-w-48 truncate", nameClassName)}>{user.name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="px-3 py-2 text-label break-words text-ink">{user.name}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
         {user.roles.includes("vendor") && (
           <DropdownMenuItem asChild>
             <Link href="/vendor">Vendor dashboard</Link>
@@ -60,6 +66,9 @@ export function AccountMenu({ user }: { user: ShellUser }) {
           </DropdownMenuItem>
         )}
         {(user.roles.length > 0 || user.isAdmin) && <DropdownMenuSeparator />}
+        <DropdownMenuItem asChild>
+          <Link href="/orders">Your orders</Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account">Account</Link>
         </DropdownMenuItem>

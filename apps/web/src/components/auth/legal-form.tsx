@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { homePath, meQueryKey } from "@/lib/queries"
+import { safeNext } from "@/lib/safe-next"
 import { AgreementBoxes } from "./agreement-boxes"
 
 // /account/legal: shown before any other page when the terms or privacy notice
@@ -29,7 +30,8 @@ export function LegalForm() {
     const { data: me } = await api.POST("/api/me/legal", { body: values })
     if (!me) return setFailed(true)
     queryClient.setQueryData(meQueryKey, me)
-    router.replace(homePath(me))
+    // Back to the page that sent them here (session-gate.tsx), or home.
+    router.replace(safeNext(new URLSearchParams(window.location.search).get("next")) ?? homePath(me))
   }
 
   return (

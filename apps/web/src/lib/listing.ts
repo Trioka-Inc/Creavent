@@ -82,3 +82,9 @@ export function spanLabel(events: Dated[]) {
   const label = (d: string) => shortDay.format(new Date(`${d}T00:00:00Z`))
   return first === last ? label(first) : `${label(first)} to ${label(last)}`
 }
+
+// Shop today on the home page (B3c): flea markets and bazaars with an online
+// shop that run today. Pop-ups take no orders (docs/event-shop/00 §3).
+export function shopsToday<T extends Dated & { shopOnline: boolean; isPopup: boolean }>(listing: { events: T[]; today: string }) {
+  return listing.events.filter((e) => e.shopOnline && !e.isPopup && runsOn(e, listing.today))
+}

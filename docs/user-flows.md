@@ -2,6 +2,8 @@
 
 **Status:** First draft. Kept simple on purpose: the main path for each task, plus the edge cases ordinary users are likely to hit. The rules behind each step are in the [Feature specification](feature-specification.md). If this file and the spec disagree, the spec wins.
 
+**Event shop:** its flows (P1 to P10: slot price privacy, products, addresses, browsing a market, ordering, paying, delivery) are in [Event shop flows and pages](event-shop/02-flows-and-pages.md).
+
 Last updated: 2026-11-17
 
 Acceptance criteria are written per flow as each phase is built. Flows 1, 2, and the approval part of 11 have them (Phase 1), flow 3 and the finding part of flow 4 (Phase 2), and flows 4 to 9 as Phase 3 is built. Flow 12 and the pop-up parts of flows 10 and 11 have them for Phase 6, written before it is built. Each criterion has a test in `apps/api/test/integration` or next to the screen in `apps/web/src`.

@@ -72,8 +72,11 @@ export function AnnounceButton({ setup }: { setup: EventSetup }) {
           <DialogHeader>
             <DialogTitle>{`Announce ${name}?`}</DialogTitle>
             <DialogDescription>
-              It goes on the Creavent event listing for everyone. The {plural(confirmedVendors, "vendor", "vendors")} with a confirmed slot show on the
-              event page.
+              {`It goes on the Creavent event listing for everyone. ${
+                confirmedVendors === 0
+                  ? "No vendors have a confirmed slot yet, so none show on the event page."
+                  : `The ${plural(confirmedVendors, "vendor with a confirmed slot shows", "vendors with a confirmed slot show")} on the event page.`
+              }`}
             </DialogDescription>
           </DialogHeader>
           {unpaid.length > 0 && (
@@ -84,10 +87,13 @@ export function AnnounceButton({ setup }: { setup: EventSetup }) {
               </p>
               <ul className="overflow-hidden rounded-md bg-surface text-ink">
                 {unpaid.map((u) => (
-                  <li key={u.slotLabel} className="flex items-center gap-3 border-b border-border px-3 py-2 last:border-b-0">
+                  <li key={u.slotLabel} className="flex items-baseline gap-3 border-b border-border px-3 py-2 last:border-b-0">
                     <span className="w-16 flex-none font-mono text-mono">{u.slotLabel}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm">{u.shopName}</span>
-                    <Badge tone={unpaidBadges[u.state].tone}>{unpaidBadges[u.state].label}</Badge>
+                    {/* Where the name and badge don't both fit (a phone), the badge wraps below the name. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="min-w-0 flex-1 basis-32 truncate text-sm">{u.shopName}</span>
+                      <Badge tone={unpaidBadges[u.state].tone}>{unpaidBadges[u.state].label}</Badge>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -142,7 +148,8 @@ export function CancelEventDialog({ setup, open: confirming, onOpenChange: setCo
     if (!res.data) return setError(saveError(res.error).message)
     saved(res.data)
     setConfirming(false)
-    toast.success(`${name} is canceled. We're emailing your vendors.`)
+    const vendors = setup.lineup.activeVendors
+    toast.success(vendors === 0 ? `${name} is canceled.` : `${name} is canceled. We're emailing your ${vendors === 1 ? "vendor" : "vendors"}.`)
   }
 
   return (
@@ -156,7 +163,13 @@ export function CancelEventDialog({ setup, open: confirming, onOpenChange: setCo
           <ul className="flex flex-col gap-3 text-sm">
             <li className="flex items-start gap-3">
               <EnvelopeSimpleIcon aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
-              <span>{`We email all ${plural(setup.lineup.activeVendors, "vendor who applied or has", "vendors who applied or have")} a slot.`}</span>
+              <span>
+                {setup.lineup.activeVendors === 0
+                  ? "No vendors applied or have a slot, so no one is emailed."
+                  : setup.lineup.activeVendors === 1
+                    ? "We email the 1 vendor who applied or has a slot."
+                    : `We email all ${setup.lineup.activeVendors} vendors who applied or have a slot.`}
+              </span>
             </li>
             <li className="flex items-start gap-3">
               <MapPinIcon aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />

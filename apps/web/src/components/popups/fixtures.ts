@@ -22,16 +22,16 @@ export const POPUP_ID = "e0000000-0000-4000-8000-000000000021"
 export function popup(overrides: Partial<Popup> = {}): Popup {
   return {
     id: POPUP_ID,
-    slug: "lolas-ukay-at-habi-cafe",
+    slug: "lolas-ukay-at-pandan-lane-cafe",
     status: "draft",
     details: {
-      name: "Lola's Ukay at Habi Café",
+      name: "Lola's Ukay at Pandan Lane Café",
       description: "Two racks of preloved tops and denim.",
       startDate: "2026-11-21",
       endDate: "2026-11-21",
       opensAt: "14:00",
       closesAt: "20:00",
-      venueName: "Habi Café",
+      venueName: "Pandan Lane Café",
       addressLine: "Quirino Avenue, Obrero",
       city: "Davao City",
       cover: { id: "f0000000-0000-4000-8000-000000000001", url: "https://files.test/cover.webp" },
@@ -51,14 +51,14 @@ export function popup(overrides: Partial<Popup> = {}): Popup {
 export function popupRow(overrides: Partial<PopupRow> = {}): PopupRow {
   return {
     id: POPUP_ID,
-    slug: "lolas-ukay-at-habi-cafe",
-    name: "Lola's Ukay at Habi Café",
+    slug: "lolas-ukay-at-pandan-lane-cafe",
+    name: "Lola's Ukay at Pandan Lane Café",
     status: "announced",
     startDate: "2026-11-21",
     endDate: "2026-11-21",
     opensAt: "14:00",
     closesAt: "20:00",
-    venueName: "Habi Café",
+    venueName: "Pandan Lane Café",
     hidden: false,
     nextStep: "On the events page",
     ...overrides,

@@ -14,9 +14,30 @@ permissions:
   contents: read
 
 jobs:
+  attribution:
+    name: No AI attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Self-test the check
+        run: bash scripts/check-attribution.test.sh
+
+      - name: Check commits and PR text
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash scripts/check-attribution.sh "$BASE" "$HEAD"
+
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The tests take about 12.5 minutes and the build 1; at 15 the build was cut off (B8).
+    timeout-minutes: 20
     # Integration tests use Testcontainers, which starts Postgres in Docker.
     # Docker is available on ubuntu runners, so no Postgres service is needed.
     steps:

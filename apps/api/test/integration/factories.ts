@@ -74,7 +74,7 @@ export async function createOrganizer(
   prisma: PrismaClient,
   overrides: Partial<{ approvalStatus: ApprovalStatus; suspendedAt: Date; displayName: string }> = {},
 ) {
-  const user = await createUser(prisma, { phone: '+639171234567' });
+  const user = await createUser(prisma, { phone: '+639000000001' });
   await addRole(prisma, user.id, 'organizer', {
     approvalStatus: overrides.approvalStatus ?? 'approved',
     onboardingStep: 4,
@@ -88,7 +88,7 @@ export async function createOrganizer(
 
 // A vendor who finished onboarding.
 export async function createVendor(prisma: PrismaClient, categoryIds: string[] = []) {
-  const user = await createUser(prisma, { phone: '+639181234567' });
+  const user = await createUser(prisma, { phone: '+639000000002' });
   await addRole(prisma, user.id, 'vendor', { onboardingStep: 4 });
   const profile = await prisma.vendorProfile.create({
     data: { userId: user.id, shopName: "Lola's Ukay", slug: `shop-${user.id.slice(0, 8)}` },
@@ -97,4 +97,64 @@ export async function createVendor(prisma: PrismaClient, categoryIds: string[] =
     await prisma.vendorProfileCategory.createMany({ data: categoryIds.map((categoryId) => ({ vendorProfileId: profile.id, categoryId })) });
   }
   return { user, profile };
+}
+
+// A live delivery address in Matina Crossing, Davao City, as a save through
+// the API stores it. A deleted one has its personal fields cleared, as the
+// delete does, unless `clear: false`.
+export async function createAddress(
+  prisma: PrismaClient,
+  userId: string,
+  overrides: Partial<{
+    isDefault: boolean;
+    createdAt: Date;
+    deletedAt: Date;
+    pinSource: 'gps' | 'search' | 'drag';
+    gpsAccuracyM: number;
+    latitude: number;
+    landmark: string | null;
+    clear: boolean;
+  }> = {},
+) {
+  const { clear = true, ...rest } = overrides;
+  const personal = {
+    label: 'Home',
+    recipientName: 'Rina Villanueva',
+    phone: '+639000000002',
+    addressLine: '12 Example St',
+    landmark: 'Beside the green gate',
+    barangay: 'Matina Crossing',
+    barangayPsgcCode: '1130700075',
+    city: 'Davao City',
+    latitude: 7.06,
+    longitude: 125.59,
+    plusCode: '6QV73H6R+22',
+  };
+  const cleared = rest.deletedAt && clear ? Object.fromEntries(Object.keys(personal).map((k) => [k, null])) : {};
+  return prisma.deliveryAddress.create({
+    data: { userId, ...personal, pinSource: 'drag', pinConfirmedAt: new Date(), ...cleared, ...rest },
+  });
+}
+
+// A listed product in the vendor's catalog, after their other products.
+export async function createProduct(
+  prisma: PrismaClient,
+  vendorProfileId: string,
+  overrides: Partial<{ name: string; price: number; categorySlug: string; isActive: boolean; soldOutUntil: Date | null; deletedAt: Date | null; photoFileIds: string[] }> = {},
+) {
+  const category = await prisma.category.findFirstOrThrow({ where: { slug: overrides.categorySlug ?? 'preloved-clothing' } });
+  const last = await prisma.product.aggregate({ where: { vendorProfileId }, _max: { sortOrder: true } });
+  return prisma.product.create({
+    data: {
+      vendorProfileId,
+      name: overrides.name ?? 'Denim jacket',
+      price: overrides.price ?? 450,
+      categoryId: category.id,
+      isActive: overrides.isActive ?? true,
+      soldOutUntil: overrides.soldOutUntil ?? null,
+      deletedAt: overrides.deletedAt ?? null,
+      sortOrder: (last._max.sortOrder ?? -1) + 1,
+      photos: { create: (overrides.photoFileIds ?? []).map((fileId, sortOrder) => ({ fileId, sortOrder })) },
+    },
+  });
 }

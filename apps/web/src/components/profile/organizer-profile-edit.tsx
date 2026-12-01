@@ -135,8 +135,10 @@ function OrganizerForm({ state }: { state: OnboardingState }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-6">
-        <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_320px] @min-[44rem]:items-start @min-[44rem]:gap-6">
+        {/* Rendered once: first on phones, at the top of the side column when there is room. */}
+        <div className="@min-[44rem]:col-start-2 @min-[44rem]:row-start-1">{statusPanel}</div>
+        <div className="flex flex-col gap-5 @min-[44rem]:col-start-1 @min-[44rem]:row-span-2 @min-[44rem]:row-start-1">
           <section className="rounded-lg border border-border bg-surface p-4 md:p-6">
             <PictureEditor
               title="Logo"
@@ -157,7 +159,6 @@ function OrganizerForm({ state }: { state: OnboardingState }) {
             />
           </section>
 
-          <div className="md:hidden">{statusPanel}</div>
 
           <Panel title="Page details">
             <Field label="Organizer name" htmlFor="displayName" error={formState.errors.displayName?.message}>
@@ -210,8 +211,7 @@ function OrganizerForm({ state }: { state: OnboardingState }) {
           )}
         </div>
 
-        <aside className="flex flex-col gap-4">
-          <div className="hidden md:block">{statusPanel}</div>
+        <aside className="flex flex-col gap-4 @min-[44rem]:col-start-2">
           <Panel title="Contact for Creavent">
             <Field label="Contact email" htmlFor="contactEmail" error={formState.errors.contactEmail?.message}>
               <Input id="contactEmail" type="email" autoComplete="email" {...register("contactEmail")} />

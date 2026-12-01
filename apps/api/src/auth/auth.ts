@@ -182,7 +182,7 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       window: 60,
       max: 100,
       customRules: {
-        // 5 failed tries, then a short lockout (architecture §4.1).
+        // 5 tries from one address, then none until 5 minutes pass after the last one allowed (architecture §4.1).
         '/sign-in/email': { window: 5 * 60, max: 5 },
         '/sign-up/email': { window: 60 * 60, max: 10 },
         '/request-password-reset': { window: 60 * 60, max: 5 },
@@ -193,8 +193,10 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === SIGN_IN_PATH) {
           if (!(await signInLockout.tryStart(emailOf(ctx.body)))) {
+            // The code tells this lockout from the per-address limit, whose 429 has none.
             throw new APIError('TOO_MANY_REQUESTS', {
               message: 'Too many failed tries. Wait 15 minutes, or reset your password.',
+              code: 'SIGN_IN_LOCKED',
             });
           }
           return;
