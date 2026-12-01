@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 export type Pill = { open: boolean; badge: string; text: string | null; fee: string | null }
 
-// The ordering banner's rows (docs/prototype/02 P3) in a few words, for the
+// The ordering banner's rows (docs/event-shop/02 P3) in a few words, for the
 // home page and the market page header (B3c).
 export function orderingPill(s: OrderingStatus, now: number): Pill {
   if (!s.enabled) return { open: false, badge: "Buy at the booths", text: null, fee: null }

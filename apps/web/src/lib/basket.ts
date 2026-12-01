@@ -3,7 +3,7 @@
 import { MAX_ORDER_QUANTITY } from "@creavent/shared"
 import * as React from "react"
 
-// The basket (docs/prototype/02-flows-and-pages.md P5, §1.1): one booth at a
+// The basket (docs/event-shop/02-flows-and-pages.md P5, §1.1): one booth at a
 // time, in this browser until the order is placed. From Review order on it
 // travels in the checkout's address (?items=), so log in, signup and an email
 // link opened in another browser keep it. The name and price here are only for

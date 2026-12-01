@@ -188,7 +188,7 @@ describe("the other public states", () => {
   })
 })
 
-// The way into the market's online page (docs/prototype/02 P3, §3.3).
+// The way into the market's online page (docs/event-shop/02 P3, §3.3).
 describe("PublicEventView, Shop online", () => {
   it("offers Shop online while a vendor with a confirmed slot lists products", () => {
     render(<PublicEventView event={publicEventFixture({ shopOnline: true })} supportEmail={SUPPORT} />)

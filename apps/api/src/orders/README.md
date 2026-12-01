@@ -1,6 +1,6 @@
 # orders
 
-The prototype's ordering area (`docs/prototype/01-data-and-api.md` §3.2, §5.4 to §5.8). B4 built placing an order and the vendor's answer:
+The prototype's ordering area (`docs/event-shop/01-data-and-api.md` §3.2, §5.4 to §5.8). B4 built placing an order and the vendor's answer:
 
 - `order-status.ts`: `changeOrderStatus` (accept, decline, expire, cancel, pay, expire_payment, and B6's complete and fail), its emails, `cancelOpenOrders` for the system cancels, and `queueStaffAlert`. Paying creates the order's delivery (`src/deliveries/`).
 - `ordering.service.ts`: the live ordering status (`GET /api/events/:slug/ordering`), the quote and placing an order.
@@ -10,7 +10,7 @@ The prototype's ordering area (`docs/prototype/01-data-and-api.md` §3.2, §5.4 
 
 The delivery fee is one pure function:
 
-- `delivery-fee.ts`: `computeDeliveryFee(venue, dropoff, config)`, the distance-based delivery fee (`docs/prototype/00-overview.md` §4, Delivery fee). Haversine distance times `DELIVERY_ROAD_FACTOR`, rounded to 2 decimals, then the base fee, the per-km fee, the minimum and the round-up. Over `DELIVERY_MAX_KM` it answers `inRange: false`.
+- `delivery-fee.ts`: `computeDeliveryFee(venue, dropoff, config)`, the distance-based delivery fee (`docs/event-shop/00-overview.md` §4, Delivery fee). Haversine distance times `DELIVERY_ROAD_FACTOR`, rounded to 2 decimals, then the base fee, the per-km fee, the minimum and the round-up. Over `DELIVERY_MAX_KM` it answers `inRange: false`.
 
 Its config comes from `deliveryFeeConfig()` in `src/config.ts`, which never throws: a bad `DELIVERY_*` value makes it answer `available: false` with the reasons, so ordering answers 503 while the app still starts.
 

@@ -14,7 +14,7 @@ import { MapLibreMap } from "./maplibre-map"
 export type Pin = { latitude: number; longitude: number }
 
 // Where the pin is, how it got there, and whether the person confirmed it.
-// It is never saved unconfirmed (docs/prototype/00-overview.md §4).
+// It is never saved unconfirmed (docs/event-shop/00-overview.md §4).
 export type PinState = {
   pin: Pin | null
   source: AddressPinSource | null
@@ -52,7 +52,7 @@ export function usePinLocation(pin: Pin | null) {
 
 // The map pin of an address or a venue (02 P4, 00 §4): search, Use my
 // location, or moving the pin, then a confirm. Google Maps when its key is set
-// (it needs billing), otherwise MapLibre over OpenFreeMap (docs/deploy-free.md).
+// (it needs billing), otherwise MapLibre over OpenFreeMap (docs/architecture.md §8.1).
 export function PinPicker({
   value,
   onChange,

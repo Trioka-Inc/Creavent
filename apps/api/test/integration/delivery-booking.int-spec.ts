@@ -16,7 +16,7 @@ import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from '
 
 const MINUTE = 60_000;
 
-// B8, automatic booking with the test courier (docs/prototype/03-payments-and-delivery.md §3.3 to §3.8; 01 §3.2,
+// B8, automatic booking with the test courier (docs/event-shop/03-payments-and-delivery.md §3.3 to §3.8; 01 §3.2,
 // §3.4, §5.7, §5.10, §6). A paid order books itself and reaches delivered with nobody at Creavent touching it; staff
 // take only what needs a person.
 describe('automatic delivery booking (test_courier)', () => {

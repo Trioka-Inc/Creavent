@@ -24,7 +24,7 @@ function consoleOrder(d: ConsoleRow) {
   return { id: o.id, number: orderNumber(o.number), paidAt: iso(o.paidAt), shopName: o.vendorProfile.shopName, slotLabel: (o.pickupSnapshot as DeliveryPickup | null)?.slotLabel ?? '', eventName: o.event.name };
 }
 
-// The staff delivery console (docs/prototype/01-data-and-api.md §5.7, 02 P9, 03 §4). Admins only (the
+// The staff delivery console (docs/event-shop/01-data-and-api.md §5.7, 02 P9, 03 §4). Admins only (the
 // controller's AdminGuard). Staff book each delivery in the Maxim app and type back what it shows.
 @Injectable()
 export class AdminDeliveriesService {

@@ -19,7 +19,7 @@ projects:
             # Blueprints have no variable interpolation, so API_URL is built
             # from API_HOSTPORT in the commands. It is set for the build too,
             # because Next.js reads its rewrites when it builds.
-            buildCommand: pnpm install --frozen-lockfile --prod=false && API_URL=http://$API_HOSTPORT pnpm --filter "@creavent/web..." run build
+            buildCommand: pnpm install --frozen-lockfile && API_URL=http://$API_HOSTPORT pnpm --filter "@creavent/web..." run build
             startCommand: API_URL=http://$API_HOSTPORT pnpm --filter @creavent/web run start
             buildFilter:
               paths:
@@ -46,8 +46,7 @@ projects:
             runtime: node
             region: singapore
             plan: 0.5c-512mb # Placeholder: the team chooses the plan.
-            # --prod=false: with NODE_ENV=production pnpm skips devDependencies, and the build needs prisma and nest.
-            buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
+            buildCommand: pnpm install --frozen-lockfile && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
             # A failed migration stops the deploy (architecture §5.3).
             preDeployCommand: pnpm --filter @creavent/api exec prisma migrate deploy
             startCommand: pnpm --filter @creavent/api run start:prod

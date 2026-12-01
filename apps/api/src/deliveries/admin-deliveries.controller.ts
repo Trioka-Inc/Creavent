@@ -6,7 +6,7 @@ import { CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { AdminDeliveriesService } from './admin-deliveries.service.js';
 
-// docs/prototype/01-data-and-api.md §5.7: the staff delivery console.
+// docs/event-shop/01-data-and-api.md §5.7: the staff delivery console.
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminDeliveriesController {

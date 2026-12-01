@@ -42,7 +42,7 @@ export class PublicController {
     return this.pages.event(slug);
   }
 
-  // The market's online page (docs/prototype/01-data-and-api.md §5.2).
+  // The market's online page (docs/event-shop/01-data-and-api.md §5.2).
   @Get('events/:slug/market')
   @ResponseSchema(publicMarketResponseSchema)
   market(@Param('slug') slug: string) {

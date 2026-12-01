@@ -67,9 +67,9 @@ const Note = ({ children }: { children: React.ReactNode }) => <p className="text
 const share = (s: number | null) => (s === null ? null : percent.format(s))
 const money = (n: number | null) => (n === null ? none : formatPeso(n))
 
-// /admin/counts (docs/prototype/00-overview.md §1, 04 §2 B7): what the demo counted for H1 to H5, and the
+// /admin/counts (docs/event-shop/00-overview.md §1, 04 §2 B7): what the demo counted for H1 to H5, and the
 // delivery fee against the fare by distance, to calibrate the fee config. Each number's meaning is in
-// docs/prototype/01-data-and-api.md §5.10. Read once when opened; no live refresh.
+// docs/event-shop/01-data-and-api.md §5.10. Read once when opened; no live refresh.
 export function CountsPage() {
   const [eventId, setEventId] = React.useState("")
   const { data, isError, isPlaceholderData } = useQuery({

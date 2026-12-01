@@ -25,7 +25,7 @@ export function manilaInstant(date: string, time: string) {
 }
 
 // The midnight that ends the Manila day `now` falls in: when "Sold out today"
-// ends (docs/prototype/02-flows-and-pages.md P2). Manila has no daylight saving.
+// ends (docs/event-shop/02-flows-and-pages.md P2). Manila has no daylight saving.
 export function endOfManilaDay(now: Date) {
   return manilaInstant(manilaParts(new Date(now.getTime() + 86_400_000)).date, '00:00');
 }
@@ -229,7 +229,7 @@ export type EventPaymentsInput = z.input<typeof eventPaymentsSchema>;
 export const slotModeSchema = z.enum(['organizer_assigns', 'vendor_preference']);
 export type SlotMode = z.infer<typeof slotModeSchema>;
 
-// Who sees the event's slot prices (docs/prototype/01-data-and-api.md §4).
+// Who sees the event's slot prices (docs/event-shop/01-data-and-api.md §4).
 export const slotPriceVisibilitySchema = z.enum(['all_vendors', 'approved_vendors']);
 export type SlotPriceVisibility = z.infer<typeof slotPriceVisibilitySchema>;
 
@@ -337,7 +337,7 @@ export const eventDetailsStateSchema = z.object({
   vendorContactInfo: z.string().nullable(),
   applicationsCloseAt: z.string().nullable(),
   ingressInfo: z.string().nullable(),
-  // The venue's map pin, saved on its own (docs/prototype/00-overview.md §4).
+  // The venue's map pin, saved on its own (docs/event-shop/00-overview.md §4).
   // Ordering at the event needs it. The barangay and Plus Code come from the pin.
   venuePin: z
     .object({
@@ -422,7 +422,7 @@ export const eventSetupSchema = z.object({
   // While the announcement can still be undone (decision Q9).
   undoAnnounceUntil: z.string().nullable(),
   canceled: z.object({ at: z.string(), reason: z.string().nullable() }).nullable(),
-  // "Let shoppers order at this event" (docs/prototype/00-overview.md §4). Ordering also needs the venue pin.
+  // "Let shoppers order at this event" (docs/event-shop/00-overview.md §4). Ordering also needs the venue pin.
   ordering: z.object({ enabled: z.boolean() }),
   slots: z.object({
     mode: slotModeSchema,

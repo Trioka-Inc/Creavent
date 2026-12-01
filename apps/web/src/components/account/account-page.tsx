@@ -428,7 +428,7 @@ function Legal({ details }: { details?: AccountDetails }) {
 }
 
 // /account (mockup Account): personal details, delivery addresses
-// (docs/prototype/02-flows-and-pages.md P4), email and sign-in, roles, and
+// (docs/event-shop/02-flows-and-pages.md P4), email and sign-in, roles, and
 // terms and privacy.
 export function AccountPage() {
   const { data: me } = useMe()

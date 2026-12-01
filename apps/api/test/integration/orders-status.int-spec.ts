@@ -11,7 +11,7 @@ import { createTestPrisma, resetDatabase } from './db.js';
 import { addRole, createUser, createVendor } from './factories.js';
 import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 
-// changeOrderStatus and the vendor's inbox (docs/prototype/01-data-and-api.md
+// changeOrderStatus and the vendor's inbox (docs/event-shop/01-data-and-api.md
 // §3.2, §5.5, §6, §11 orders-status; 02 P6, P10).
 describe('order status changes', () => {
   let prisma: PrismaClient;

@@ -19,7 +19,7 @@ const status: OrderingStatus = {
 }
 const at = (iso: string, s: Partial<OrderingStatus> = {}) => orderingBanner({ ...status, ...s }, Date.parse(iso))
 
-// The ordering banner (docs/prototype/02-flows-and-pages.md P3).
+// The ordering banner (docs/event-shop/02-flows-and-pages.md P3).
 describe("orderingBanner", () => {
   it("before the first day", () => {
     expect(at("2026-12-17T20:00:00+08:00")).toEqual({ open: false, tone: "info", text: "Ordering opens Fri, Dec 18 · 3 PM. Browse now and order once the market opens." })

@@ -1,10 +1,10 @@
-# Creavent prototype: overview and decisions
+# Event shop: overview and decisions
 
 **Status:** approved for the build (Glenn, 2026-11-29). Order of work: the build phases in `04`, with the UI designed in code in each phase (no separate mockup step; see §2).
 
 Last updated: 2026-12-01
 
-This repo started as an exact copy of Creavent (`Trioka-Inc/Creavent` at `b4ace78`, Phases 0 to 6). Everything in `docs/` outside `docs/prototype/` describes that base and still applies, unless a file in `docs/prototype/` changes it.
+The event shop was built in a prototype repo (`Trioka-Inc/creavent-prototype`), which started as an exact copy of Creavent at `b4ace78` (Phases 0 to 6), and was brought into Creavent on 2026-12-01 (`feat/event-shop`). Its free-plan hosting stayed in the prototype: Creavent keeps R2, Resend, the separate worker and `render.yaml`. These files still say "the prototype" for the event shop. Everything in `docs/` outside `docs/event-shop/` still applies, unless a file in `docs/event-shop/` changes it. Where the build differs from the event shop concept, the open questions are in [Open questions](../open-questions.md#event-shop).
 
 ## 1. Why this prototype exists
 
@@ -68,7 +68,7 @@ What we want to learn. The prototype runs on seed and test data. A real pilot wa
 
 ## 4. Canonical names
 
-Every file in `docs/prototype/` uses these names. The conventions follow `docs/data-model.md` §1: uuid keys, snake_case, `timestamptz`, a Postgres enum for each status, `numeric(10,2)` plus `currency`, and no hard deletes.
+Every file in `docs/event-shop/` uses these names. The conventions follow `docs/data-model.md` §1: uuid keys, snake_case, `timestamptz`, a Postgres enum for each status, `numeric(10,2)` plus `currency`, and no hard deletes.
 
 **People:**
 - **Consumer:** any signed-in user placing an order. The prototype adds **no new role row**. A consumer is a user, and placing an order needs a phone number and a delivery address. The age (18+) and legal acceptance rules stay as they are.

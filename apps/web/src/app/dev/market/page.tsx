@@ -73,7 +73,7 @@ async function Harness({ searchParams }: { searchParams: Promise<Record<string, 
   )
 }
 
-// Dev-only break-ui harness for the market screens (docs/prototype/04 §3):
+// Dev-only break-ui harness for the market screens (docs/event-shop/04 §3):
 // the real components with fixture data. Not served in production.
 export default function DevMarketPage({ searchParams }: PageProps<"/dev/market">) {
   if (process.env.NODE_ENV === "production") notFound()

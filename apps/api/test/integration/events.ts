@@ -64,7 +64,7 @@ export async function readyEvent(
       announcedAt: status === 'announced' || status === 'completed' ? new Date() : null,
       slotMode: overrides.slotMode ?? 'organizer_assigns',
       moderationState: overrides.moderationState ?? 'visible',
-      // Today's behaviour, which the older tests describe (docs/prototype 01 §4).
+      // Today's behaviour, which the older tests describe (docs/event-shop 01 §4).
       slotPriceVisibility: overrides.slotPriceVisibility ?? 'all_vendors',
       defaultSlotPrice: 800,
       categories: { create: [{ categoryId: preloved.id, maxVendors: 12 }, { categoryId: food.id, maxVendors: null }] },

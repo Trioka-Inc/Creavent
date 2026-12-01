@@ -13,7 +13,7 @@ import { api } from "@/lib/api"
 import { SetupPanel } from "./parts"
 import { saveError } from "./queries"
 
-// The venue's map pin on the Details tab (docs/prototype/00-overview.md §4),
+// The venue's map pin on the Details tab (docs/event-shop/00-overview.md §4),
 // with the same pin picker as delivery addresses. It saves on its own, so it
 // never holds up the rest of the details.
 export function VenuePinPanel({ setup, onSaved }: { setup: EventSetup; onSaved: (state: EventSetup) => void }) {

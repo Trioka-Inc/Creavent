@@ -49,7 +49,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// The full-screen new-order alert on every vendor page (docs/prototype/02-flows-and-pages.md
+// The full-screen new-order alert on every vendor page (docs/event-shop/02-flows-and-pages.md
 // P6, 03 §8.1 and §10.7).
 describe("VendorOrdersProvider", () => {
   it("opens the full-screen alert for a new order a refresh brings, and Not now closes it for good", async () => {

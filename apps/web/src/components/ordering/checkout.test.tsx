@@ -69,7 +69,7 @@ beforeEach(() => {
   search = new URLSearchParams(`items=${JACKET}.1,${TOTE}.1`)
 })
 
-// /events/[slug]/shop/[vendorSlug]/checkout (docs/prototype/02-flows-and-pages.md P5, §3.2).
+// /events/[slug]/shop/[vendorSlug]/checkout (docs/event-shop/02-flows-and-pages.md P5, §3.2).
 describe("Checkout", () => {
   it("asks a signed-out visitor to log in or sign up, keeping the basket in next", async () => {
     serve({ me: null })

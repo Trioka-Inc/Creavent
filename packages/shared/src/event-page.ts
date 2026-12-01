@@ -91,7 +91,7 @@ export const vendorEventSchema = z.object({
   // The viewer's latest application here: the page shows its status and a
   // link instead of Apply (sitemap §3).
   myApplication: z.object({ id: z.uuid(), status: vendorStatusSchema, canReapply: z.boolean().nullable() }).nullable(),
-  // The Shop online card, as on the public page (docs/prototype/02 P3).
+  // The Shop online card, as on the public page (docs/event-shop/02 P3).
   shopOnline: z.boolean(),
 });
 export type VendorEvent = z.infer<typeof vendorEventSchema>;

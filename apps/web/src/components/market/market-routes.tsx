@@ -9,7 +9,7 @@ import type { MarketQuery } from "@/lib/market"
 import { BoothView } from "./booth-view"
 import { MarketView } from "./market-view"
 
-// The event's state decides first (docs/prototype/02 P3, §3.1): Not found, not
+// The event's state decides first (docs/event-shop/02 P3, §3.1): Not found, not
 // public yet, canceled before or after it was announced. A vendor's pop-up
 // has no market page (00 §3); an organizer's event of the Pop-up type has
 // none either, which the market data's 404 says.

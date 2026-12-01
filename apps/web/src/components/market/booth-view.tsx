@@ -23,7 +23,7 @@ import { StallTag } from "./shop-card"
 import { useViewCount } from "./view-count"
 
 // /events/[slug]/shop/[vendorSlug]: a vendor's booth at this market
-// (docs/prototype/02 P3, §3.2). ?product=<id> opens that product, so a tile on
+// (docs/event-shop/02 P3, §3.2). ?product=<id> opens that product, so a tile on
 // the market page and a shared link land on it.
 export function BoothView({ event: e, vendor: v }: { event: Pick<PublicEvent, "slug" | "name" | "status">; vendor: MarketVendor | null }) {
   const params = useSearchParams()

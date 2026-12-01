@@ -35,7 +35,7 @@ const dropoff: NonNullable<AdminDelivery["dropoff"]> = {
 }
 const order = { number: "ORD-0001", items: [{ name: "Canvas tote bag", quantity: 2 }, { name: "Keychain", quantity: 1 }] }
 
-// The staff handoff to Maxim (docs/prototype/03-payments-and-delivery.md §4.2).
+// The staff handoff to Maxim (docs/event-shop/03-payments-and-delivery.md §4.2).
 describe("delivery copy formats", () => {
   it("copies phone numbers as digits only and shows them with spaces", () => {
     expect(digitsPhone("+639000000001")).toBe("09000000001")

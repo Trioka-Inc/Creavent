@@ -1,5 +1,5 @@
 // The 10-digit Plus Code (Open Location Code) of a point, a cell of about
-// 14 by 14 m, worked out here with no network call (docs/prototype/00-overview.md §4).
+// 14 by 14 m, worked out here with no network call (docs/event-shop/00-overview.md §4).
 // It follows Google's reference encoder (github.com/google/open-location-code,
 // js/src/openlocationcode.js, Apache-2.0). Google doesn't publish that encoder
 // to npm, and the package under its name is an unmaintained third-party copy.

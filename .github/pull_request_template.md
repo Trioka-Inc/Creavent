@@ -1,6 +1,6 @@
 ## Summary
 
-What changed and why. For screens, the route tree. For data, the schema diff. Link the spec section (`docs/prototype/...`).
+What changed and why. For screens, the route tree. For data, the schema diff. Link the spec section (`docs/event-shop/...`).
 
 ## Evidence
 

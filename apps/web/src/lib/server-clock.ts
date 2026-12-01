@@ -4,7 +4,7 @@ import { formatTime, manilaParts } from "@creavent/shared"
 import * as React from "react"
 
 // Countdowns never trust the phone's clock, which can be minutes off
-// (docs/prototype/02-flows-and-pages.md §3.6): now is the server time of the
+// (docs/event-shop/02-flows-and-pages.md §3.6): now is the server time of the
 // last response plus the time this phone counted since it arrived. The clock
 // is read after the page mounts, never while rendering, so a prerender never
 // sees a changing value: until the first tick the response's own time stands in.

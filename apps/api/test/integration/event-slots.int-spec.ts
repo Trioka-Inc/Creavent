@@ -60,7 +60,7 @@ describe('event slots and floor plans', () => {
 
     const res = await browser.get(`/api/organizer/events/${id}`);
 
-    // New events keep slot prices to approved vendors (docs/prototype/01 §2.3).
+    // New events keep slot prices to approved vendors (docs/event-shop/01 §2.3).
     expect(res.body.slots).toEqual({ mode: 'organizer_assigns', defaultPrice: null, maxSlotsPerVendor: 1, priceVisibility: 'approved_vendors', vendorFloorPlan: null, publicFloorPlan: null, list: [] });
   });
 

@@ -5,7 +5,7 @@ import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js'
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { VendorOrdersService } from './vendor-orders.service.js';
 
-// docs/prototype/01-data-and-api.md §5.5.
+// docs/event-shop/01-data-and-api.md §5.5.
 @Controller('vendor')
 @UseGuards(AuthGuard)
 export class VendorOrdersController {

@@ -26,7 +26,7 @@ async function View({ params, searchParams }: PageProps<"/events/[slug]/shop">) 
   return marketRoute(slug, { category: one(raw.category), q: one(raw.q)?.slice(0, 100), view: one(raw.view) === "items" ? "items" : undefined })
 }
 
-// /events/[slug]/shop: the market's online page (docs/prototype/02 P3). The
+// /events/[slug]/shop: the market's online page (docs/event-shop/02 P3). The
 // data is cached for everyone; the filters are read per request.
 export default function MarketPage(props: PageProps<"/events/[slug]/shop">) {
   return (

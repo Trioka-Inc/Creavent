@@ -26,7 +26,7 @@ const status: OrderingStatus = {
 const at = (iso: string, s: Partial<OrderingStatus> = {}) => orderingPill({ ...status, ...s }, Date.parse(iso))
 
 // The compact live status on the home page and the market page (B3c): the
-// ordering banner's rows (docs/prototype/02 P3) in a few words.
+// ordering banner's rows (docs/event-shop/02 P3) in a few words.
 describe("orderingPill", () => {
   it("is open now, with the last order time and the starting fee", () => {
     expect(at("2026-12-19T19:00:00+08:00")).toEqual({ open: true, badge: "Open now", text: "Orders until 10 PM", fee: "Delivery from ₱50" })

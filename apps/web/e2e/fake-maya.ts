@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { createServer, type Server } from "node:http"
 import type { Page } from "@playwright/test"
 
-// A local stand-in for Maya Checkout's sandbox API (docs/prototype/03-payments-and-delivery.md §10.1), for
+// A local stand-in for Maya Checkout's sandbox API (docs/event-shop/03-payments-and-delivery.md §10.1), for
 // the payment end-to-end test. The API reaches it through MAYA_API_BASE=http://127.0.0.1:<port>, which the
 // live-key guard allows for loopback only. It answers as the sandbox did on 2026-11-29: a new checkout is
 // PENDING_TOKEN, cancel works only before payment, failed and cancelled are final. The test never opens

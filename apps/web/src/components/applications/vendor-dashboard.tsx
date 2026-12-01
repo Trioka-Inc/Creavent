@@ -55,7 +55,7 @@ export function VendorDashboardPage() {
             </Button>
           </div>
         ))}
-        {/* docs/prototype/02-flows-and-pages.md §3.3. On phones it is also the way to Products. */}
+        {/* docs/event-shop/02-flows-and-pages.md §3.3. On phones it is also the way to Products. */}
         {data.productsNudge && (
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface p-4 md:p-5">
             <p className="min-w-0 flex-[1_1_240px] text-label font-semibold">{`Add products so customers can order from your booth at ${data.productsNudge.eventName}.`}</p>

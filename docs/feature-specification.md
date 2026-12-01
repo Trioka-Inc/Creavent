@@ -2,6 +2,8 @@
 
 **Status:** Draft for MVP. The MVP is centered on organizers (flea market organizers first) and kept as simple as possible: features that are not needed to run a first event are deferred (section 9). For a short summary, see [Project details](project-details.md). For the payment approach, see [Revenue model](revenue-model.md).
 
+**Event shop:** the event shop (shoppers ordering from booths during a market, test payments, delivery, and slot price privacy) is specified in [docs/event-shop](event-shop/00-overview.md), not here. Where it changes a rule in this file, it says so.
+
 Last updated: 2026-11-17
 
 ## 1. Roles and accounts

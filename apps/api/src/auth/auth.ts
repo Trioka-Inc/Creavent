@@ -7,7 +7,6 @@ import type { OutboxService } from '../notifications/outbox.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { fullNameSchema } from '@creavent/shared';
 import { cleanName } from './clean-name.js';
-import { TRUSTED_PROXY_RANGES } from './client-ip.js';
 import { recordLegalAcceptance } from './legal.js';
 
 const SIGN_UP_PATH = '/sign-up/email';
@@ -105,11 +104,10 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       database: { generateId: 'uuid' },
       // The client IP is the right-most X-Forwarded-For entry not added by our
       // own proxies (the Next.js server, Render's private network). Entries a
-      // client made up sit to its left and are ignored. With TRUSTED_PROXY_HOPS,
-      // setupApp first narrows the header to the client (client-ip.ts).
+      // client made up sit to its left and are ignored.
       ipAddress: {
         ipAddressHeaders: ['x-forwarded-for'],
-        trustedProxies: TRUSTED_PROXY_RANGES,
+        trustedProxies: ['127.0.0.0/8', '::1/128', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'],
       },
     },
     user: {

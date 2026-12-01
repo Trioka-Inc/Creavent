@@ -27,7 +27,7 @@ function serve(currentSlotLabel: string | null, slotsRequested = 1) {
 }
 
 describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
-  // Not approved yet, on an approved_vendors event (docs/prototype/01 §4.3).
+  // Not approved yet, on an approved_vendors event (docs/event-shop/01 §4.3).
   it("says the price is shared after approval when it is hidden", async () => {
     const hidden = applyFormFixture().slotGroups
     for (const s of hidden.flatMap((g) => g.slots)) delete s.price

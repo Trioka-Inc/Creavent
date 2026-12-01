@@ -24,7 +24,7 @@ type Items = z.output<typeof orderItemsInputSchema>;
 type Db = Tx | PrismaService;
 
 // The live ordering status, the quote and placing an order
-// (docs/prototype/00-overview.md §4, 01-data-and-api.md §5.4, §5.8).
+// (docs/event-shop/00-overview.md §4, 01-data-and-api.md §5.4, §5.8).
 @Injectable()
 export class OrderingService {
   private readonly logger = new Logger('Ordering');

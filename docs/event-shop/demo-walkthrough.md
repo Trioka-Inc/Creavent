@@ -6,8 +6,8 @@ Payments are Maya's sandbox, and deliveries book themselves with the test courie
 
 ## Before you start
 
-1. **Seed within 6 days of the demo.** The demo market, Kalachuchi Weekday Market, takes orders from 6 AM to 10:30 PM Manila for 7 days from the last seed. To move it, run the seed again (`docs/deploy-free.md` §5 step 10, and §12).
-2. **Wake the API** about two minutes before: open `<web URL>/api/health` and wait for `{"status":"ok"}`.
+1. **Seed within 6 days of the demo.** The demo market, Kalachuchi Weekday Market, takes orders from 6 AM to 10:30 PM Manila for 7 days from the last seed. To move it, run the seed again (`pnpm db:seed`, `README.md`).
+2. **Check the API** before you start: open `<web URL>/api/health` and wait for `{"status":"ok"}`.
 3. **The accounts** are the seeded `*@creavent.test` ones. Their password is the demo database's seed password: `DEMO_SEED_PASSWORD` in the git-ignored `.env.deploy` at the repo root. Ask Glenn for it. Never write it into a doc, a chat or a slide.
 4. **Three phones** (or three browser profiles, not tabs of one): the shopper, the vendor and staff. Sign in once on each. The API takes 5 sign-ins from one network address and resets the count only after 5 minutes with no sign-in from it, so a 6th is refused even when the first was long ago (the login page then says to wait 5 minutes). On shared Wi-Fi, sign in one phone at a time and don't sign out between steps.
 

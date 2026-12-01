@@ -8,7 +8,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { changeOrderStatus } from './order-status.js';
 import { orderInclude, toConsumerOrder } from './order-views.js';
 
-// The consumer's own orders (docs/prototype/01-data-and-api.md §5.4). Any
+// The consumer's own orders (docs/event-shop/01-data-and-api.md §5.4). Any
 // signed-in user; another user's order is Not found.
 @Injectable()
 export class ConsumerOrdersService {

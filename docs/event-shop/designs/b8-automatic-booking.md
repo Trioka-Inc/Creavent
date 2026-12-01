@@ -1,5 +1,7 @@
 # B8: automatic delivery booking with a test courier
 
+> The screenshots this note shows stayed in the prototype repo (`Trioka-Inc/creavent-prototype`, branch `feat/automatic-booking`, `docs/prototype/designs/b8/`).
+
 **Founder review: awaiting founder approval.** Built before review, because a founder chose this direction (Glenn, 2026-12-01: "Yes, with a test courier").
 
 Last updated: 2026-12-01

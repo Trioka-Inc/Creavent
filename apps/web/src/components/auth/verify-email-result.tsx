@@ -14,7 +14,7 @@ import { verifyEmailPath } from "./sign-up-form"
 // /verify-email, where the emailed link lands after the API checked it. On
 // success the user is signed in. A vendor or organizer goes on to onboarding
 // (spec §1.1); anyone else, a shopper, goes back to `next` or the listing
-// (docs/prototype/02-flows-and-pages.md §1.1).
+// (docs/event-shop/02-flows-and-pages.md §1.1).
 export function VerifyEmailResult({ error, role, next }: { error: string | null; role: RoleType | null; next?: string }) {
   const router = useRouter()
   const [email, setEmail] = React.useState("")

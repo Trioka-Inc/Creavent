@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 import pg from "pg"
 
-// Prototype B3a's milestone (docs/prototype/04-build-plan-and-designs.md §2,
+// Prototype B3a's milestone (docs/event-shop/04-build-plan-and-designs.md §2,
 // 02-flows-and-pages.md §1.1 and P4), on a 375 px phone: a new user signs up
 // with Shop, skips role onboarding, adds a mobile number and two delivery
 // addresses by placing and confirming a pin, sees the barangay from the pin,
@@ -125,7 +125,7 @@ test("a shopper signs up, adds a phone and pinned addresses, and an organizer pi
     { label: "Home", barangay: "Matina Crossing", barangay_psgc_code: "1130700075", plus_code: "6QV73H6R+22", pin_source: "gps", is_default: false },
     { label: "Office", barangay: "Buhangin", barangay_psgc_code: "1130700021", plus_code: "6QV74J6C+22", pin_source: "gps", is_default: true },
   ])
-  await page.screenshot({ path: "../../docs/evidence/proto-3a/e2e-account-addresses-375.png", fullPage: true })
+  await page.screenshot({ path: test.info().outputPath("e2e-account-addresses-375.png"), fullPage: true })
 
   // The organizer sets the venue pin of a new draft on its Details tab.
   const organizer = await signIn(browser, "organizer@creavent.test", process.env.SEED_PASSWORD!)
@@ -151,5 +151,5 @@ test("a shopper signs up, adds a phone and pinned addresses, and an organizer pi
 
   const { rows: venue } = await db.query("SELECT latitude::text, longitude::text, barangay, barangay_psgc_code, plus_code FROM events WHERE id = $1", [draftId])
   expect(venue).toEqual([{ latitude: "7.070000", longitude: "125.610000", barangay: "Barangay 4-A", barangay_psgc_code: "1130700137", plus_code: "6QV73JC6+22" }])
-  await panel.screenshot({ path: "../../docs/evidence/proto-3a/e2e-venue-pin-375.png" })
+  await panel.screenshot({ path: test.info().outputPath("e2e-venue-pin-375.png") })
 })

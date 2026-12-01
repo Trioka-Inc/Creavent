@@ -44,7 +44,7 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("checkbox", { name: /I sell at events/ })).not.toBeChecked()
   })
 
-  // Ordering needs an account (docs/prototype/02-flows-and-pages.md §1.1), and this person has one.
+  // Ordering needs an account (docs/event-shop/02-flows-and-pages.md §1.1), and this person has one.
   it("tells a shopper their account can already order, with a way back to the events", async () => {
     serve(signedInMe)
     renderWithQuery(<OnboardingFlow wanted="organizer" confirmed />)

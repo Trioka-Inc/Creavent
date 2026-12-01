@@ -1,6 +1,5 @@
 import { Logger } from '@nestjs/common';
 import { Resend } from 'resend';
-import { appConfig } from '../config.js';
 
 export type EmailMessage = {
   to: string;
@@ -40,35 +39,7 @@ class LogEmailSender implements EmailSender {
   }
 }
 
-// EMAIL_DRIVER=vercel: the web app's /internal/email route sends it over Gmail
-// SMTP, because Render's free plan blocks outbound SMTP ports (docs/deploy-free.md).
-// Any answer but 2xx throws, so the send job retries.
-class VercelEmailSender implements EmailSender {
-  constructor(
-    private readonly url: string,
-    private readonly secret: string,
-  ) {}
-
-  async send(message: EmailMessage) {
-    const res = await fetch(this.url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-email-secret': this.secret },
-      body: JSON.stringify(message),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) {
-      const reason = ((await res.json().catch(() => null)) as { message?: string } | null)?.message;
-      throw new Error(`The email route answered ${res.status}${reason ? `: ${reason}` : ''}`);
-    }
-  }
-}
-
 export function createEmailSender(): EmailSender {
-  if (process.env.EMAIL_DRIVER === 'vercel') {
-    const secret = process.env.EMAIL_ROUTE_SECRET?.trim();
-    if (!secret) throw new Error('Set EMAIL_ROUTE_SECRET, the same value as in the web app, for EMAIL_DRIVER=vercel');
-    return new VercelEmailSender(`${appConfig().webUrl}/internal/email`, secret);
-  }
   if (process.env.EMAIL_DRIVER === 'log') {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('EMAIL_DRIVER=log is not allowed in production');

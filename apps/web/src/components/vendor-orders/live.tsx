@@ -13,7 +13,7 @@ import { NewOrderAlert, UNDO_SECONDS } from "./new-order-alert"
 import { DeclineSheet } from "./reason-sheet"
 import { playChime, resumeSound, soundOn } from "./sound"
 
-// Polling is the prototype's live update (docs/prototype/00-overview.md §4,
+// Polling is the prototype's live update (docs/event-shop/00-overview.md §4,
 // 03 §8.1). shortcut: alerts only while a vendor page is open and the screen
 // is on; a locked phone gets the email only. Upgrade to Web Push when vendors
 // miss orders in the pilot (H3's expiry share).

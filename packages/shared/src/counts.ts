@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// H1's view counter and the admin counts page (docs/prototype/00-overview.md §1; 01-data-and-api.md §2.14,
+// H1's view counter and the admin counts page (docs/event-shop/00-overview.md §1; 01-data-and-api.md §2.14,
 // §5.2, §5.10). Each metric's exact meaning is in 01 §5.10.
 
 // The market page opened in a browser (no productId), or a product sheet opened on it.

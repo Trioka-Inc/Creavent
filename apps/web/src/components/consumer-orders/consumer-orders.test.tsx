@@ -77,7 +77,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-// /orders/[id] (docs/prototype/02-flows-and-pages.md §3.5 for the states B4 reaches).
+// /orders/[id] (docs/event-shop/02-flows-and-pages.md §3.5 for the states B4 reaches).
 describe("OrderPage", () => {
   it("waits for the vendor with a countdown, the steps, the vendor line and Cancel order", async () => {
     serve(order())

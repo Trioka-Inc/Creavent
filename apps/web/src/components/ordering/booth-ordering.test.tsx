@@ -58,7 +58,7 @@ async function openSheet(name: string) {
   return screen.findByRole("dialog", { name })
 }
 
-// Ordering on a booth (docs/prototype/02-flows-and-pages.md P3, P5).
+// Ordering on a booth (docs/event-shop/02-flows-and-pages.md P3, P5).
 describe("ordering at a booth", () => {
   it("shows the live banner and adds a product with its quantity to the basket", async () => {
     serve(status())

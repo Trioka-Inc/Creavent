@@ -173,7 +173,7 @@ describe('the organizer and vendor pages', () => {
     });
 
     // B2's milestone: the products show on the vendor's public page
-    // (docs/prototype/04-build-plan-and-designs.md §2).
+    // (docs/event-shop/04-build-plan-and-designs.md §2).
     it('shows their listed products in their order, with photos and the sold-out time', async () => {
       const vendor = await createVendor(prisma);
       const photo = await readyFile(prisma, vendor.user.id, 'product_photo');

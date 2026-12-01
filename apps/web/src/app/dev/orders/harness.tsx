@@ -22,7 +22,7 @@ const states = ["placed", "accepted", "last-minute", "extended", "checking", "co
 // The vendor's order page states (B6 adds the rider and how it ended).
 const vendorStates = ["placed", "accepted", "declined", "canceled", "rider_assigned", "picked_up", "completed", "not_delivered"] as const
 
-// Dev-only break-ui harness for the ordering screens (docs/prototype/04 §3):
+// Dev-only break-ui harness for the ordering screens (docs/event-shop/04 §3):
 // the real components, with the API answered by the fixtures (mock-api.ts).
 export function Harness() {
   const params = useSearchParams()

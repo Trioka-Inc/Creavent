@@ -229,7 +229,7 @@ describe("VendorPageView", () => {
 })
 
 // B2's milestone: the products show on the vendor's public page
-// (docs/prototype/04-build-plan-and-designs.md §2).
+// (docs/event-shop/04-build-plan-and-designs.md §2).
 describe("VendorPageView products", () => {
   const item = (name: string, overrides: Partial<PublicVendorPage["catalog"][number]> = {}) => ({
     id: `e1000000-0000-4000-8000-${name.length.toString().padStart(12, "0")}`,

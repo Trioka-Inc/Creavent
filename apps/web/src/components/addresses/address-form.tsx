@@ -25,7 +25,7 @@ type Fields = z.input<typeof addressFieldsSchema>
 const apiMessage = (error: unknown) => (error as { message?: string } | undefined)?.message ?? "Something went wrong. Try again."
 const national = (phone: string | null) => phone?.replace(/^\+63/, "") ?? ""
 
-// Add or edit a delivery address (docs/prototype/02-flows-and-pages.md P4):
+// Add or edit a delivery address (docs/event-shop/02-flows-and-pages.md P4):
 // the map pin first, then the fields. It saves only with a confirmed pin in a
 // delivery city; the barangay always comes from the pin.
 export function AddressForm({ me, address }: { me: MeResponse; address?: Address }) {

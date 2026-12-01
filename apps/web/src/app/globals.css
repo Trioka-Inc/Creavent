@@ -48,7 +48,7 @@
 }
 
 /* A new order card arrives with an 8 px drop, and leaves its section with an
- * 8 px shift out (docs/prototype/02-flows-and-pages.md §3.7). */
+ * 8 px shift out (docs/event-shop/02-flows-and-pages.md §3.7). */
 @keyframes cv-drop {
   from {
     opacity: 0;

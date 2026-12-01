@@ -39,7 +39,7 @@ function AddButton() {
   )
 }
 
-// /vendor/products (docs/prototype/02-flows-and-pages.md P2, §3.2): the
+// /vendor/products (docs/event-shop/02-flows-and-pages.md P2, §3.2): the
 // catalog, with Sold out today and Move up and Move down on each row. One
 // list on every width: cards on phones, table rows on desktop, so each control
 // renders once.

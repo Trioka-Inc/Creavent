@@ -3,7 +3,7 @@ import type { DeliveryProvider as DeliveryProviderName, DeliveryStatus } from '.
 import { computeDeliveryFee, type DeliveryFeeConfig } from '../orders/delivery-fee.js';
 import { grabExpress, type GrabExpressCredentials } from './grabexpress.js';
 
-// The delivery provider interface (docs/prototype/03-payments-and-delivery.md §3.1).
+// The delivery provider interface (docs/event-shop/03-payments-and-delivery.md §3.1).
 
 export type { DeliveryProviderName, DeliveryStatus };
 

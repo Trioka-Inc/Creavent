@@ -5,7 +5,7 @@ import { agent, createTestApp, signInAs } from './app.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { createAddress, createUser } from './factories.js';
 
-// Consumer delivery addresses (docs/prototype/01-data-and-api.md §5.3, 02 P4).
+// Consumer delivery addresses (docs/event-shop/01-data-and-api.md §5.3, 02 P4).
 describe('delivery addresses', () => {
   let prisma: PrismaClient;
   let app: INestApplication<App>;

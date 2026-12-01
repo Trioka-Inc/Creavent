@@ -2,8 +2,6 @@
 
 **Status:** Written, not used yet. Development stays local until the team decides to deploy (decided 2026-11-13). Nothing in this guide has been created on Render.
 
-For the free setup with no card (Render free, Supabase, Vercel Hobby), see [Deploying on free plans](deploy-free.md) and `render-free.yaml`.
-
 Last updated: 2026-11-13
 
 This guide covers the staging setup in `render.yaml` at the repo root. The background is in [Architecture §9](architecture.md#9-environments-deploys-and-backups).

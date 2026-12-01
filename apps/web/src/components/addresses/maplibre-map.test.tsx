@@ -82,7 +82,7 @@ beforeEach(() => {
   made.marker = undefined as never
 })
 
-// The map for pins without a Google Maps key (docs/deploy-free.md): MapLibre GL
+// The map for pins without a Google Maps key (docs/architecture.md §8.1): MapLibre GL
 // JS with OpenFreeMap tiles, a draggable pin and a tap to place it.
 describe("MapLibreMap", () => {
   it("opens OpenFreeMap's map over downtown Davao, with its attribution and no pin until one is placed", async () => {

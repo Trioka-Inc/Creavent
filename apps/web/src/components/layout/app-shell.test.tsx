@@ -25,7 +25,7 @@ describe("AppShell, vendor area", () => {
 
     expect(within(menu).getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/vendor")
     expect(within(menu).getByRole("link", { name: "Orders" })).toHaveAttribute("href", "/vendor/orders")
-    // Desktop only: the phone tab bar has room for five (docs/prototype/02-flows-and-pages.md §3.4).
+    // Desktop only: the phone tab bar has room for five (docs/event-shop/02-flows-and-pages.md §3.4).
     expect(within(menu).getByRole("link", { name: "Products" })).toHaveAttribute("href", "/vendor/products")
     expect(within(menu).getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/vendor/events")
     expect(within(menu).getByRole("link", { name: "Applications" })).toHaveAttribute("href", "/vendor/applications")
@@ -42,7 +42,7 @@ describe("AppShell, vendor area", () => {
     expect(within(menu).getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current")
   })
 
-  // Orders takes Pop-ups' place on phones (docs/prototype/02-flows-and-pages.md §3.4, 04 §5 Q7).
+  // Orders takes Pop-ups' place on phones (docs/event-shop/02-flows-and-pages.md §3.4, 04 §5 Q7).
   it("shows the phone tab bar with Dashboard, Orders, Browse, Applications, and Profile", () => {
     onPath("/vendor/events")
     render(<AppShell area="vendor" user={bothRoles}>Page</AppShell>)
@@ -146,7 +146,7 @@ describe("AppShell, admin area", () => {
     expect(within(menu).getByRole("link", { name: "Reports 3" })).toHaveAttribute("href", "/admin/reports")
     expect(within(menu).getByRole("link", { name: "Users" })).toHaveAttribute("href", "/admin/users")
     expect(within(menu).getByRole("link", { name: "Events" })).toHaveAttribute("href", "/admin/events")
-    // The demo day counts sit next to Deliveries (docs/prototype/04 §2 B7).
+    // The demo day counts sit next to Deliveries (docs/event-shop/04 §2 B7).
     const links = within(menu).getAllByRole("link").map((l) => l.textContent)
     expect(links.slice(links.indexOf("Deliveries"), links.indexOf("Deliveries") + 2)).toEqual(["Deliveries", "Counts"])
     expect(within(menu).getByRole("link", { name: "Counts" })).toHaveAttribute("href", "/admin/counts")

@@ -4,7 +4,7 @@ import type { OutboxService } from '../notifications/outbox.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { changeOrderStatus } from './order-status.js';
 
-// The expire-orders job, every minute (docs/prototype/01-data-and-api.md §6):
+// The expire-orders job, every minute (docs/event-shop/01-data-and-api.md §6):
 // placed orders nobody answered by accept_by. One order per transaction, and
 // an order the vendor answered meanwhile is skipped. The pay_by part is
 // runPaymentJobs (src/order-payments/checkout.ts), on the same schedule.

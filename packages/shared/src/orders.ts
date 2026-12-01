@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { deliveryStatusSchema } from './deliveries.js';
 import { manilaInstant, manilaParts, optionalLongText, text } from './events.js';
 
-// Ordering from a booth (docs/prototype/00-overview.md §4, 01-data-and-api.md
+// Ordering from a booth (docs/event-shop/00-overview.md §4, 01-data-and-api.md
 // §2.7, §5.4, §5.5, §5.8). B4 covers placing an order and the vendor's answer,
 // B5 paying, B6 its delivery.
 

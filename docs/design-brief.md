@@ -272,9 +272,9 @@ The whole product is mobile-first, organizers included (spec §10). Each screen 
 - **Dark theme:** not in the MVP.
 - **Screens not drawn:** `/approved`, the terms, privacy, and support pages, and most email templates (only "Confirm your email" and "Reset your password" are drawn). Build them from these rules and the spec.
 
-## 18. Prototype components
+## 18. Event shop components
 
-Added by the prototype phases (`docs/prototype/04-build-plan-and-designs.md` §3), each in the phase that first builds it. They use the tokens above and nothing new.
+Added by the event shop phases (`docs/event-shop/04-build-plan-and-designs.md` §3), each in the phase that first builds it. They use the tokens above and nothing new.
 
 - **Switch** (`components/ui/switch.tsx`, B2): for a setting that applies at once, such as "Sold out today". A 40 x 24 track with a 44 px touch area: surface with a `border-strong` thumb when off (3:1), ink with a white thumb when on. Always beside a visible label, and the state is also shown as a badge where it matters. The thumb slides in 120 ms, and not at all with reduced motion.
 - **Product row** (vendor Products list, B2): a card on phones and tablets (cover 56 px, name in two lines at most, category, price, badges, then "Sold out today" and Move up and Move down on their own line; each switch is described by its product's name), and a table row once the list itself is at least 46rem wide. It switches on the list's width, not the viewport's, because at 768 px the side menu leaves about 464 px. Each control renders once in both layouts. Badges follow `02` §4.4: Listed (success), Not listed, Sold out today, and the "Buy at the booth" tag.

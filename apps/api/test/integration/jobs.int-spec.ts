@@ -161,7 +161,7 @@ describe('jobs', () => {
 
       const result = await cleanUpFiles(prisma, storage, now);
 
-      expect(result).toEqual({ deleted: 1, abandoned: 0, kept: 0, orphans: 0 });
+      expect(result).toEqual({ deleted: 1, abandoned: 0, kept: 0 });
       expect(await prisma.file.findUnique({ where: { id: old.id } })).toBeNull();
       expect(await storage.get('private', old.storageKey)).toBeNull();
       expect(await prisma.file.findUnique({ where: { id: recent.id } })).not.toBeNull();
@@ -181,7 +181,7 @@ describe('jobs', () => {
 
       const result = await cleanUpFiles(prisma, storage, now);
 
-      expect(result).toEqual({ deleted: 0, abandoned: 1, kept: 0, orphans: 0 });
+      expect(result).toEqual({ deleted: 0, abandoned: 1, kept: 0 });
       expect(await prisma.file.findUnique({ where: { id: stale.id } })).toBeNull();
       expect(await storage.get('private', `incoming/${stale.id}`)).toBeNull();
       expect(await prisma.file.findUnique({ where: { id: fresh.id } })).not.toBeNull();
@@ -198,46 +198,8 @@ describe('jobs', () => {
 
       const result = await cleanUpFiles(prisma, storage, now);
 
-      expect(result).toEqual({ deleted: 1, abandoned: 0, kept: 1, orphans: 0 });
+      expect(result).toEqual({ deleted: 1, abandoned: 0, kept: 1 });
       expect(await prisma.file.findUnique({ where: { id: avatar.id } })).not.toBeNull();
-    });
-
-    // A Supabase signed upload address works for 2 hours, so it can be used
-    // again after Complete removed the upload it brought.
-    it('deletes objects in incoming/ that no upload is waiting for, once they are 2 hours old', async () => {
-      const storage = new MemoryStorage();
-      const vendor = await createVendor(prisma);
-      const completed = await readyFile(prisma, vendor.user.id, 'avatar');
-      const waiting = await prisma.file.create({
-        data: { uploadedBy: vendor.user.id, purpose: 'avatar', storageKey: 'avatar/waiting.webp', mimeType: 'image/png', sizeBytes: 10, createdAt: new Date(now.getTime() - 3_600_000) },
-      });
-      const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
-      const noRow = `incoming/${crypto.randomUUID()}`;
-      const recent = `incoming/${crypto.randomUUID()}`;
-      storage.upload(`incoming/${completed.id}`, Buffer.from('x'), 'image/png', hoursAgo(3));
-      storage.upload(noRow, Buffer.from('x'), 'image/png', hoursAgo(3));
-      storage.upload(recent, Buffer.from('x'), 'image/png', hoursAgo(1));
-      storage.upload(`incoming/${waiting.id}`, Buffer.from('x'), 'image/png', hoursAgo(3));
-
-      const result = await cleanUpFiles(prisma, storage, now);
-
-      expect(result).toEqual({ deleted: 0, abandoned: 0, kept: 0, orphans: 2 });
-      expect([...storage.objects.keys()].sort()).toEqual([`private/${recent}`, `private/incoming/${waiting.id}`].sort());
-    });
-
-    it('skips the incoming/ sweep with one warning when storage is not set up (local development)', async () => {
-      const storage = new MemoryStorage();
-      storage.list = async () => {
-        throw new Error('R2_ACCOUNT_ID is not set (docs/deployment.md and docs/deploy-free.md list the storage settings)');
-      };
-      const warn = vi.spyOn(Logger.prototype, 'warn');
-
-      const result = await cleanUpFiles(prisma, storage, now);
-
-      expect(result).toEqual({ deleted: 0, abandoned: 0, kept: 0, orphans: 0 });
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]![0]).toContain('R2_ACCOUNT_ID is not set');
-      warn.mockRestore();
     });
 
     it('keeps a removed file still used as a product photo', async () => {
@@ -251,7 +213,7 @@ describe('jobs', () => {
 
       const result = await cleanUpFiles(prisma, storage, now);
 
-      expect(result).toEqual({ deleted: 0, abandoned: 0, kept: 1, orphans: 0 });
+      expect(result).toEqual({ deleted: 0, abandoned: 0, kept: 1 });
       expect(await prisma.file.findUnique({ where: { id: photo.id } })).not.toBeNull();
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();

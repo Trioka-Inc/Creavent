@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-// /vendor/products (docs/prototype/02-flows-and-pages.md P2, §3.2, §4.4).
+// /vendor/products (docs/event-shop/02-flows-and-pages.md P2, §3.2, §4.4).
 describe("ProductsPage (/vendor/products)", () => {
   it("starts empty with what the catalog is for and Add a product", async () => {
     serve(catalog([]))

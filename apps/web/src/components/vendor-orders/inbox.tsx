@@ -30,7 +30,7 @@ const sectionOf = (o: VendorOrder): Section => (o.status === "placed" ? "new" : 
 const SETTLE_MS = 10_000
 const STALE_MS = 30_000
 
-// /vendor/orders, the live inbox (docs/prototype/02-flows-and-pages.md P6,
+// /vendor/orders, the live inbox (docs/event-shop/02-flows-and-pages.md P6,
 // §3.2). The provider polls it every 5 seconds; this page lays the orders out
 // so a refresh never moves a card under the vendor's thumb.
 export function OrdersInbox() {

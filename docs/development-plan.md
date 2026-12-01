@@ -338,6 +338,17 @@ Check a feature when its commit is on the phase branch with its tests passing. C
 - [x] 6.5 Moderation (branch `feat/phase-6-popup-events`)
 - [ ] **M6** A vendor hosts a pop-up that an attendee finds
 
+**Event shop** (outside the phase plan: built in the prototype repo, `Trioka-Inc/creavent-prototype`, and brought in on branch `feat/event-shop`; `docs/event-shop/`, state in `STATUS.md`)
+- [x] B1 Slot price privacy
+- [x] B2 Vendor products
+- [x] B3 Shopper accounts and addresses, the venue pin, the market online, shops-first browse
+- [x] B4 Ordering from a booth
+- [x] B5 Test payments (Maya sandbox)
+- [x] B6 Delivery booked by staff in Maxim
+- [x] B7 Counts page and demo seed
+- [x] B8 Automatic delivery booking with a test courier
+- [ ] Open questions on the concept's differences (`docs/open-questions.md`, Event shop)
+
 **Phase 7: Launch readiness**
 - [ ] 7.1 Legal answers
 - [ ] 7.2 Domain

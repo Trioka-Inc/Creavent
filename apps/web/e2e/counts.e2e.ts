@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 import pg from "pg"
 
-// B7's counts (docs/prototype/04-build-plan-and-designs.md §2; 01 §2.14, §5.10), on a phone: a signed-out
+// B7's counts (docs/event-shop/04-build-plan-and-designs.md §2; 01 §2.14, §5.10), on a phone: a signed-out
 // visitor opens the demo market's page and a product sheet, each counted once from the browser; then the admin
 // counts page shows that visit and that product view, and anyone but an admin gets 403.
 //

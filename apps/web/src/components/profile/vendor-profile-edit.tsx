@@ -110,7 +110,7 @@ function VendorForm({ state }: { state: OnboardingState }) {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      {/* Phones only: Products and Pop-ups aren't in the tab bar (docs/prototype/02-flows-and-pages.md §3.4). */}
+      {/* Phones only: Products and Pop-ups aren't in the tab bar (docs/event-shop/02-flows-and-pages.md §3.4). */}
       <div className="flex flex-col gap-2 md:hidden">
         {[
           { href: "/vendor/products", label: "Products", Icon: PackageIcon },

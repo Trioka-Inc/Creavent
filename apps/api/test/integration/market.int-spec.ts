@@ -8,7 +8,7 @@ import { createTestPrisma, resetDatabase } from './db.js';
 import { readyEvent } from './events.js';
 import { createOrganizer, createProduct, createVendor } from './factories.js';
 
-// Feature F3, the market's online page data (docs/prototype/01-data-and-api.md
+// Feature F3, the market's online page data (docs/event-shop/01-data-and-api.md
 // §5.2 and §11, 02 P3). Browse only (B3b): ordering fields come with B4.
 describe('the public market data', () => {
   let prisma: PrismaClient;

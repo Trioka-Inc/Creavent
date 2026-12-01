@@ -32,7 +32,7 @@ const failPicks = ["No rider found", "Rider couldn't find the booth", "Customer 
 
 type Act = (body: DeliveryStaffAction) => Promise<string | null>
 
-// /admin/deliveries/[id]: one delivery, booked in the Maxim app by hand (docs/prototype/02-flows-and-pages.md
+// /admin/deliveries/[id]: one delivery, booked in the Maxim app by hand (docs/event-shop/02-flows-and-pages.md
 // P9, 03 §4.2 to §4.4). Drawn for the Maxim account holder's phone: the numbered copy blocks, then only the
 // next step as the primary button, then Send back and Close as failed apart from it. A courier's delivery (the
 // test courier, B8) moves on its own: staff only watch it, until it needs them (03 §3.6).

@@ -2,6 +2,8 @@
 
 **Status:** First draft. Logical model with PostgreSQL-style types. It follows the [Feature specification](feature-specification.md) and the [User flows](user-flows.md). If this file and the spec disagree, the spec wins.
 
+**Event shop:** its tables (products, delivery addresses, orders, order payments, deliveries, market view counts) and its new event and vendor fields are in [Event shop data and API](event-shop/01-data-and-api.md).
+
 Last updated: 2026-11-17
 
 ## Contents

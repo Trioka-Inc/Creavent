@@ -14,7 +14,7 @@ import { AddToBasket, type Booth } from "@/components/ordering/booth-ordering"
 
 import { ProductPhoto, ProductTags } from "./product-tile"
 
-// The product sheet (docs/prototype/02 §3.2): a bottom sheet on phones and a
+// The product sheet (docs/event-shop/02 §3.2): a bottom sheet on phones and a
 // centered dialog from 760 px, one element either way. It slides up with
 // --ease-drawer in 200 ms and leaves faster (02 §3.7); with reduced motion
 // it only fades in.

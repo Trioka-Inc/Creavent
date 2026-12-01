@@ -17,7 +17,7 @@ const serve = (data: unknown) => vi.mocked(api.GET).mockResolvedValue({ data, re
 const section = (name: RegExp) => screen.getByRole("region", { name })
 const row = (table: HTMLElement, name: string) => within(table).getByRole("row", { name: new RegExp(`^${name}`) })
 
-// /admin/counts (docs/prototype/00-overview.md §1, 04 §2 B7): H1 to H5 and the fee against the fare.
+// /admin/counts (docs/event-shop/00-overview.md §1, 04 §2 B7): H1 to H5 and the fee against the fare.
 describe("CountsPage (/admin/counts)", () => {
   it("shows H1 and H2 per event: market visits and product views, orders per shop and the average paid order", async () => {
     serve(demoCounts)

@@ -158,7 +158,7 @@ function reachedStep(o: ConsumerOrder) {
   return { placed: 0, accepted: 1, paid: 2 }[o.status as string] ?? 0
 }
 
-// /orders/[id] (docs/prototype/02-flows-and-pages.md §3.2, §3.5, §3.6, P7). It
+// /orders/[id] (docs/event-shop/02-flows-and-pages.md §3.2, §3.5, §3.6, P7). It
 // refreshes every 10 seconds while the order is open; a change crossfades the
 // panel and is announced once in the page's one status region.
 export function OrderPage({ id }: { id: string }) {

@@ -11,7 +11,7 @@ const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .replace(/['’]/g, "")
 
-// The market's online page filters (docs/prototype/02 P3): a product matches
+// The market's online page filters (docs/event-shop/02 P3): a product matches
 // the search when every word is in its name, its category or its shop's
 // name. The category chips count the products matching the search, and
 // picking one keeps only the vendors with a product in it, with only those

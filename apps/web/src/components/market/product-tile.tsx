@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 
 // "Sold out today" (checked live: the page is cached) and "Buy at the booth"
 // for food, and for every product of a booth that doesn't take orders now,
-// read live like the ordering banner (docs/prototype/02 §4.4, 00 §4).
+// read live like the ordering banner (docs/event-shop/02 §4.4, 00 §4).
 export function ProductTags({ product: p, soldOut, vendorProfileId, className }: { product: MarketProduct; soldOut: boolean; vendorProfileId?: string; className?: string }) {
   const takes = useBoothTakesOrders(vendorProfileId)
   const atBooth = !p.orderableCategory || takes === false

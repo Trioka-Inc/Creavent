@@ -8,7 +8,7 @@ import { BOOK_DELIVERY_QUEUE } from '../notifications/boss.service.js';
 import type { OutboxService } from '../notifications/outbox.service.js';
 import type { Tx } from '../prisma/prisma.service.js';
 
-// The order status changes (docs/prototype/01-data-and-api.md §3.2): the
+// The order status changes (docs/event-shop/01-data-and-api.md §3.2): the
 // vendor's answer, expiry at accept_by, cancels, paying (B5), and the end of
 // its delivery (B6): completed when delivered, failed when staff close it.
 export type OrderAction = 'accept' | 'decline' | 'expire' | 'cancel' | 'pay' | 'expire_payment' | 'complete' | 'fail';

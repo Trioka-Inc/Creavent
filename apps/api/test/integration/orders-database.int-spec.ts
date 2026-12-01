@@ -2,7 +2,7 @@ import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 
-// The rules the database keeps for orders (docs/prototype/01-data-and-api.md
+// The rules the database keeps for orders (docs/event-shop/01-data-and-api.md
 // §2.7, §2.8, §11 orders-database): each refuses a bad row even if the app
 // let one through.
 describe('orders database rules', () => {

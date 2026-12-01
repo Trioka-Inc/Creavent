@@ -158,7 +158,7 @@ function EventCard({ event: e }: { event: VendorEventCard }) {
         </div>
         <div className="flex flex-col gap-1 border-t border-border pt-3 md:w-56 md:border-t-0 md:border-l md:pt-0 md:pl-5">
           <p className="text-cap text-muted">Slot fee</p>
-          {/* Not price-sized: it isn't a price (docs/prototype/02 P1). */}
+          {/* Not price-sized: it isn't a price (docs/event-shop/02 P1). */}
           {e.pricesHidden ? (
             <p className="text-label font-semibold">Price shared after approval</p>
           ) : (

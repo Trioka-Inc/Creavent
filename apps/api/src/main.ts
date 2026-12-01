@@ -12,7 +12,7 @@ async function bootstrap() {
     logger: new ConsoleLogger({ json: process.env.NODE_ENV === 'production' }),
   });
   setupApp(app);
-  // Stops pg-boss cleanly when the host stops the API (it may run the jobs too).
+  // Stops pg-boss cleanly when the host stops the API.
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3001);
 }

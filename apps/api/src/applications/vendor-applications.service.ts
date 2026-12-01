@@ -229,7 +229,7 @@ export class VendorApplicationsService {
         orderBy: { event: { startsAt: 'asc' } },
       }),
       this.list(userId),
-      // The products nudge (docs/prototype/02-flows-and-pages.md §3.3).
+      // The products nudge (docs/event-shop/02-flows-and-pages.md §3.3).
       this.prisma.slotAssignment.findFirst({
         where: { vendorProfileId: vendor.id, status: 'reserved', event: { endsAt: { gte: now }, status: 'announced' } },
         select: { event: { select: { name: true } } },
@@ -488,7 +488,7 @@ export class VendorApplicationsService {
   }
 
   // The event's slots by section, each open or taken (spec §4.3).
-  // Prices are left out when the viewer may not see them (docs/prototype/01 §4).
+  // Prices are left out when the viewer may not see them (docs/event-shop/01 §4).
   private async slotGroups(db: Db, event: ApplyEvent, showPrices: boolean) {
     const taken = await takenSlotIds(db, event.id);
     const fallback = event.defaultSlotPrice === null ? null : Number(event.defaultSlotPrice);

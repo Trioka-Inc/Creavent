@@ -39,7 +39,7 @@ export function localPhone(phone: string) {
   return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : phone
 }
 
-// /vendor/orders/[id] (docs/prototype/02-flows-and-pages.md P6, §3.2): the
+// /vendor/orders/[id] (docs/event-shop/02-flows-and-pages.md P6, §3.2): the
 // answer, the customer to call about a problem, cancel before payment with a
 // reason, the money and the history.
 export function VendorOrderPage({ id }: { id: string }) {

@@ -84,7 +84,7 @@ export function spanLabel(events: Dated[]) {
 }
 
 // Shop today on the home page (B3c): flea markets and bazaars with an online
-// shop that run today. Pop-ups take no orders (docs/prototype/00 §3).
+// shop that run today. Pop-ups take no orders (docs/event-shop/00 §3).
 export function shopsToday<T extends Dated & { shopOnline: boolean; isPopup: boolean }>(listing: { events: T[]; today: string }) {
   return listing.events.filter((e) => e.shopOnline && !e.isPopup && runsOn(e, listing.today))
 }

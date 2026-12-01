@@ -3,7 +3,7 @@ import pg from "pg"
 
 import { FakeMaya } from "./fake-maya"
 
-// B6's milestone (docs/prototype/04-build-plan-and-designs.md §2), on phones, with a fake Maya: a consumer
+// B6's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones, with a fake Maya: a consumer
 // orders, the vendor accepts, the consumer pays, and the paid order waits in the staff console. Staff copy
 // the recipient phone, book it in Maxim by hand (the booking reference and the fare), add the rider, and mark
 // it picked up and delivered. The consumer sees each status and the rider card; the vendor sees the rider

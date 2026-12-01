@@ -1,6 +1,6 @@
 import { manilaInstant, manilaParts, type ConsumerOrder, type MarketVendor, type OrderingStatus, type VendorOrder, type VendorOrders } from "@creavent/shared"
 
-// break-ui datasets for the ordering screens (docs/prototype/04 §3). Dev only.
+// break-ui datasets for the ordering screens (docs/event-shop/04 §3). Dev only.
 // Limits: shop name 60 (shared/onboarding.ts), product name 80, price up to
 // ₱99,999.99 and 20 of each (shared/products.ts, orders.ts), at most 20 lines,
 // event name 100, landmark 120, address line 200, recipient name 100, decline

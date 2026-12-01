@@ -25,7 +25,7 @@ async function View({ params }: { params: Promise<{ slug: string; vendorSlug: st
   return boothRoute(slug, vendorSlug)
 }
 
-// /events/[slug]/shop/[vendorSlug]: a vendor's booth (docs/prototype/02 P3).
+// /events/[slug]/shop/[vendorSlug]: a vendor's booth (docs/event-shop/02 P3).
 export default function BoothPage({ params }: PageProps<"/events/[slug]/shop/[vendorSlug]">) {
   return (
     <Container className="py-6 md:py-10">

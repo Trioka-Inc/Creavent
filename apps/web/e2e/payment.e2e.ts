@@ -3,7 +3,7 @@ import pg from "pg"
 
 import { FakeMaya } from "./fake-maya"
 
-// B5's milestone (docs/prototype/04-build-plan-and-designs.md §2), on phones, with a fake Maya: the vendor
+// B5's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones, with a fake Maya: the vendor
 // accepts; the consumer pays, the payment doesn't go through, Try again makes a new checkout, and it is paid
 // (the vendor's card says so). A second accepted order is left unpaid: at pay_by the worker cancels its
 // checkout at Maya and the order ends "Time to pay ran out".

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { optionalLongText, optionalText, text } from './events.js';
 import { phoneSchema } from './onboarding.js';
 
-// Delivery addresses with a map pin, and the venue pin (docs/prototype/00-overview.md §4,
+// Delivery addresses with a map pin, and the venue pin (docs/event-shop/00-overview.md §4,
 // 01-data-and-api.md §5.3).
 
 // At most this many live addresses per user (proposed, 04 §5 Q9).
@@ -28,7 +28,7 @@ export const addressLocationSchema = z.object({
 });
 export type AddressLocation = z.infer<typeof addressLocationSchema>;
 
-// Place search for the map pin, answered by the API (LocationIQ, docs/deploy-free.md).
+// Place search for the map pin, answered by the API (LocationIQ, docs/architecture.md §8.1).
 // `available` is false while the API has no LOCATIONIQ_KEY: the map hides its search box.
 export const placeSearchQuerySchema = z.object({ q: z.string().max(200).optional() });
 export const placeSearchSchema = z.object({
@@ -111,7 +111,7 @@ export function barangayLabel(name: string) {
 }
 
 // The pin as a Google Maps link, for the order snapshots and the staff
-// handoff (docs/prototype/00-overview.md §4, 01-data-and-api.md §9.2).
+// handoff (docs/event-shop/00-overview.md §4, 01-data-and-api.md §9.2).
 export function googleMapsUrl(latitude: number, longitude: number) {
   return `https://www.google.com/maps/search/?api=1&query=${latitude}%2C${longitude}`;
 }

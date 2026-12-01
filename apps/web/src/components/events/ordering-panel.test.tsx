@@ -13,7 +13,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 beforeEach(() => vi.clearAllMocks())
 
-// "Let shoppers order at this event" (docs/prototype/00-overview.md §4, 02 §6.3 item 24a).
+// "Let shoppers order at this event" (docs/event-shop/00-overview.md §4, 02 §6.3 item 24a).
 describe("OrderingPanel", () => {
   it("is on by default and saves at once when turned off", async () => {
     const off = setupFixture({ ordering: { enabled: false } })

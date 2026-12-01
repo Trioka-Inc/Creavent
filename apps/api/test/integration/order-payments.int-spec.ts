@@ -13,7 +13,7 @@ import { createUser } from './factories.js';
 import { FakeMaya } from './fake-maya.js';
 import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 
-// Paying for an accepted order with Maya Checkout, faked (docs/prototype/01-data-and-api.md §3.2, §3.3, §5.4,
+// Paying for an accepted order with Maya Checkout, faked (docs/event-shop/01-data-and-api.md §3.2, §3.3, §5.4,
 // §5.6, §6; 03-payments-and-delivery.md §2, §10.2, §10.3; 02 P7 and F10).
 describe('order payments', () => {
   let prisma: PrismaClient;

@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), replace } as never)
 })
 
-// /admin/deliveries (docs/prototype/02-flows-and-pages.md P9, §3.2).
+// /admin/deliveries (docs/event-shop/02-flows-and-pages.md P9, §3.2).
 describe("DeliveriesConsole (/admin/deliveries)", () => {
   function serve(byView: Record<string, unknown>) {
     vi.mocked(api.GET).mockImplementation((async (_path: string, init: { params: { query: { view: string } } }) => ({ data: byView[init.params.query.view], response: { status: 200 } })) as never)

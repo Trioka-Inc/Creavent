@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api"
 import { productsKey } from "./queries"
 
-// "Take orders online" (docs/prototype/02-flows-and-pages.md P2, 00 §4).
+// "Take orders online" (docs/event-shop/02-flows-and-pages.md P2, 00 §4).
 // Turning it on is accepting the Vendor Terms; off stops new orders only.
 // The terms line is a draft for the lawyer (04 §5 Q17).
 export function TakeOrdersPanel({ catalog }: { catalog: VendorProducts }) {

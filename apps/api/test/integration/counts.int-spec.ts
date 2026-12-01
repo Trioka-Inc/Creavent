@@ -9,7 +9,7 @@ import { createProduct, createUser, createVendor } from './factories.js';
 import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 import { VIEW_CAPS } from '../../src/public/public-market.service.js';
 
-// B7: H1's daily view counter and the admin counts page (docs/prototype/00-overview.md §1;
+// B7: H1's daily view counter and the admin counts page (docs/event-shop/00-overview.md §1;
 // 01-data-and-api.md §2.14, §5.2, §5.10; 04 §2).
 describe('counts (B7)', () => {
   let prisma: PrismaClient;

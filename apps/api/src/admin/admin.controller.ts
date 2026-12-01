@@ -25,7 +25,7 @@ import { AdminEventsService } from './admin-events.service.js';
 import { AdminSearchService } from './admin-search.service.js';
 import { AdminUsersService } from './admin-users.service.js';
 
-// Admin search, users, events and the demo counts (sitemap §6, docs/prototype/01-data-and-api.md §5.10).
+// Admin search, users, events and the demo counts (sitemap §6, docs/event-shop/01-data-and-api.md §5.10).
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminController {

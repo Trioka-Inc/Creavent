@@ -27,7 +27,7 @@
 //   vendor8@ Bulak Studio    slot A-03, payment overdue
 //   vendor9@ Retro Laruan    removed, can't apply again
 //
-// Slot price privacy (prototype F1, docs/prototype/01-data-and-api.md §10):
+// Slot price privacy (prototype F1, docs/event-shop/01-data-and-api.md §10):
 // Lanang Holiday Flea is approved_vendors, so vendor2@ (submitted), vendor3@
 // (withdrawn), vendor5@ (declined) and organizer2@ (who also sells, the rival
 // case) see "Price shared after approval", while vendor4@ (approved) sees the
@@ -37,7 +37,7 @@
 // Reports and moderation (Phase 5) are listed in their section at the end.
 // Products (prototype B2) are listed in their section at the very end.
 //
-// Prototype B3a (docs/prototype/01-data-and-api.md §10):
+// Prototype B3a (docs/event-shop/01-data-and-api.md §10):
 //   consumer@creavent.test   Rina Villanueva, a shopper with no role, a phone,
 //                            and two delivery addresses: Home (default) and Office
 //   consumer2@creavent.test  Marco Tan, no phone and no address yet
@@ -73,7 +73,7 @@ import { barangayAt } from '../src/accounts/address-location.js';
 import { plusCode } from '../src/accounts/plus-code.js';
 import { appConfig, deliveryFeeConfig } from '../src/config.js';
 import { retireFiles } from '../src/files/files.service.js';
-import { createStorage } from '../src/files/storage.js';
+import { R2Storage } from '../src/files/storage.js';
 import { computeDeliveryFee } from '../src/orders/delivery-fee.js';
 import { orderMoney } from '../src/orders/order-money.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -94,17 +94,13 @@ if (!password || password.length < 8) throw new Error('Set SEED_PASSWORD (8+ cha
 
 // Events, organizers and vendors get demo pictures, which are uploaded to the
 // public bucket. Check the settings now, before any row is written.
-// With S3_ENDPOINT (Supabase Storage, docs/deploy-free.md) the S3_* settings, otherwise R2's.
-const storageSettings = process.env.S3_ENDPOINT?.trim()
-  ? ['S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_PUBLIC_BUCKET']
-  : ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET'];
-const missingR2 = storageSettings.filter((name) => !process.env[name]?.trim());
+const missingR2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET'].filter((name) => !process.env[name]?.trim());
 // shortcut: without R2 the seed makes no demo pictures; seeding again with the
 // R2 settings gives every event, organizer and vendor its picture.
 if (missingR2.length > 0) console.warn(`No demo pictures: set ${missingR2.join(', ')} in apps/api/.env to upload them to R2.`);
 
 const prisma = new PrismaService();
-const storage = missingR2.length > 0 ? null : createStorage();
+const storage = missingR2.length > 0 ? null : new R2Storage();
 // Named covers (B7) for the events they show. The other covers go around.
 const coverFor: Record<string, string> = {
   'matina-night-flea': 'night-flea',
@@ -1515,7 +1511,7 @@ await prisma.vendorProfile.updateMany({
 });
 
 // ─── Prototype B3a: consumers, delivery addresses and venue pins ──────────
-// (docs/prototype/01-data-and-api.md §10). Pins are rounded to two decimals
+// (docs/event-shop/01-data-and-api.md §10). Pins are rounded to two decimals
 // (about 1 km), so none points at a real house or venue. The barangay, its
 // code and the Plus Code come from the lookup, as for any save.
 
@@ -1548,7 +1544,7 @@ for (const [slug, latitude, longitude, landmark] of venuePins) {
 }
 
 // ─── Products (prototype B2) ─────────────────────────────────────────────────
-// docs/prototype/01-data-and-api.md §10. Each catalog is made once. Lola's Ukay
+// docs/event-shop/01-data-and-api.md §10. Each catalog is made once. Lola's Ukay
 // has 6 (Corduroy pants sold out today, set again on every run, Floral midi
 // dress not listed, Knit cardigan deleted), Kalye Kicks 4, Habi Mindanao 5,
 // Paper Bayani 3, and vendor33@ Kape Dabaw, who sells Food and drinks only,
@@ -1639,7 +1635,7 @@ await catalog(tiangge.id, preloved.id, [
 ]);
 
 // ─── The live market (prototype B3b) ─────────────────────────────────────────
-// docs/prototype/01-data-and-api.md §10. Kalachuchi Weekday Market (an invented
+// docs/event-shop/01-data-and-api.md §10. Kalachuchi Weekday Market (an invented
 // venue), organizer@, announced, from today to 6 days from now (7 days, the
 // most events_schedule_check allows), 6 AM to 11:30 PM, with a venue pin.
 // Reserved booths: Lola's Ukay K-01, Kalye Kicks K-02, Habi Mindanao K-03,
@@ -1687,7 +1683,7 @@ for (const [vendorProfileId, categoryId, label] of [
 await prisma.vendorProfile.updateMany({ where: { id: { in: [tahi.id, thrift.id, tanim.id, tiangge.id] }, ordersEnabledAt: null }, data: { ordersEnabledAt: new Date() } });
 
 // ─── Orders at the live market (prototype B4) ───────────────────────────────
-// docs/prototype/01-data-and-api.md §10. The live market above takes orders
+// docs/event-shop/01-data-and-api.md §10. The live market above takes orders
 // from 6 AM to 10:30 PM Manila (ORDER_CUTOFF_MINUTES 60). Lola's Ukay, Kalye
 // Kicks, Habi Mindanao and Paper Bayani take orders there; Kape Dabaw doesn't
 // (food, and "Take orders online" off), so its products show "Buy at the booth".

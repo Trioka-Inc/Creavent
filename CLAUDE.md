@@ -6,16 +6,12 @@ Project context and behavioral guidelines for Claude working on this codebase.
 
 ## Project
 
-This is the **Creavent prototype**, a private copy of Creavent (Phases 0 to 6 built) used to test one direction:
-- consumers browse a market online and order from booths during the market, with delivery
-- organizers can keep slot prices away from rivals
+Creavent is a web platform that brings vendor-based community events together. Roles: organizers, vendors, attendees. The MVP focuses on flea markets. Status: Phases 1 (accounts and approval) and 2 (events) merged. Phase 3 (the core loop) merged. Phase 4 (public discovery) merged. Phase 5 (admin and operations) merged. Phase 6 (pop-up events, vendor-hosted events with no organizer) built on `feat/phase-6-popup-events`. Phase 7 (launch readiness) follows. Development goes one phase per branch and PR (`docs/development-plan.md`). See `README.md` for development and `docs/` for details.
 
-**Read `docs/prototype/00-overview.md` first.** It holds the decisions and the canonical names (tables, statuses, config) that every change must use. Everything else in `docs/` describes the Creavent base and still applies, unless `docs/prototype/` changes it.
+The **event shop** (built in the prototype repo `Trioka-Inc/creavent-prototype`, phases B1 to B8, brought in on `feat/event-shop`): shoppers browse a market online and order from booths during the market, the vendor accepts, the shopper pays (Maya, test mode only), and delivery is booked (staff in Maxim, or the test courier). It also adds slot price privacy. Its spec and canonical names (tables, statuses, config) are in `docs/event-shop/`, starting with `00-overview.md`; it changes the rest of `docs/` where it says so.
 
-- **Order of work:** spec (`docs/prototype/`), then designs, then founder approval, then the build (`docs/development-plan.md` §4 and §5, phases in `docs/prototype/04-build-plan-and-designs.md`).
 - **Current state:** `STATUS.md`.
 - **Branches and PRs:** `CONTRIBUTING.md`.
-- **Running the app:** `README.md`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Barangay boundaries
 
-`barangays.geojson` holds the 182 barangays of Davao City, for the barangay lookup in `src/accounts/address-location.ts` (docs/prototype/00-overview.md §4, 01-data-and-api.md §5.3). Each feature has:
+`barangays.geojson` holds the 182 barangays of Davao City, for the barangay lookup in `src/accounts/address-location.ts` (docs/event-shop/00-overview.md §4, 01-data-and-api.md §5.3). Each feature has:
 
 - `psgc`: the barangay's 10-digit PSGC code, for example `1130700021`
 - `name`: the barangay's name as PSA publishes it, for example `Buhangin` or `Barangay 1-A`

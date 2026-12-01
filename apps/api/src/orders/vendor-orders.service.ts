@@ -14,7 +14,7 @@ import { eventWindow } from './ordering-window.js';
 
 const OPEN = ['placed', 'accepted', 'paid'] as const;
 
-// The vendor's order inbox and answers (docs/prototype/01-data-and-api.md §5.5,
+// The vendor's order inbox and answers (docs/event-shop/01-data-and-api.md §5.5,
 // 02 P6). Reads work for a suspended vendor; answers need the role in good standing.
 @Injectable()
 export class VendorOrdersService {

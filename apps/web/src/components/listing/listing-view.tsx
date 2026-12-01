@@ -73,7 +73,7 @@ function Tags({ e }: { e: ListingCard }) {
           {`${days} days`}
         </Badge>
       )}
-      {/* Some booths have listed products (docs/prototype/02 §3.1). */}
+      {/* Some booths have listed products (docs/event-shop/02 §3.1). */}
       {e.shopOnline && (
         <Badge tone="info" dot={false}>
           Shop online

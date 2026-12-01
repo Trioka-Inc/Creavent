@@ -46,7 +46,7 @@ function defaults(p: VendorProduct | null): Form {
 // The fields the API takes, from a saved product.
 const saved = (p: VendorProduct) => ({ name: p.name, description: p.description, price: p.price, categoryId: p.categoryId, isActive: p.isActive, photoFileIds: p.photos.map((x) => x.id) })
 
-// /vendor/products/new (docs/prototype/02-flows-and-pages.md P2).
+// /vendor/products/new (docs/event-shop/02-flows-and-pages.md P2).
 export function NewProduct() {
   const { data, isError } = useProducts()
   if (isError) return <Alert tone="danger">We couldn&apos;t load your products. Refresh to try again.</Alert>

@@ -1,19 +1,18 @@
-import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import type { PgBoss } from 'pg-boss';
-import { appConfig } from '../config.js';
 import { completeEndedEvents } from '../events/complete-events.js';
-import { STORAGE, type ObjectStorage } from '../files/storage.js';
+import type { ObjectStorage } from '../files/storage.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { bookDelivery, refreshDeliveries } from '../deliveries/delivery-jobs.js';
 import { configuredProviders, type DeliveryProvider, type DeliveryProviderName } from '../deliveries/provider.js';
-import { BACKUP_QUEUE, BOOK_DELIVERY_QUEUE, BossService, CLEANUP_FILES_QUEUE, COMPLETE_EVENTS_QUEUE, EXPIRE_ORDERS_QUEUE, REFRESH_DELIVERIES_QUEUE, RETENTION_QUEUE, SEND_EMAIL_QUEUE } from '../notifications/boss.service.js';
+import { BACKUP_QUEUE, BOOK_DELIVERY_QUEUE, CLEANUP_FILES_QUEUE, COMPLETE_EVENTS_QUEUE, EXPIRE_ORDERS_QUEUE, REFRESH_DELIVERIES_QUEUE, RETENTION_QUEUE, SEND_EMAIL_QUEUE } from '../notifications/boss.service.js';
 import { deliverEmail } from '../notifications/deliver-email.js';
 import { createEmailSender, type EmailSender } from '../notifications/email-sender.js';
-import { OutboxService } from '../notifications/outbox.service.js';
+import type { OutboxService } from '../notifications/outbox.service.js';
 import { runPaymentJobs } from '../order-payments/checkout.js';
 import { mayaClient, type Maya } from '../order-payments/maya-client.js';
 import { expireOrders } from '../orders/expire-orders.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
 import { PublicRefreshService } from '../public/public-refresh.service.js';
 import { backupDatabase, createR2BackupStore } from './backup.js';
 import { cleanUpFiles } from './cleanup.js';
@@ -32,7 +31,7 @@ function scheduledJobs({ prisma, boss, storage, outbox, maya = mayaClient(), pro
       await refreshDeliveries(prisma, { outbox, providers, boss });
     },
     // The API refuses a late answer or payment on its own, so a stopped worker
-    // only delays the expiry emails (docs/prototype/01-data-and-api.md §6). It
+    // only delays the expiry emails (docs/event-shop/01-data-and-api.md §6). It
     // also asks Maya about open checkouts and ends unpaid orders at pay_by
     // (03-payments-and-delivery.md §2.4.6, §2.5).
     expireOrders: async () => {
@@ -54,13 +53,13 @@ function scheduledJobs({ prisma, boss, storage, outbox, maya = mayaClient(), pro
     },
     cleanUpFiles: async () => {
       const result = await cleanUpFiles(prisma, storage);
-      new Logger('CleanUpFiles').log(`Deleted ${result.deleted} removed files, ${result.abandoned} unfinished uploads and ${result.orphans} stray uploads, kept ${result.kept}`);
+      new Logger('CleanUpFiles').log(`Deleted ${result.deleted} removed files and ${result.abandoned} unfinished uploads, kept ${result.kept}`);
     },
   };
 }
 
-// Runs on every start, because a scheduled run is skipped while the process
-// is down (Render's free plan sleeps after 15 idle minutes, docs/deploy-free.md).
+// Runs on every start, because a scheduled run is skipped while the worker is
+// down (a deploy, a restart).
 // Every job here is safe to run again: a second run finds nothing to do. It
 // logs its errors and never throws, so it can run in the background.
 export async function catchUp(deps: Deps) {
@@ -92,9 +91,8 @@ export async function catchUp(deps: Deps) {
   }
 }
 
-// The worker's queues and schedules (docs/architecture.md §6.1). worker.ts
-// runs them in their own process; the API runs them itself when
-// RUN_WORKER_IN_API=true (Render's free plan has no background workers).
+// The worker's queues and schedules (docs/architecture.md §6.1), run by
+// worker.ts in its own process.
 export async function startWorkers(deps: Deps, sender: EmailSender = createEmailSender()) {
   const providers = deps.providers ?? configuredProviders();
   deps = { ...deps, providers };
@@ -140,53 +138,6 @@ export async function startWorkers(deps: Deps, sender: EmailSender = createEmail
     new Logger('Backup').warn('R2_BACKUPS_BUCKET is not set, so the nightly backup is off');
   }
 
-  // In the background: a waking API answers its first request without waiting for it.
+  // In the background, so the queues start without waiting for it.
   void catchUp(deps);
-}
-
-// Starts the workers inside the API when RUN_WORKER_IN_API=true. The API serves
-// at once; the workers attach when the database answers, tried again with a
-// growing wait (5 s up to 5 minutes) while it is down.
-@Injectable()
-export class InProcessWorker implements OnApplicationBootstrap, OnModuleDestroy {
-  private stopped = false;
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly boss: BossService,
-    @Inject(STORAGE) private readonly storage: ObjectStorage,
-    private readonly outbox: OutboxService,
-  ) {}
-
-  async onApplicationBootstrap() {
-    if (!appConfig().runWorkerInApi) return;
-    // A missing email setting stops the API now, as it stops the worker.
-    const sender = createEmailSender();
-    void this.attach(sender);
-  }
-
-  onModuleDestroy() {
-    this.stopped = true;
-  }
-
-  private async attach(sender: EmailSender) {
-    const logger = new Logger('Worker');
-    for (let wait = 5_000; !this.stopped; wait = Math.min(wait * 2, 300_000)) {
-      try {
-        const boss = await this.boss.get();
-        if (this.stopped) return;
-        // Not retried: the queues may be half set up, and a second run would add workers twice.
-        await startWorkers({ prisma: this.prisma, boss, storage: this.storage, outbox: this.outbox }, sender).then(
-          () => logger.log('Worker started inside the API'),
-          (error: Error) => logger.error(`Workers failed to start: ${error.message}`),
-        );
-        return;
-      } catch (error) {
-        // A refused connection is an AggregateError with only a code.
-        const reason = (error as Error).message || (error as { code?: string }).code || String(error);
-        logger.warn(`Database not reachable (${reason}); starting the workers again in ${wait / 1000} s`);
-        await new Promise((resolve) => setTimeout(resolve, wait).unref());
-      }
-    }
-  }
 }

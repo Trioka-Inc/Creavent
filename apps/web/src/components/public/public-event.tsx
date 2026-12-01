@@ -135,7 +135,7 @@ function HostBlock({ host: h }: { host: NonNullable<PublicEvent["host"]> }) {
   )
 }
 
-// The way into the market's online page (docs/prototype/02 P3, §3.3). Its
+// The way into the market's online page (docs/event-shop/02 P3, §3.3). Its
 // text doesn't depend on the time, because the page is cached. Brand on the
 // public page, its one brand button; secondary beside a vendor's Apply.
 // "1 hour" is ORDER_CUTOFF_MINUTES; the live status is on the online page.
@@ -155,7 +155,7 @@ export function ShopOnlineCard({ slug, variant = "brand" }: { slug: string; vari
 }
 
 // "This event has ended." or the cancellation, with the organizer's note.
-// Also on the market's online page (docs/prototype/02 P3).
+// Also on the market's online page (docs/event-shop/02 P3).
 export function EventStatusAlert({ event: e }: { event: PublicEvent }) {
   const days = eventDays(e)
   const host = e.host

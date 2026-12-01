@@ -1,6 +1,5 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { PgBoss } from 'pg-boss';
-import { databasePoolMax } from '../config.js';
 
 export const SEND_EMAIL_QUEUE = 'send-email';
 // Hourly: announced events that have ended become completed (architecture §6.1).
@@ -12,7 +11,7 @@ export const CLEANUP_FILES_QUEUE = 'cleanup-files';
 // Nightly: pg_dump to the backups bucket (architecture §9.3).
 export const BACKUP_QUEUE = 'backup-database';
 // Every minute: orders nobody answered by accept_by, open Maya checkouts, and
-// orders not paid by pay_by (docs/prototype/01-data-and-api.md §6).
+// orders not paid by pay_by (docs/event-shop/01-data-and-api.md §6).
 export const EXPIRE_ORDERS_QUEUE = 'expire-orders';
 // Books one automated delivery, sent in the payment's transaction (03-payments-and-delivery.md §3.4).
 export const BOOK_DELIVERY_QUEUE = 'book-delivery';
@@ -39,7 +38,7 @@ export class BossService implements OnModuleDestroy {
   }
 
   private async start() {
-    const boss = new PgBoss({ connectionString: this.connectionString, max: databasePoolMax().boss });
+    const boss = new PgBoss({ connectionString: this.connectionString });
     boss.on('error', (error) => console.error('pg-boss', error));
     try {
       await boss.start();

@@ -7,7 +7,7 @@ import { OrderingService } from './ordering.service.js';
 import { VendorOrdersController } from './vendor-orders.controller.js';
 import { VendorOrdersService } from './vendor-orders.service.js';
 
-// Ordering from a booth (docs/prototype/01-data-and-api.md §5.4, §5.5).
+// Ordering from a booth (docs/event-shop/01-data-and-api.md §5.4, §5.5).
 @Module({
   imports: [OrderPaymentsModule],
   controllers: [OrderingController, ConsumerOrdersController, VendorOrdersController],

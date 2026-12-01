@@ -8,7 +8,6 @@ import { DeliveriesModule } from './deliveries/deliveries.module.js';
 import { EventsModule } from './events/events.module.js';
 import { FilesModule } from './files/files.module.js';
 import { HealthController } from './health/health.controller.js';
-import { InProcessWorker } from './jobs/workers.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -21,6 +20,5 @@ import { ReportsModule } from './reports/reports.module.js';
 @Module({
   imports: [PrismaModule, NotificationsModule, AuthModule, FilesModule, AccountsModule, OnboardingModule, ApprovalsModule, EventsModule, PopupsModule, ApplicationsModule, ProductsModule, OrdersModule, DeliveriesModule, PublicModule, ReportsModule, AdminModule],
   controllers: [HealthController],
-  providers: [InProcessWorker],
 })
 export class AppModule {}

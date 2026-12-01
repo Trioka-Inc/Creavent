@@ -476,7 +476,7 @@ export class OrganizerEventsService {
     return this.setup(userId, eventId);
   }
 
-  // The venue's map pin (docs/prototype/00-overview.md §4), confirmed by the
+  // The venue's map pin (docs/event-shop/00-overview.md §4), confirmed by the
   // organizer. Its barangay and Plus Code come from the pin, as for addresses.
   async updateVenuePin(userId: string, eventId: string, input: z.output<typeof venuePinSchema>) {
     await this.prisma.$transaction(async (tx) => {

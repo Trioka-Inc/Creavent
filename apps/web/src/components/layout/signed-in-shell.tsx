@@ -30,7 +30,7 @@ function countsFor(me: MeResponse | undefined): Record<string, string | number> 
   return status ? { "/organizer/approval": approvalLabels[status] } : {}
 }
 
-// The admin menu's Deliveries, Approvals and Reports counts (sitemap §5, docs/prototype/02-flows-and-pages.md §3.4).
+// The admin menu's Deliveries, Approvals and Reports counts (sitemap §5, docs/event-shop/02-flows-and-pages.md §3.4).
 function AdminShell({ me, children }: { me: MeResponse | undefined; children: React.ReactNode }) {
   const { data: needsStaff } = useNeedsStaffCount(Boolean(me?.isAdmin))
   const { data: queue } = useApprovalQueue(Boolean(me?.isAdmin))
@@ -61,7 +61,7 @@ function OrganizerShell({ me, children }: { me: MeResponse | undefined; children
 }
 
 // The vendor area watches for orders on every page, so a new one opens the
-// full-screen alert wherever the vendor is (docs/prototype/02-flows-and-pages.md P6).
+// full-screen alert wherever the vendor is (docs/event-shop/02-flows-and-pages.md P6).
 function VendorShell({ me, children }: { me: MeResponse | undefined; children: React.ReactNode }) {
   return (
     <VendorOrdersProvider enabled={Boolean(me?.roles.some((r) => r.role === "vendor"))}>

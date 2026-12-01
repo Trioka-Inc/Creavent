@@ -8,7 +8,7 @@ import { api } from "@/lib/api"
 export const productsKey = ["vendor", "products"] as const
 
 // The vendor's catalog. The product form reads its product from it too:
-// there are at most 100 (docs/prototype/01-data-and-api.md §2.4).
+// there are at most 100 (docs/event-shop/01-data-and-api.md §2.4).
 export function useProducts() {
   return useQuery({
     queryKey: productsKey,

@@ -15,7 +15,7 @@ export const MAYA_WEBHOOK_KEYS = Symbol('MAYA_WEBHOOK_KEYS');
 
 const log = new Logger('Payments');
 
-// Consumer order payments with Maya Checkout (docs/prototype/03-payments-and-delivery.md §2). Callers check
+// Consumer order payments with Maya Checkout (docs/event-shop/03-payments-and-delivery.md §2). Callers check
 // who may act; this talks to Maya and applies what it says.
 @Injectable()
 export class PaymentsService {

@@ -11,7 +11,7 @@ async function View({ params }: { params: Promise<{ slug: string; vendorSlug: st
   return <Checkout slug={slug} vendorSlug={vendorSlug} />
 }
 
-// The checkout (docs/prototype/02-flows-and-pages.md P5). Signed in or not:
+// The checkout (docs/event-shop/02-flows-and-pages.md P5). Signed in or not:
 // a signed-out visitor sees how to log in or sign up, keeping the basket.
 export default function CheckoutPage({ params }: PageProps<"/events/[slug]/shop/[vendorSlug]/checkout">) {
   return (

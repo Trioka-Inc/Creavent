@@ -9,7 +9,7 @@ import { locatePin } from './address-location.js';
 type Input = z.output<typeof addressInputSchema>;
 
 // Everything on an address that says who or where someone is. A delete clears
-// it at once and keeps the row (docs/prototype/00-overview.md §4, retention).
+// it at once and keeps the row (docs/event-shop/00-overview.md §4, retention).
 const CLEARED_ON_DELETE = {
   label: null,
   recipientName: null,
@@ -27,7 +27,7 @@ const CLEARED_ON_DELETE = {
   notes: null,
 };
 
-// A signed-in user's delivery addresses (docs/prototype/01-data-and-api.md §5.3).
+// A signed-in user's delivery addresses (docs/event-shop/01-data-and-api.md §5.3).
 // Any signed-in user may have them: a consumer is a user with no new role.
 @Injectable()
 export class AddressesService {

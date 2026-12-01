@@ -1,6 +1,6 @@
 # order-payments
 
-Paying for a consumer's order with Maya Checkout, in its sandbox only (`docs/prototype/03-payments-and-delivery.md` §2). Not the vendor slot payments, which are in `src/applications/`.
+Paying for a consumer's order with Maya Checkout, in its sandbox only (`docs/event-shop/03-payments-and-delivery.md` §2). Not the vendor slot payments, which are in `src/applications/`.
 
 - `maya-client.ts`: `mayaClient()`: create a checkout (public key), read a payment, find payments by reference, cancel, and list or create webhooks (secret key). Every request runs the live-key guard, and a payment page outside Maya's sandbox hosts is refused. `mayaOutcome()` groups Maya's statuses: paid, open, in progress, over.
 - `maya-webhook.ts`: `verifyMayaWebhook()` (signature v1: RSA-SHA256 over the flattened, sorted payload plus the nonce, with Maya's two sandbox signing keys, and a 5-minute timestamp window) and `applyOnce()`.

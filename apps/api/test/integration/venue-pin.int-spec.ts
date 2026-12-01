@@ -7,7 +7,7 @@ import { createTestPrisma, resetDatabase } from './db.js';
 import { createOrganizer, createVendor } from './factories.js';
 import { readyEvent } from './events.js';
 
-// The venue pin on the Details tab (docs/prototype/00-overview.md §4): the
+// The venue pin on the Details tab (docs/event-shop/00-overview.md §4): the
 // organizer confirms it, and the barangay and Plus Code come from it.
 describe('venue pin', () => {
   let prisma: PrismaClient;

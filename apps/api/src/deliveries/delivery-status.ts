@@ -7,7 +7,7 @@ import type { OutboxService } from '../notifications/outbox.service.js';
 import { changeOrderStatus, queueStaffAlert } from '../orders/order-status.js';
 import type { Tx } from '../prisma/prisma.service.js';
 
-// The delivery status changes (docs/prototype/01-data-and-api.md §3.4): the move to staff when a staff_maxim order
+// The delivery status changes (docs/event-shop/01-data-and-api.md §3.4): the move to staff when a staff_maxim order
 // is paid, staff's steps in the console (03 §4.4), and the book-delivery and refresh jobs' moves for an automated
 // provider (03 §3.4, B8). Courier updates that skip steps are walked one step at a time (delivery-jobs.ts).
 export type DeliveryAction = 'start_booking' | 'retry_booking' | 'book' | 'assign_rider' | 'pick_up' | 'deliver' | 'hand_to_staff' | 'cancel' | 'fail';

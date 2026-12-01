@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-// /vendor/orders/[id] (docs/prototype/02-flows-and-pages.md P6, §3.2).
+// /vendor/orders/[id] (docs/event-shop/02-flows-and-pages.md P6, §3.2).
 describe("VendorOrderPage (/vendor/orders/[id])", () => {
   it("shows a new order with its countdown, the answer buttons, the money and the customer to call", async () => {
     const order = vendorOrder({ number: "ORD-0042", acceptBy: new Date(Date.now() + 4 * 60_000).toISOString(), serverTime: new Date().toISOString() })

@@ -17,7 +17,7 @@ type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 
 const live = { deletedAt: null };
 
-// The vendor's product catalog (docs/prototype/01-data-and-api.md §5.1, 02 P2).
+// The vendor's product catalog (docs/event-shop/01-data-and-api.md §5.1, 02 P2).
 // Reads work for a suspended vendor; changes need the role in good standing.
 @Injectable()
 export class ProductsService {

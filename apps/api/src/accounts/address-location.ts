@@ -13,7 +13,7 @@ const micro = (degrees: number) => Math.round(degrees * 1e6);
 
 // The official PSGC barangay boundaries of the delivery cities (apps/api/data/README.md),
 // read once at start. The barangay is worked out here, never typed or taken
-// from Google, so the stored text is our own data (docs/prototype/00-overview.md §4).
+// from Google, so the stored text is our own data (docs/event-shop/00-overview.md §4).
 const barangays: Barangay[] = (
   JSON.parse(readFileSync(new URL('../../data/barangays.geojson', import.meta.url), 'utf8')) as { features: Feature[] }
 ).features.map(({ properties, geometry }) => {
@@ -65,7 +65,7 @@ export function barangayAt(latitude: number, longitude: number) {
 }
 
 // What the address form and every address save work out from a pin
-// (docs/prototype/01-data-and-api.md §5.3). A pin outside the delivery cities is refused.
+// (docs/event-shop/01-data-and-api.md §5.3). A pin outside the delivery cities is refused.
 export function locatePin({ latitude, longitude }: { latitude: number; longitude: number }, cities: string[]) {
   const found = barangayAt(latitude, longitude);
   if (!found || !cities.includes(found.city)) throw new BadRequestException(`We deliver in ${cities.join(' and ')} only for now`);

@@ -76,7 +76,7 @@ describe('the vendor dashboard', () => {
     expect(res.body.nextEvent).toBeNull();
   });
 
-  // The products nudge (docs/prototype/02-flows-and-pages.md §3.3).
+  // The products nudge (docs/event-shop/02-flows-and-pages.md §3.3).
   it('asks for products while the vendor has a confirmed slot at an upcoming announced market and none listed', async () => {
     const organizer = await createOrganizer(prisma);
     const announced = await readyEvent(prisma, organizer.profile.id, { status: 'announced', name: 'Lanang Holiday Flea', ...days(5) });

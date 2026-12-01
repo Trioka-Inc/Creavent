@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import type { Pin } from "./pin-picker"
 
 // The bounds of Davao City's barangays (apps/api/data/barangays.geojson).
-// Search only answers places inside them (docs/prototype/00-overview.md §4).
+// Search only answers places inside them (docs/event-shop/00-overview.md §4).
 const DAVAO_CITY = { south: 6.960937, west: 125.223472, north: 7.565447, east: 125.681018 }
 // Downtown Davao, where the map opens when there is no pin yet.
 const START = { latitude: 7.0731, longitude: 125.6128 }

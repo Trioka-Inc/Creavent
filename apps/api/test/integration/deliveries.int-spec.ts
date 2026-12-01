@@ -12,7 +12,7 @@ import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from '
 
 const STALE = 'This delivery changed. Reload to see the latest.';
 
-// B6, delivery booked by staff in the Maxim app (docs/prototype/00-overview.md §4; 01-data-and-api.md §3.2, §3.4,
+// B6, delivery booked by staff in the Maxim app (docs/event-shop/00-overview.md §4; 01-data-and-api.md §3.2, §3.4,
 // §5.7, §7, §9.1; 02 P8, P9; 03-payments-and-delivery.md §3.3, §4).
 describe('deliveries (staff_maxim)', () => {
   let prisma: PrismaClient;

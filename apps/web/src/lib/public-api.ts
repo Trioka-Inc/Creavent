@@ -31,7 +31,7 @@ export async function getPublicEvent(slug: string) {
   return data
 }
 
-// The market's online page (docs/prototype/01-data-and-api.md §5.2), under the
+// The market's online page (docs/event-shop/01-data-and-api.md §5.2), under the
 // event's tags: product changes refresh them, and "sold out" is a time the
 // browser compares with now, so the cache never freezes it.
 export async function getMarket(slug: string) {

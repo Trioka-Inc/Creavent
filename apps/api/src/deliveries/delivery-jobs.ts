@@ -8,7 +8,7 @@ import type { PrismaService, Tx } from '../prisma/prisma.service.js';
 import { changeDeliveryStatus, type DeliveryAction } from './delivery-status.js';
 import type { DeliveryJob, DeliveryProvider, DeliveryProviderName, ProviderUpdate } from './provider.js';
 
-// The worker's delivery jobs for automated providers (docs/prototype/03-payments-and-delivery.md §3.4): book-delivery
+// The worker's delivery jobs for automated providers (docs/event-shop/03-payments-and-delivery.md §3.4): book-delivery
 // and refresh-deliveries. Plain functions, so tests call them directly (03 §10.1).
 export type DeliveryJobDeps = { outbox: OutboxService; providers: Record<DeliveryProviderName, DeliveryProvider> };
 type Db = PrismaClient | PrismaService;

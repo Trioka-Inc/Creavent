@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.mocked(getMarket).mockReset()
 })
 
-// /events/[slug]/shop and its booths (docs/prototype/02 P3, §3.1): the views
+// /events/[slug]/shop and its booths (docs/event-shop/02 P3, §3.1): the views
 // each event state gets, from the cached event page and market data.
 describe.each([
   ["the market page", () => marketRoute("matina-night-flea", {})],

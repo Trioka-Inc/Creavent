@@ -2,7 +2,7 @@
 
 ## Order of work
 
-Spec first (`docs/prototype/`), then designs (mockups of every new screen), then founder approval, then the build. The build follows `docs/development-plan.md` §4 and §5: one feature at a time through every layer, tests first, at phone width first.
+Spec first (`docs/feature-specification.md` and the other docs in `docs/`, or `docs/event-shop/` for the event shop), then designs (mockups of every new screen), then founder approval, then the build. The build follows `docs/development-plan.md` §4 and §5: one feature at a time through every layer, tests first, at phone width first.
 
 ## Branches and pull requests
 

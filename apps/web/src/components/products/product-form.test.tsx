@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.mocked(useUpload).mockReturnValue({ upload, pending: false, error: null })
 })
 
-// /vendor/products/new (docs/prototype/02-flows-and-pages.md P2, §3.2).
+// /vendor/products/new (docs/event-shop/02-flows-and-pages.md P2, §3.2).
 describe("NewProduct (/vendor/products/new)", () => {
   it("saves a product and goes back to the list with a toast", async () => {
     serve(catalog([]))

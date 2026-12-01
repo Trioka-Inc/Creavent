@@ -3,7 +3,7 @@ import { checkCheckoutInput, MayaError, type CheckoutInput, type Maya, type Maya
 
 type Checkout = { id: string; input: CheckoutInput; status: string; amount: string; currency: string; method: string | null };
 
-// Maya Checkout in memory (docs/prototype/03-payments-and-delivery.md §10.1): no test ever calls Maya.
+// Maya Checkout in memory (docs/event-shop/03-payments-and-delivery.md §10.1): no test ever calls Maya.
 // It behaves as the sandbox did on 2026-11-29: a new checkout is PENDING_TOKEN, cancel works only before
 // payment starts, failed and cancelled are final, and a reference can make more than one checkout.
 export class FakeMaya implements Maya {

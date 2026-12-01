@@ -49,7 +49,7 @@ export function useApprovalDetail(userId: string, kind: ApprovalKind = "organize
   })
 }
 
-// The staff delivery console's lists (docs/prototype/02-flows-and-pages.md P9). The menu and the overview
+// The staff delivery console's lists (docs/event-shop/02-flows-and-pages.md P9). The menu and the overview
 // read the Needs staff count from the same cache, so a step saved on a delivery updates them too.
 export function deliveriesQuery(view: "needs_staff" | "active") {
   return {

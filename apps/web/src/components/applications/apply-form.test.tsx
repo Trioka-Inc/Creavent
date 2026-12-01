@@ -201,7 +201,7 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     })
   })
 
-  // On approved_vendors events the API leaves slot prices out (docs/prototype/02 P1).
+  // On approved_vendors events the API leaves slot prices out (docs/event-shop/02 P1).
   function hiddenForm(overrides: Parameters<typeof applyFormFixture>[0] = {}) {
     const form = applyFormFixture({ pricesHidden: true, ...overrides })
     for (const s of form.slotGroups.flatMap((g) => g.slots)) delete s.price

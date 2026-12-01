@@ -19,7 +19,7 @@ import { CheckInbox } from "./check-inbox"
 import { GoogleButton, OrDivider } from "./google-button"
 import { PasswordInput } from "./password-input"
 
-// Shopping needs no role (docs/prototype/02-flows-and-pages.md §1.1).
+// Shopping needs no role (docs/event-shop/02-flows-and-pages.md §1.1).
 export type SignUpChoice = "shop" | RoleType
 
 const roleChoices = [

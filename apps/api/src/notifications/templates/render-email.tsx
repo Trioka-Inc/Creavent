@@ -13,7 +13,7 @@ const manila = new Intl.DateTimeFormat('en-PH', {
   timeStyle: 'short',
 });
 
-// Order emails (docs/prototype/01-data-and-api.md §7).
+// Order emails (docs/event-shop/01-data-and-api.md §7).
 const orderBase = z.object({ name: z.string(), url: z.string(), supportEmail: z.string(), orderNumber: z.string(), shopName: z.string(), eventName: z.string() });
 const audience = z.enum(['consumer', 'vendor']);
 const TEST_MODE = 'Test mode. No real money moves.';
@@ -424,7 +424,7 @@ const templates = {
       </>
     ),
   },
-  // ─── Ordering (docs/prototype/02-flows-and-pages.md §5) ───────────────────
+  // ─── Ordering (docs/event-shop/02-flows-and-pages.md §5) ───────────────────
   // One type per change, worded for each side by `audience`. Every email with
   // an amount, or about paying, says test mode.
   order_placed: {

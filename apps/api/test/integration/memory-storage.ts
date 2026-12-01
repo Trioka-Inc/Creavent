@@ -2,7 +2,7 @@ import type { ObjectStorage, Bucket } from '../../src/files/storage.js';
 
 // R2 stand-in for tests. "Uploading" is writing to the map directly.
 export class MemoryStorage implements ObjectStorage {
-  readonly objects = new Map<string, { body: Buffer; contentType: string; modifiedAt: Date }>();
+  readonly objects = new Map<string, { body: Buffer; contentType: string }>();
 
   async presignPut(bucket: Bucket, key: string, contentType: string, sizeBytes: number) {
     return {
@@ -16,13 +16,7 @@ export class MemoryStorage implements ObjectStorage {
   }
 
   async put(bucket: Bucket, key: string, body: Buffer, contentType: string) {
-    this.objects.set(`${bucket}/${key}`, { body, contentType, modifiedAt: new Date() });
-  }
-
-  async list(bucket: Bucket, prefix: string) {
-    return [...this.objects.entries()]
-      .filter(([k]) => k.startsWith(`${bucket}/${prefix}`))
-      .map(([k, o]) => ({ key: k.slice(bucket.length + 1), modifiedAt: o.modifiedAt }));
+    this.objects.set(`${bucket}/${key}`, { body, contentType });
   }
 
   async delete(bucket: Bucket, key: string) {
@@ -38,7 +32,7 @@ export class MemoryStorage implements ObjectStorage {
   }
 
   // Test helper: what the browser's PUT to the signed address would do.
-  upload(key: string, body: Buffer, contentType = 'image/png', modifiedAt = new Date()) {
-    this.objects.set(`private/${key}`, { body, contentType, modifiedAt });
+  upload(key: string, body: Buffer, contentType = 'image/png') {
+    this.objects.set(`private/${key}`, { body, contentType });
   }
 }

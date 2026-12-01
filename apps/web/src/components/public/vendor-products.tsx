@@ -23,7 +23,7 @@ export function useSoldOut(until: string | null) {
   )
 }
 
-// The vendor's listed products on /vendors/[slug] (docs/prototype/04-build-plan-and-designs.md §2, B2).
+// The vendor's listed products on /vendors/[slug] (docs/event-shop/04-build-plan-and-designs.md §2, B2).
 export function VendorProducts({ products }: { products: PublicProduct[] }) {
   const [all, setAll] = React.useState(false)
   const shown = all ? products : products.slice(0, FIRST)

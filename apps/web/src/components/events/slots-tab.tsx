@@ -56,7 +56,7 @@ export function SlotsTab({ setup }: { setup: EventSetup }) {
   const [editing, setEditing] = React.useState<Slot | "new" | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   // Set when an event vendors could already see goes from all vendors to
-  // approved only (docs/prototype/02 P1, edge cases).
+  // approved only (docs/event-shop/02 P1, edge cases).
   const [madePrivate, setMadePrivate] = React.useState(false)
   const path = { params: { path: { id: setup.id } } }
 

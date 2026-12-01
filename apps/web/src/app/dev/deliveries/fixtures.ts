@@ -2,7 +2,7 @@ import type { AdminDelivery, AdminDeliveryRow, DeliveryStatus } from "@creavent/
 
 import { adminDelivery, deliveries, deliveryRow } from "@/components/admin-deliveries/fixtures"
 
-// break-ui datasets for the staff delivery screens (docs/prototype/04 §3). Dev only. Limits: shop name 60,
+// break-ui datasets for the staff delivery screens (docs/event-shop/04 §3). Dev only. Limits: shop name 60,
 // event name 100, slot labels joined, landmark 120, address line 200, recipient name 100, notes 300, entry
 // notes 200, 20 lines of 20, the reason 500, the rider's name 100 (shared/deliveries.ts, addresses.ts).
 export const datasets = { demo: "Demo data", worst: "Worst case", empty: "Empty" } as const

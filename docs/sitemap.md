@@ -2,6 +2,8 @@
 
 **Status:** First draft, agreed on 2026-11-12 and simplified the same day (spec §9). Lists every page in the MVP, who can open it, and how pages connect. The rules behind each page are in the [Feature specification](feature-specification.md), and the steps are in the [User flows](user-flows.md). If this file and the spec disagree, the spec wins.
 
+**Event shop:** its pages (the market's online page and booths, checkout, the shopper's orders and addresses, the vendor's products and orders, and the staff deliveries and counts pages) are in [Event shop flows and pages](event-shop/02-flows-and-pages.md).
+
 Last updated: 2026-11-17
 
 ## 1. Principles

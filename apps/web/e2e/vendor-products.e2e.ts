@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test"
 import pg from "pg"
 
-// B2's milestone (docs/prototype/04-build-plan-and-designs.md §2), on a phone:
+// B2's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on a phone:
 // a vendor adds three products with prices and categories, reorders them,
 // marks one "Sold out today", and they show on the vendor's public page.
 // Uses the seeded vendor2@creavent.test (Tahi-Tahi PH, Handmade and crafts),

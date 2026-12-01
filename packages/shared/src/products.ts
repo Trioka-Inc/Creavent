@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { optionalLongText, text } from './events.js';
 
-// The vendor's product catalog (docs/prototype/00-overview.md §4,
+// The vendor's product catalog (docs/event-shop/00-overview.md §4,
 // 01-data-and-api.md §2.4, §5.1). Limits are 01's proposed values (04 §5 Q9).
 export const MAX_PRODUCTS = 100;
 export const MAX_PRODUCT_PHOTOS = 4;
@@ -57,7 +57,7 @@ export const vendorProductsSchema = z.object({
   categories: z.array(z.object({ id: z.uuid(), name: z.string(), buyAtBooth: z.boolean() })),
   // A suspended vendor sees the list but can't change it (02 P2).
   suspended: z.boolean(),
-  // "Take orders online" (docs/prototype/00-overview.md §4): when the vendor turned it on and accepted the Vendor Terms.
+  // "Take orders online" (docs/event-shop/00-overview.md §4): when the vendor turned it on and accepted the Vendor Terms.
   ordersEnabledAt: z.string().nullable(),
 });
 export type VendorProducts = z.infer<typeof vendorProductsSchema>;

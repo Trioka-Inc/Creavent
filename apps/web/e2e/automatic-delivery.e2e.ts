@@ -3,14 +3,14 @@ import pg from "pg"
 
 import { FakeMaya } from "./fake-maya"
 
-// B8's milestone (docs/prototype/03-payments-and-delivery.md §3.8), on phones, with a fake Maya and the test courier:
+// B8's milestone (docs/event-shop/03-payments-and-delivery.md §3.8), on phones, with a fake Maya and the test courier:
 // 1. A paid order books itself, and the shopper's page goes through booking, the rider, on the way and delivered,
 //    with nobody at Creavent touching it. The vendor sees the rider coming.
 // 2. The fallback: "no rider" in the address's notes for the rider makes the test courier find no rider. The delivery
 //    waits in Needs staff with the courier's reason; staff book it by hand instead, and the console's steps finish it.
 //
 // Needs the built API started with MAYA_API_BASE=http://127.0.0.1:4015 (this test's fake Maya, or the port in
-// FAKE_MAYA_PORT), ORDER_CUTOFF_MINUTES=0, the jobs running (RUN_WORKER_IN_API=true, or the worker), DELIVERY_PROVIDER
+// FAKE_MAYA_PORT), ORDER_CUTOFF_MINUTES=0, the worker running, DELIVERY_PROVIDER
 // unset (or test_courier) and TEST_COURIER_STEP_SECONDS=90; the web app; and `pnpm db:seed`. The refresh job runs once
 // a minute, so a step shorter than about 70 seconds can land two steps in one run and skip a state on the page; 90
 // keeps every state visible for at least one run. It takes about 8 minutes. It opens the live market's hours to the

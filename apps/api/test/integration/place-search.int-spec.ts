@@ -16,7 +16,7 @@ const roxas = {
 };
 
 // Place search for the map pin, proxied to LocationIQ so its key stays on the
-// server (docs/deploy-free.md).
+// server (docs/architecture.md §8.1).
 describe('GET /api/me/addresses/search', () => {
   let prisma: PrismaClient;
   let app: INestApplication<App>;

@@ -35,7 +35,7 @@ describe("BrowseEvents (/vendor/events)", () => {
     expect(screen.getByText("1 event, soonest first")).toBeInTheDocument()
   })
 
-  // The API leaves the fee out on approved_vendors events (docs/prototype/02 P1).
+  // The API leaves the fee out on approved_vendors events (docs/event-shop/02 P1).
   it("says the price is shared after approval when it is hidden", async () => {
     const card = cardFixture({ pricesHidden: true })
     delete card.feeRange

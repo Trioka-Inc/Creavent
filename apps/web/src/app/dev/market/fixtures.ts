@@ -3,7 +3,7 @@ import type { MarketProduct, MarketVendor, PublicEvent, PublicMarket } from "@cr
 import { marketFixture, marketProduct as product, marketVendor as vendor } from "@/components/market/fixtures"
 import { publicEventFixture } from "@/components/public/fixtures"
 
-// break-ui datasets for the market screens (docs/prototype/04 §3). Dev only.
+// break-ui datasets for the market screens (docs/event-shop/04 §3). Dev only.
 // Limits: shop name 60 (shared/onboarding.ts), product name 80 and
 // description 500 (shared/products.ts), slot label 20 each (shared/events.ts),
 // event name 100, price up to ₱99,999.99.

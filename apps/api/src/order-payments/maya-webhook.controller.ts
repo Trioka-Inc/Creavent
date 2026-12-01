@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { PaymentsService } from './payments.service.js';
 
-// docs/prototype/01-data-and-api.md §5.6. No session guard: Maya's signature is the check.
+// docs/event-shop/01-data-and-api.md §5.6. No session guard: Maya's signature is the check.
 @Controller('webhooks')
 export class MayaWebhookController {
   constructor(private readonly payments: PaymentsService) {}

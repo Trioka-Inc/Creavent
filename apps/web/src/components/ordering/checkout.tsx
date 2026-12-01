@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils"
 type Line = { productId: string; quantity: number }
 type QuoteError = { message: string; details: { path: string; message: string }[] }
 
-// /events/[slug]/shop/[vendorSlug]/checkout (docs/prototype/02-flows-and-pages.md
+// /events/[slug]/shop/[vendorSlug]/checkout (docs/event-shop/02-flows-and-pages.md
 // P5, §3.2). The basket comes from the address (?items=), checked by the
 // quote; the order is placed with the prices and fee the page showed, and the
 // API refuses it if either changed.

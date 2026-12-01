@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { addressesKey, useAddresses } from "./queries"
 
-// The Delivery addresses section of /account (docs/prototype/02-flows-and-pages.md P4).
+// The Delivery addresses section of /account (docs/event-shop/02-flows-and-pages.md P4).
 export function AddressesSection() {
   const queryClient = useQueryClient()
   const { data: addresses, isPending, isError } = useAddresses()

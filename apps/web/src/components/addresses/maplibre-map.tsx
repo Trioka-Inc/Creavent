@@ -22,7 +22,7 @@ const BRAND = "#c93c17"
 const lngLat = (p: Pin): [number, number] => [p.longitude, p.latitude]
 const near = (a: Pin, b: Pin) => Math.abs(a.latitude - b.latitude) < 1e-5 && Math.abs(a.longitude - b.longitude) < 1e-5
 
-// The map used without a Google Maps key (docs/deploy-free.md), in development
+// The map used without a Google Maps key (docs/architecture.md §8.1), in development
 // and production: MapLibre GL JS over OpenFreeMap tiles. A tap places the pin
 // (a single-pointer alternative to dragging), and dragging it, by pointer or by
 // arrow keys on the focused pin, counts as confirming it (02 P4). A pin set

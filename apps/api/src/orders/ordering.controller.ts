@@ -6,7 +6,7 @@ import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js'
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { OrderingService } from './ordering.service.js';
 
-// docs/prototype/01-data-and-api.md §5.4, and the live ordering status
+// docs/event-shop/01-data-and-api.md §5.4, and the live ordering status
 // (00-overview.md §4), which is public and never cached.
 @Controller('events/:slug')
 export class OrderingController {

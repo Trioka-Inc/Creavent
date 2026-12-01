@@ -7,7 +7,7 @@ import * as React from "react"
 import { api } from "./api"
 import { useServerNow } from "./server-clock"
 
-// Ordering status is always live (docs/prototype/00-overview.md §4): the
+// Ordering status is always live (docs/event-shop/00-overview.md §4): the
 // market and booth pages read it in the browser, never from the cached page,
 // and check the window again every minute. Countdowns aren't shown here, so
 // the clock times come from the server's time plus this phone's counting.

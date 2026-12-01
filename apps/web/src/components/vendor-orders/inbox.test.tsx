@@ -48,7 +48,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// /vendor/orders (docs/prototype/02-flows-and-pages.md P6, §3.2, §3.6; 03 §10.7).
+// /vendor/orders (docs/event-shop/02-flows-and-pages.md P6, §3.2, §3.6; 03 §10.7).
 describe("OrdersInbox (/vendor/orders)", () => {
   it("lists New and In progress as headed sections, with the answer buttons on new orders", async () => {
     const fresh = vendorOrder({ number: "ORD-0042" })

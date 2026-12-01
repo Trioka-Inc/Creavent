@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { text } from './events.js';
 import { phoneSchema } from './onboarding.js';
 
-// Deliveries and the staff delivery console (docs/prototype/01-data-and-api.md
+// Deliveries and the staff delivery console (docs/event-shop/01-data-and-api.md
 // §2.10, §5.7; 03-payments-and-delivery.md §4).
 
 export const deliveryProviderSchema = z.enum(['staff_maxim', 'grabexpress', 'maxim_business', 'test_courier']);

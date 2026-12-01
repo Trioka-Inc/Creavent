@@ -130,7 +130,7 @@ export function ShopCardLines() {
   )
 }
 
-// /events/[slug]/shop: the market's online page (docs/prototype/02 P3,
+// /events/[slug]/shop: the market's online page (docs/event-shop/02 P3,
 // §3.2), shops first (B3c): shop cards, or every item in one grid. Server
 // rendered from the cached market data. The filters and the view live in the
 // address, like the event listing's.

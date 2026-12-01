@@ -14,7 +14,7 @@ import { createConsumer, createLiveMarket, createOrder } from './orders.js';
 
 type Browser = ReturnType<typeof agent>;
 
-// Feature F2, the vendor's product catalog (docs/prototype/01-data-and-api.md
+// Feature F2, the vendor's product catalog (docs/event-shop/01-data-and-api.md
 // §5.1 and §11, 02 P2).
 describe('vendor products', () => {
   let prisma: PrismaClient;

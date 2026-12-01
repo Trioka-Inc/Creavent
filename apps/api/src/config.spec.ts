@@ -1,6 +1,6 @@
-import { appConfig, assertOrderConfig, assertPaymentsTestMode, databasePoolMax, deliveryFeeConfig, trustedProxyHops } from './config.js';
+import { appConfig, assertOrderConfig, assertPaymentsTestMode, deliveryFeeConfig } from './config.js';
 
-// Values that stop the API and worker at start (docs/prototype/01-data-and-api.md §8).
+// Values that stop the API and worker at start (docs/event-shop/01-data-and-api.md §8).
 describe('assertOrderConfig', () => {
   it('passes the defaults', () => {
     expect(() => assertOrderConfig(appConfig())).not.toThrow();
@@ -23,7 +23,7 @@ describe('assertOrderConfig', () => {
   });
 });
 
-// The prototype never takes real money (docs/prototype/03-payments-and-delivery.md §2.7, §10.5).
+// The prototype never takes real money (docs/event-shop/03-payments-and-delivery.md §2.7, §10.5).
 describe('assertPaymentsTestMode', () => {
   it.each(['live', '', 'TEST'])('refuses PAYMENTS_MODE=%j', (paymentsMode) => {
     expect(() => assertPaymentsTestMode({ ...appConfig(), paymentsMode })).toThrow('PAYMENTS_MODE must be test');
@@ -147,42 +147,7 @@ describe('deliveryFeeConfig', () => {
   });
 });
 
-// Connection caps that fit Supabase's free pooler (docs/deploy-free.md).
-describe('databasePoolMax', () => {
-  it('reads the Prisma and pg-boss caps', () => {
-    expect(databasePoolMax({ ...appConfig(), databasePoolMax: '4', bossPoolMax: ' 3 ' })).toEqual({ prisma: 4, boss: 3 });
-  });
-
-  it('leaves the library defaults when unset', () => {
-    expect(databasePoolMax({ ...appConfig(), databasePoolMax: '', bossPoolMax: '' })).toEqual({ prisma: undefined, boss: undefined });
-  });
-
-  it.each(['0', '-1', '2.5', 'five'])('refuses %j', (value) => {
-    expect(() => databasePoolMax({ ...appConfig(), databasePoolMax: value })).toThrow('DATABASE_POOL_MAX must be a whole number above 0');
-    expect(() => databasePoolMax({ ...appConfig(), bossPoolMax: value })).toThrow('BOSS_POOL_MAX must be a whole number above 0');
-  });
-});
-
-// Public proxies in front of the API (docs/deploy-free.md): Vercel is 1.
-describe('trustedProxyHops', () => {
-  it('is 0 when unset, as before', () => {
-    expect(trustedProxyHops({ ...appConfig(), trustedProxyHops: '' })).toBe(0);
-  });
-
-  it('reads a small whole number', () => {
-    expect(trustedProxyHops({ ...appConfig(), trustedProxyHops: ' 1 ' })).toBe(1);
-  });
-
-  it.each(['-1', '1.5', 'one', '6'])('refuses %j', (value) => {
-    expect(() => trustedProxyHops({ ...appConfig(), trustedProxyHops: value })).toThrow('TRUSTED_PROXY_HOPS must be a whole number from 0 to 5');
-  });
-
-  it('is checked at start', () => {
-    expect(() => assertOrderConfig({ ...appConfig(), trustedProxyHops: 'one' })).toThrow('TRUSTED_PROXY_HOPS');
-  });
-});
-
-// Ordering keys (docs/prototype/01-data-and-api.md §8).
+// Ordering keys (docs/event-shop/01-data-and-api.md §8).
 describe('assertOrderConfig, ordering', () => {
   const bad = (overrides: Partial<ReturnType<typeof appConfig>>) => () => assertOrderConfig({ ...appConfig(), ...overrides });
 

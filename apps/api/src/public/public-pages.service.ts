@@ -17,7 +17,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { tags } from './tags.js';
 
 // A reserved vendor whose page is available and who has a listed product:
-// the market has something to show online (docs/prototype/02 P3).
+// the market has something to show online (docs/event-shop/02 P3).
 export const sellingOnline = {
   status: 'reserved' as const,
   vendorProfile: {
@@ -27,7 +27,7 @@ export const sellingOnline = {
   },
 } satisfies Prisma.SlotAssignmentWhereInput;
 
-// Only flea markets and bazaars have an online page (docs/prototype/02 P3,
+// Only flea markets and bazaars have an online page (docs/event-shop/02 P3,
 // §3.1): not a vendor's pop-up (00 §3), nor an organizer's event of the
 // Pop-up type.
 export const hasMarketPage = (e: { hostVendorProfileId: string | null; eventType: { slug: string } }) =>
@@ -204,7 +204,7 @@ export class PublicPagesService {
         where: { hostVendorProfileId: v.id, status: { in: ['announced', 'completed'] }, moderationState: 'visible' },
         include: listingInclude,
       }),
-      // Their listed products (docs/prototype/04-build-plan-and-designs.md §2, B2).
+      // Their listed products (docs/event-shop/04-build-plan-and-designs.md §2, B2).
       this.prisma.product.findMany({
         where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
         include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },

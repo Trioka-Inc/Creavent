@@ -322,7 +322,7 @@ model VendorProfile {
   city        String?
   socialLinks Json     @default("[]") @map("social_links")
   // "Take orders online": set when the vendor turned it on and accepted the
-  // Vendor Terms (docs/prototype/00-overview.md §4). Null: no orders.
+  // Vendor Terms (docs/event-shop/00-overview.md §4). Null: no orders.
   ordersEnabledAt DateTime? @map("orders_enabled_at") @db.Timestamptz
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -365,7 +365,7 @@ model VendorProfilePhoto {
   @@map("vendor_profile_photos")
 }
 
-// A vendor's catalog item (docs/prototype/00-overview.md §4). Not per event:
+// A vendor's catalog item (docs/event-shop/00-overview.md §4). Not per event:
 // a market shows the catalog of each vendor with a reserved slot. Products are
 // only soft-deleted, because order items will point here.
 model Product {
@@ -480,7 +480,7 @@ model Event {
   province              String?
   latitude              Decimal?        @db.Decimal(9, 6)
   longitude             Decimal?        @db.Decimal(9, 6)
-  // The rest of the venue pin (docs/prototype/01-data-and-api.md §2.3), saved
+  // The rest of the venue pin (docs/event-shop/01-data-and-api.md §2.3), saved
   // with the coordinates on the Details tab. The barangay and Plus Code are
   // worked out from the pin, never typed.
   landmark              String?
@@ -505,7 +505,7 @@ model Event {
   paymentDeadlineHours  Int             @default(24) @map("payment_deadline_hours")
   defaultSlotPrice      Decimal?        @map("default_slot_price") @db.Decimal(10, 2)
   slotMode              SlotMode        @default(organizer_assigns) @map("slot_mode")
-  // Who sees slot prices (docs/prototype/01-data-and-api.md §4). New events
+  // Who sees slot prices (docs/event-shop/01-data-and-api.md §4). New events
   // default to approved_vendors (CR-11); events from before the prototype
   // were set to all_vendors by the migration.
   slotPriceVisibility   SlotPriceVisibility @default(approved_vendors) @map("slot_price_visibility")
@@ -633,7 +633,7 @@ enum SlotMode {
   @@map("slot_mode")
 }
 
-// Who sees an event's slot prices (docs/prototype/00-overview.md §4).
+// Who sees an event's slot prices (docs/event-shop/00-overview.md §4).
 enum SlotPriceVisibility {
   all_vendors
   approved_vendors
@@ -1104,7 +1104,7 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-// ─── Consumer delivery addresses (docs/prototype/01-data-and-api.md §2.6) ───
+// ─── Consumer delivery addresses (docs/event-shop/01-data-and-api.md §2.6) ───
 
 // How an address's pin was last set: "Use my location", a place picked in
 // search, or the consumer moving the map.
@@ -1154,7 +1154,7 @@ model DeliveryAddress {
   @@map("delivery_addresses")
 }
 
-// ─── Orders (docs/prototype/01-data-and-api.md §2.7 to §2.9) ───────────────
+// ─── Orders (docs/event-shop/01-data-and-api.md §2.7 to §2.9) ───────────────
 // B4 builds placing and answering, B5 paying, B6 delivery.
 
 enum OrderStatus {
@@ -1344,7 +1344,7 @@ model PaymentWebhookEvent {
   @@map("payment_webhook_events")
 }
 
-// ─── Deliveries (docs/prototype/01-data-and-api.md §2.10, §2.11) ───────────
+// ─── Deliveries (docs/event-shop/01-data-and-api.md §2.10, §2.11) ───────────
 // B6 builds staff_maxim: staff book each delivery in the Maxim app by hand.
 // B8 adds test_courier: books and moves on its own, test mode only (03 §3.8).
 
@@ -1442,7 +1442,7 @@ model DeliveryEvent {
   @@map("delivery_events")
 }
 
-// H1's daily view counter (docs/prototype/01-data-and-api.md §2.14): one row per Manila day and market page,
+// H1's daily view counter (docs/event-shop/01-data-and-api.md §2.14): one row per Manila day and market page,
 // or per day, market and product. No user, session or address is stored. Its two partial unique keys are raw
 // SQL in the migration.
 model MarketViewCount {

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 import pg from "pg"
 
-// B4's milestone (docs/prototype/04-build-plan-and-designs.md §2), on phones:
+// B4's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones:
 // during market hours a consumer orders from one booth; the vendor's page shows
 // the full-screen alert; the vendor accepts, sees the confirmation, uses Undo,
 // accepts again; the consumer's order page shows it accepted. A second order is

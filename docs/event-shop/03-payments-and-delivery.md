@@ -1115,7 +1115,7 @@ All read on 2026-11-29. Maya's reference pages give their markdown (with each en
 | MY-30 | https://developers.maya.ph/reference/other-payment-errors | On a system error or timeout, check by reference before retrying a create |
 | MY-34 | https://github.com/PayMaya/wc-paymaya-payment-gateway | Maya's WooCommerce plugin: replaces a webhook of the same name, the void and refund paths |
 
-PayMongo, the first choice in this file, is replaced. Its research and sources stay in this file's history (`git log -p -- docs/prototype/03-payments-and-delivery.md`). The delivery and alert sources:
+PayMongo, the first choice in this file, is replaced. Its research and sources stay in this file's history (`git log -p -- docs/event-shop/03-payments-and-delivery.md`). The delivery and alert sources:
 
 | Id | URL | What it gave |
 |---|---|---|

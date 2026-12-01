@@ -30,7 +30,7 @@ const many = marketVendor("Kalye Kicks", "B-04", Array.from({ length: 9 }, (_, i
 
 const card = (name: string) => screen.getByRole("article", { name })
 
-// H1's view counter (docs/prototype/01-data-and-api.md §5.2), sent from the browser.
+// H1's view counter (docs/event-shop/01-data-and-api.md §5.2), sent from the browser.
 const VIEWS = "/api/public/events/{slug}/market/views"
 const viewed = (body: object) => [VIEWS, { params: { path: { slug: "matina-night-flea" } }, body }]
 

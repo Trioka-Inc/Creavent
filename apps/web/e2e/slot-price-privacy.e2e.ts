@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 
-// B1, slot price privacy (docs/prototype/04-build-plan-and-designs.md §2, 02
+// B1, slot price privacy (docs/event-shop/04-build-plan-and-designs.md §2, 02
 // P1): the organizer sets Lanang Holiday Flea to approved vendors only; a
 // rival organizer who also holds the vendor role, with no application there,
 // sees no price on Browse events, the event page or the apply form, and the

@@ -9,7 +9,7 @@ import { SignedInShell } from "./signed-in-shell"
 vi.mock("next/navigation", () => ({ usePathname: () => "/admin", useRouter: () => ({ replace: vi.fn() }) }))
 vi.mock("@/lib/api", () => ({ api: { GET: vi.fn() } }))
 
-// The admin side menu (docs/prototype/02-flows-and-pages.md §3.4): Deliveries counts those needing staff.
+// The admin side menu (docs/event-shop/02-flows-and-pages.md §3.4): Deliveries counts those needing staff.
 describe("SignedInShell, admin area", () => {
   it("counts the deliveries that need staff on Deliveries, as Approvals and Reports count theirs", async () => {
     const answers: Record<string, unknown> = {

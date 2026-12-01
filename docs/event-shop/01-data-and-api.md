@@ -60,7 +60,7 @@ From `docs/data-model.md` §1 (data-model.md:19-28):
 ### 2.2 New enums
 
 ```prisma
-// Who sees an event's slot prices (docs/prototype/00-overview.md §4).
+// Who sees an event's slot prices (docs/event-shop/00-overview.md §4).
 enum SlotPriceVisibility {
   all_vendors
   approved_vendors
@@ -180,7 +180,7 @@ enum DeliveryEventKind {
 Prisma, after `slotMode` (schema:441):
 
 ```prisma
-  // Who sees slot prices (docs/prototype/01-data-and-api.md §4). New events
+  // Who sees slot prices (docs/event-shop/01-data-and-api.md §4). New events
   // default to approved_vendors (CR-11); events from before the prototype
   // were set to all_vendors by the migration.
   slotPriceVisibility   SlotPriceVisibility @default(approved_vendors) @map("slot_price_visibility")
@@ -257,7 +257,7 @@ Indexes: `CREATE INDEX "products_vendor_live_idx" ON "products" ("vendor_profile
 Limits (app checks, proposed): 100 live products per vendor, 4 photos per product.
 
 ```prisma
-// A vendor's catalog item (docs/prototype/00-overview.md §4). Not per event:
+// A vendor's catalog item (docs/event-shop/00-overview.md §4). Not per event:
 // the market page shows the catalog of each vendor with a reserved slot.
 model Product {
   id              String    @id @default(uuid()) @db.Uuid
@@ -434,7 +434,7 @@ CREATE INDEX "orders_pay_by_idx" ON "orders" ("pay_by") WHERE "status" = 'accept
 ```
 
 ```prisma
-// One consumer's order from one booth at one event (docs/prototype/00-overview.md §4).
+// One consumer's order from one booth at one event (docs/event-shop/00-overview.md §4).
 // Shown as ORD-0042, from `number`, like reports (RPT-0142).
 model Order {
   id                 String              @id @default(uuid()) @db.Uuid
@@ -804,7 +804,7 @@ What a viewer never sees changes nothing for these, which stay as they are:
 New file `src/events/slot-prices.ts`:
 
 ```ts
-// Which of these events' slot prices the viewer may see (docs/prototype/01 §4.1).
+// Which of these events' slot prices the viewer may see (docs/event-shop/01 §4.1).
 // One query for the approved applications, so Browse stays one round trip.
 export async function eventsWithVisiblePrices(
   db: Tx | PrismaService,
@@ -1093,7 +1093,7 @@ Only placing an order checks the window (00 §4). Accepting checks that the even
 **Delivery fee** (00 §4, Delivery fee), in `src/orders/delivery-fee.ts`, next to `order-money.ts`. One pure function, so the quote, placing an order and the seed all get the same answer:
 
 ```ts
-// The distance-based delivery fee (docs/prototype/00-overview.md §4, Delivery fee).
+// The distance-based delivery fee (docs/event-shop/00-overview.md §4, Delivery fee).
 // Pure: the caller passes both pins and the DELIVERY_* values (section 8).
 export function computeDeliveryFee(
   venue: { latitude: number; longitude: number },
@@ -1183,7 +1183,7 @@ Order emails say the prototype runs in test mode: no real money moved (02 writes
 Added to `appConfig()` in `src/config.ts:3-30`, in its style: an environment variable with a default, and a one-line comment saying what it is.
 
 ```ts
-    // Ordering and delivery (docs/prototype/00-overview.md §4).
+    // Ordering and delivery (docs/event-shop/00-overview.md §4).
     orderAcceptMinutes: Number(process.env.ORDER_ACCEPT_MINUTES ?? 5),
     orderPayMinutes: Number(process.env.ORDER_PAY_MINUTES ?? 10),
     // The one extension a consumer can take in the last minute of paying.
@@ -1251,7 +1251,7 @@ Validation: a new exported `assertOrderConfig(config = appConfig())` in `src/con
 
 The seven delivery fee keys are left out of `assertOrderConfig` (00 §4: missing fee config never stops the app). A new `deliveryFeeConfig(config = appConfig())` parses them into the `DeliveryFeeConfig` of 5.8, or returns null when any is empty or invalid, and never throws. The API calls it once at start and logs one error naming the bad keys. While it is null, the quote and place order answer 503 "Ordering is temporarily unavailable" (5.4) and the market page has `ordering.enabled: false` (5.2). The worker never reads the fee keys: the orders it handles already have their fee locked.
 
-**Web: the Maps key** (00 §4, Q16). `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (new) is an environment variable of the web app, read only by the address form (02 P4), with an empty default in `apps/web/.env.example`. It is public by design, because the Maps JavaScript API runs in the browser, so it is restricted in Google Cloud: HTTP referrers limited to the web app's own origins, and APIs limited to the Maps JavaScript API and Places API (New). The API needs no Maps key: the barangay lookup and the Plus Code run offline (5.3). When it is empty (Google Maps needs billing), development and production show a MapLibre GL JS map with OpenFreeMap tiles instead, with place search through `GET /api/me/addresses/search` (LocationIQ, `LOCATIONIQ_KEY` on the API, no search box without it). The pin rules are the same: confirm, barangay from the pin, Davao City only (`docs/deploy-free.md`, decided 2026-11-29).
+**Web: the Maps key** (00 §4, Q16). `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (new) is an environment variable of the web app, read only by the address form (02 P4), with an empty default in `apps/web/.env.example`. It is public by design, because the Maps JavaScript API runs in the browser, so it is restricted in Google Cloud: HTTP referrers limited to the web app's own origins, and APIs limited to the Maps JavaScript API and Places API (New). The API needs no Maps key: the barangay lookup and the Plus Code run offline (5.3). When it is empty (Google Maps needs billing), development and production show a MapLibre GL JS map with OpenFreeMap tiles instead, with place search through `GET /api/me/addresses/search` (LocationIQ, `LOCATIONIQ_KEY` on the API, no search box without it). The pin rules are the same: confirm, barangay from the pin, Davao City only (`docs/architecture.md` §8.1, decided 2026-11-29).
 
 ## 9. Audit, retention and privacy
 

@@ -41,7 +41,7 @@ beforeEach(() => {
 })
 
 describe("VendorDashboardPage (/vendor)", () => {
-  // docs/prototype/02-flows-and-pages.md §3.3.
+  // docs/event-shop/02-flows-and-pages.md §3.3.
   it("asks for products when the vendor is confirmed at an announced market and lists none", async () => {
     vi.mocked(api.GET).mockImplementation(((path: string) =>
       Promise.resolve({ data: path === "/api/vendor/popups/summary" ? summary : { ...dashboard, needsAction: [], productsNudge: { eventName: "Lanang Holiday Flea" } }, response: { status: 200 } })) as never)

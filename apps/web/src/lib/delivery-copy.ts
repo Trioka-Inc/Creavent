@@ -1,6 +1,6 @@
 import { barangayLabel, type DeliveryDropoff, type DeliveryPickup } from "@creavent/shared"
 
-// What staff paste into the Maxim app (docs/prototype/03-payments-and-delivery.md §4.2). The order of
+// What staff paste into the Maxim app (docs/event-shop/03-payments-and-delivery.md §4.2). The order of
 // Maxim's booking form isn't known yet: the first test booking settles it (04 §5 Q27).
 
 // Phone numbers copy as digits only ("09000000001"), and read with spaces ("+63 900 000 0001").

@@ -41,7 +41,7 @@ export const appNav: Record<Area, NavItem[]> = {
   vendor: [
     { label: "Dashboard", href: "/vendor", exact: true, icon: SquaresFourIcon },
     { label: "Orders", href: "/vendor/orders", icon: ReceiptIcon },
-    // On phones, reached from the dashboard and Profile (docs/prototype/02-flows-and-pages.md §3.4).
+    // On phones, reached from the dashboard and Profile (docs/event-shop/02-flows-and-pages.md §3.4).
     { label: "Products", href: "/vendor/products", icon: PackageIcon, desktopOnly: true },
     { label: "Browse events", shortLabel: "Browse", href: "/vendor/events", icon: MagnifyingGlassIcon },
     { label: "Applications", href: "/vendor/applications", icon: FileTextIcon },

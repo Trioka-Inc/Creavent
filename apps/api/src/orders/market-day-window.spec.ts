@@ -1,6 +1,6 @@
 import { marketDayWindow, orderNumber } from '@creavent/shared';
 
-// The ordering window (docs/prototype/00-overview.md §4, 01-data-and-api.md
+// The ordering window (docs/event-shop/00-overview.md §4, 01-data-and-api.md
 // §5.8): Lanang Holiday Flea, Fri Dec 18 to Sun Dec 20, 3 PM to 11 PM daily,
 // so with a 60-minute cutoff the last orders are at 10 PM.
 describe('marketDayWindow', () => {

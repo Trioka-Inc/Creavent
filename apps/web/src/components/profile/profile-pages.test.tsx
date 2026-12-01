@@ -64,7 +64,7 @@ describe("VendorProfileEdit", () => {
     expect(await screen.findByDisplayValue("Lola's Ukay")).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Shop profile" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /View public page/ })).toHaveAttribute("href", "/vendors/lolas-ukay")
-    // Phones reach Products from here: it isn't in the tab bar (docs/prototype/02-flows-and-pages.md §3.4).
+    // Phones reach Products from here: it isn't in the tab bar (docs/event-shop/02-flows-and-pages.md §3.4).
     expect(screen.getByRole("link", { name: /Products/ })).toHaveAttribute("href", "/vendor/products")
     // And Pop-ups, since Orders took its place in the tab bar (02 §3.3, 04 §5 Q7).
     expect(screen.getByRole("link", { name: /Pop-ups/ })).toHaveAttribute("href", "/vendor/popups")

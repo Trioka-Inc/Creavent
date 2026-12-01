@@ -2,7 +2,7 @@
 
 Questions found while checking that the docs line up. They are not blocking the current docs, but each one needs a decision before the related work starts (user flows, domain model, UI, development).
 
-Last updated: 2026-11-17
+Last updated: 2026-12-01
 
 How to use this file: discuss a question in a session, write the decision into the right doc ([Feature specification](feature-specification.md), [Project details](project-details.md), or [Revenue model](revenue-model.md)), then move the question to the "Resolved" section at the bottom with the date.
 
@@ -81,6 +81,23 @@ All questions in this section are resolved. See "Resolved" below (N1, decided on
 ## U. Pop-up events
 
 All questions in this section are resolved. See "Resolved" below (U1 to U23, decided on 2026-11-17).
+
+## Event shop
+
+The event shop was built in the prototype repo and brought in on 2026-12-01 as built (`docs/event-shop/`). The event shop concept (written 2026-11-28, before the prototype) decided some of these differently. Until a question here is decided, the build's behavior stands. Decide each one, write it into `docs/event-shop/00-overview.md` §2, and move it to "Resolved".
+
+| # | Question | Concept (2026-11-28) | As built |
+|---|---|---|---|
+| S1 | Can food be ordered? | Yes, what vendors already sell, food included | No: "Food and drinks" products show "Buy at the booth" (`ORDER_EXCLUDED_CATEGORY_SLUGS`) |
+| S2 | Does a buyer need an account? | No: guest checkout with phone and email, account optional | Yes: an account, a mobile number and a Davao City address |
+| S3 | Can buyers browse shops before the event days? | No, shops are hidden until they go live | Yes: the market's online page shows before and during the market; ordering is during the market only |
+| S4 | Pay first, or accept first? | The buyer pays; a declined order is refunded | The vendor accepts within 5 minutes, then the buyer pays within 10 (plus 5); nothing is charged if declined |
+| S5 | Creavent's cut | 3% of each order | 10% of the goods subtotal, a placeholder in `ORDER_COMMISSION_RATE` (00 §2, CR-10). No money moves |
+| S6 | Do pop-ups get shops? | Yes, for hosts who pass the gateway's identity check | No: ordering covers organizer events only (pop-ups have no slot assignment) |
+| S7 | Can an organizer turn the shop off? | No, every announced event has one | Yes: `events.ordering_enabled`, on by default; ordering also needs a venue pin |
+| S8 | How is delivery booked? | Automatically, through a courier's API | `test_courier` (automatic, test only) by default, or `staff_maxim` (staff book in the Maxim app). No real courier API is connected: Maxim has none, GrabExpress needs Davao access (STATUS.md) |
+| S9 | Which payment gateway? | Not chosen | Maya Checkout, sandbox only |
+| S10 | After the event, what do shop pages show? | Read-only, with a link to the vendor's next event | The online page stays, with "Ordering has ended for this market." (02 P3); no link to the vendor's next event |
 
 ## Resolved
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import pg from "pg"
 
-// B3b's milestone (docs/prototype/04-build-plan-and-designs.md §2, B3), on a
+// B3b's milestone (docs/event-shop/04-build-plan-and-designs.md §2, B3), on a
 // phone, shops first (B3c): a signed-out visitor opens a market's online page,
 // browses its shops and every item, sees food marked "Buy at the booth", opens
 // a vendor's booth and a product, and sees "Sold out today" on a sold-out

@@ -1,6 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"],
-  "installCommand": "pnpm install --frozen-lockfile --filter @creavent/web...",
-  "buildCommand": "pnpm --filter \"@creavent/web...\" run build"
-}

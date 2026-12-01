@@ -14,19 +14,7 @@ export function appConfig() {
     // Shared with the web app, which refreshes cached public pages when the
     // API asks with it (decision Q1). Unset: no refresh is asked for.
     revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
-    // The API also runs the worker's jobs, for hosts without background
-    // workers (Render's free plan, docs/deploy-free.md).
-    runWorkerInApi: process.env.RUN_WORKER_IN_API === 'true',
-    // Most database connections Prisma and pg-boss each open. Empty: the
-    // library default (10 each). Supabase's free pooler has 15 in all.
-    // Public proxies in front of the API that add their own address to
-    // X-Forwarded-For (2: Vercel and Render's edge, docs/deploy-free.md). Empty: 0, as before.
-    trustedProxyHops: process.env.TRUSTED_PROXY_HOPS ?? '',
-    // TEMPORARY: logs the shape of each X-Forwarded-For chain at debug level, to set TRUSTED_PROXY_HOPS.
-    logForwardedFor: process.env.LOG_FORWARDED_FOR === 'true',
-    databasePoolMax: process.env.DATABASE_POOL_MAX ?? '',
-    bossPoolMax: process.env.BOSS_POOL_MAX ?? '',
-    // LocationIQ Autocomplete for the map's place search (docs/deploy-free.md). Empty: no search box.
+    // LocationIQ Autocomplete for the map's place search (docs/architecture.md §8.1). Empty: no search box.
     locationiqKey: process.env.LOCATIONIQ_KEY ?? '',
     termsVersion: process.env.TERMS_VERSION ?? '2026-11-12',
     privacyVersion: process.env.PRIVACY_VERSION ?? '2026-11-12',
@@ -38,10 +26,10 @@ export function appConfig() {
     proofRetentionDays: Number(process.env.PROOF_RETENTION_DAYS ?? 90),
     // Hours a vendor has to pay after a slot is assigned, for new events (data model §5.11).
     defaultPaymentDeadlineHours: Number(process.env.DEFAULT_PAYMENT_DEADLINE_HOURS ?? 24),
-    // Addresses outside these cities can't be used (docs/prototype/00-overview.md §4).
+    // Addresses outside these cities can't be used (docs/event-shop/00-overview.md §4).
     // Each city needs its barangays in apps/api/data/barangays.geojson.
     deliveryAreaCities: (process.env.DELIVERY_AREA_CITIES ?? 'Davao City').split(',').map((s) => s.trim()).filter(Boolean),
-    // The distance-based delivery fee (docs/prototype/00-overview.md §4, Delivery fee). Starting values from the fare research,
+    // The distance-based delivery fee (docs/event-shop/00-overview.md §4, Delivery fee). Starting values from the fare research,
     // calibrated with staff's Maxim quotes. Strings, so they become Prisma.Decimal without passing through a float.
     deliveryBaseFee: process.env.DELIVERY_BASE_FEE ?? '50',
     deliveryBaseKm: process.env.DELIVERY_BASE_KM ?? '2',
@@ -70,7 +58,7 @@ export function appConfig() {
         'If we cancel the event, you get a full refund within 5 days.',
       ].join('\n\n'),
     // Non-food first: products in these categories can't be ordered
-    // (docs/prototype/00-overview.md §4).
+    // (docs/event-shop/00-overview.md §4).
     orderExcludedCategorySlugs: (process.env.ORDER_EXCLUDED_CATEGORY_SLUGS ?? 'food-and-drinks').split(',').map((s) => s.trim()).filter(Boolean),
     // Time the vendor has to answer an order (Glenn, 00 §4).
     orderAcceptMinutes: Number(process.env.ORDER_ACCEPT_MINUTES ?? 5),
@@ -95,10 +83,9 @@ export function appConfig() {
 export type AppConfig = ReturnType<typeof appConfig>;
 
 // Refuses values the prototype can't run with, before anything is served
-// (docs/prototype/01-data-and-api.md §8). Later phases add their keys here.
+// (docs/event-shop/01-data-and-api.md §8). Later phases add their keys here.
 export function assertOrderConfig(config: AppConfig = appConfig()) {
   if (config.deliveryAreaCities.length === 0) throw new Error('DELIVERY_AREA_CITIES needs at least one city, for example "Davao City"');
-  trustedProxyHops(config);
   const bad: string[] = [];
   const minutes = (value: number, key: string, min: number, max: number) => {
     if (!Number.isInteger(value) || value < min || value > max) bad.push(`${key} must be a whole number from ${min} to ${max}`);
@@ -141,23 +128,6 @@ export function isMayaApiBase(url: URL) {
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return false;
   if (url.protocol === 'https:') return url.host === new URL(MAYA_SANDBOX_API).host;
   return url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname) && process.env.NODE_ENV !== 'production';
-}
-
-export function trustedProxyHops(config: AppConfig = appConfig()) {
-  const value = config.trustedProxyHops.trim();
-  if (!value) return 0;
-  if (!/^[0-5]$/.test(value)) throw new Error('TRUSTED_PROXY_HOPS must be a whole number from 0 to 5');
-  return Number(value);
-}
-
-// The connection caps, or undefined for the library default. A bad value stops the process at start.
-export function databasePoolMax(config: AppConfig = appConfig()) {
-  const read = (value: string, key: string) => {
-    if (!value.trim()) return undefined;
-    if (!/^[1-9]\d*$/.test(value.trim())) throw new Error(`${key} must be a whole number above 0`);
-    return Number(value.trim());
-  };
-  return { prisma: read(config.databasePoolMax, 'DATABASE_POOL_MAX'), boss: read(config.bossPoolMax, 'BOSS_POOL_MAX') };
 }
 
 // Parses the DELIVERY_* fee keys and never throws: a bad value turns ordering off (answers 503), never

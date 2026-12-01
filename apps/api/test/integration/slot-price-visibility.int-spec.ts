@@ -20,7 +20,7 @@ function priceKeys(value: unknown, path = ''): string[] {
   ]);
 }
 
-// Slot price privacy, F1 (docs/prototype/01-data-and-api.md §4, §11; 02 P1).
+// Slot price privacy, F1 (docs/event-shop/01-data-and-api.md §4, §11; 02 P1).
 describe('slot price visibility', () => {
   let prisma: PrismaClient;
   let app: INestApplication<App>;

@@ -82,7 +82,7 @@ export const publicEventSchema = z.object({
   // Empty once the event is canceled (decision Q2).
   vendors: z.array(publicVendorRowSchema),
   // The Shop online card: an announced organizer event where a vendor with a
-  // reserved slot has listed a product (docs/prototype/02 P3).
+  // reserved slot has listed a product (docs/event-shop/02 P3).
   shopOnline: z.boolean(),
   // "Details updated Tue, Nov 10".
   updatedAt: z.string(),
@@ -214,7 +214,7 @@ export const publicVendorPageSchema = z.object({
   sold: z.array(
     profileEventSchema.extend({ organizerName: z.string(), slotLabel: z.string().nullable(), isPopup: z.boolean(), upcoming: z.boolean() }),
   ),
-  // Their listed products, in their order (docs/prototype/02-flows-and-pages.md P2).
+  // Their listed products, in their order (docs/event-shop/02-flows-and-pages.md P2).
   catalog: z.array(publicProductSchema),
 });
 export type PublicVendorPage = z.infer<typeof publicVendorPageSchema>;

@@ -25,7 +25,7 @@ export function paidAgo(paidAt: string | null, now: number) {
   return min < 60 ? `Paid ${min} min ago` : `Paid ${Math.floor(min / 60)} h ago`
 }
 
-// /admin/deliveries: the staff delivery console (docs/prototype/02-flows-and-pages.md P9, §3.2). Every
+// /admin/deliveries: the staff delivery console (docs/event-shop/02-flows-and-pages.md P9, §3.2). Every
 // staff_maxim delivery waits in Needs staff until it is booked in Maxim, the earliest paid first. Refreshed
 // every 5 seconds while the page is visible.
 export function DeliveriesConsole() {

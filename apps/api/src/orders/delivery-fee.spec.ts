@@ -3,7 +3,7 @@ import { computeDeliveryFee, type DeliveryFeeConfig } from './delivery-fee.js';
 
 const d = (value: string) => new Prisma.Decimal(value);
 
-// docs/prototype/00-overview.md §4 starting values, passed in, never read from the environment.
+// docs/event-shop/00-overview.md §4 starting values, passed in, never read from the environment.
 const prototype: DeliveryFeeConfig = {
   baseFee: d('50'),
   baseKm: d('2'),

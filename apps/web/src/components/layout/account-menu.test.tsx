@@ -56,7 +56,7 @@ describe("AccountMenu", () => {
     expect(screen.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument()
   })
 
-  // Any signed-in user can order (docs/prototype/02-flows-and-pages.md §3.4).
+  // Any signed-in user can order (docs/event-shop/02-flows-and-pages.md §3.4).
   it("has Your orders above Account", async () => {
     await open(user([]))
 

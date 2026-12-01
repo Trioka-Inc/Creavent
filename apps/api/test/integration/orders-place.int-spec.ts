@@ -10,7 +10,7 @@ import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from '
 const DAY = 86_400_000;
 
 // The live ordering status, the quote and placing an order
-// (docs/prototype/00-overview.md §4, 01-data-and-api.md §5.4, §5.8, §11
+// (docs/event-shop/00-overview.md §4, 01-data-and-api.md §5.4, §5.8, §11
 // orders-quote and orders-place, 02 P5). The live market's pin is 7.07,
 // 125.61; the consumer's Matina address 7.06, 125.59 is 2.47 km away in a
 // straight line, 3.46 road km, so the fee is 50 + 7 x 1.46 = 60.22, up to ₱65.

@@ -9,7 +9,7 @@ import { api } from "@/lib/api"
 import { SetupPanel } from "./parts"
 import { saveError } from "./queries"
 
-// "Let shoppers order at this event" (docs/prototype/00-overview.md §4), on by
+// "Let shoppers order at this event" (docs/event-shop/00-overview.md §4), on by
 // default. It saves at once; turning it off stops new orders only.
 export function OrderingPanel({ setup, onSaved }: { setup: EventSetup; onSaved: (state: EventSetup) => void }) {
   const [busy, setBusy] = React.useState(false)

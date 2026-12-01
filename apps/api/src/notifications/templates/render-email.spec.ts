@@ -108,7 +108,7 @@ describe('event changed and canceled emails', () => {
   });
 });
 
-// Ordering and payment emails (docs/prototype/02-flows-and-pages.md §5).
+// Ordering and payment emails (docs/event-shop/02-flows-and-pages.md §5).
 describe('order emails', () => {
   const order = { ...base, url: 'http://localhost:3100/orders/1', orderNumber: 'ORD-0042', shopName: "Lola's Ukay", eventName: 'Lanang Holiday Flea' };
   const placed = { ...order, items: ['Denim jacket x 1', 'Vintage tote x 1'], subtotal: '₱1,250', acceptBy: '7:07 PM', acceptMinutes: 5 };
@@ -212,7 +212,7 @@ describe('order emails', () => {
   });
 });
 
-// Delivery emails (docs/prototype/02-flows-and-pages.md §5, 01-data-and-api.md §7). No phone number or
+// Delivery emails (docs/event-shop/02-flows-and-pages.md §5, 01-data-and-api.md §7). No phone number or
 // address in a payload: the order page has Call rider.
 describe('delivery emails', () => {
   const order = { ...base, url: 'http://localhost:3100/orders/1', orderNumber: 'ORD-0042', shopName: "Lola's Ukay", eventName: 'Lanang Holiday Flea' };

@@ -18,7 +18,7 @@ const resize: Record<UploadPurpose, ResizeOptions> = {
   application_document: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
   payment_proof: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
   // Light enough for a grid of tiles on a slow phone, and still sharp in the
-  // product sheet at 2x (docs/prototype/01-data-and-api.md §2.3).
+  // product sheet at 2x (docs/event-shop/01-data-and-api.md §2.3).
   product_photo: { width: 800, height: 800, fit: 'inside', withoutEnlargement: true },
 };
 

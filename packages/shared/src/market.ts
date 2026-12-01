@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { publicProductSchema } from './products.js';
 
-// The market's online page (docs/prototype/01-data-and-api.md §5.2, 02 P3).
+// The market's online page (docs/event-shop/01-data-and-api.md §5.2, 02 P3).
 // Cached for everyone like the event page, so nothing here depends on the
 // viewer or on the time: "sold out" is the sold-out time, compared with now
 // in the browser. B4 adds the ordering fields (01 §5.2 `ordering`, `takingOrders`).

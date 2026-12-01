@@ -21,7 +21,7 @@ function haversineKm(a: Pin, b: Pin) {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-// The distance-based delivery fee (docs/prototype/00-overview.md §4, Delivery fee; 01-data-and-api.md §5.8).
+// The distance-based delivery fee (docs/event-shop/00-overview.md §4, Delivery fee; 01-data-and-api.md §5.8).
 // Only the haversine uses floats. The fee comes from the distance rounded to 2 decimals, so a stored
 // delivery_distance_km always gives back its stored fee.
 export function computeDeliveryFee(venue: Pin, dropoff: Pin, config: DeliveryFeeConfig) {

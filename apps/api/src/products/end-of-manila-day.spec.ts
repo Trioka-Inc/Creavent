@@ -1,7 +1,7 @@
 import { endOfManilaDay } from '@creavent/shared';
 
 // "Sold out today" lasts until the next midnight in Asia/Manila (UTC+8 all
-// year), whatever the server's time zone (docs/prototype/02-flows-and-pages.md P2).
+// year), whatever the server's time zone (docs/event-shop/02-flows-and-pages.md P2).
 describe('endOfManilaDay', () => {
   const at = (iso: string) => endOfManilaDay(new Date(iso)).toISOString();
 

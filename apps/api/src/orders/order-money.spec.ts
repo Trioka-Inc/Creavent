@@ -3,7 +3,7 @@ import { orderMoney } from './order-money.js';
 
 const d = (v: string | number) => new Prisma.Decimal(v);
 
-// Money in an order (docs/prototype/00-overview.md §4, 01-data-and-api.md §5.8):
+// Money in an order (docs/event-shop/00-overview.md §4, 01-data-and-api.md §5.8):
 // Decimals only, the commission rounded half up to the centavo.
 describe('orderMoney', () => {
   it('adds the lines and the delivery fee, and takes the commission from the goods only', () => {

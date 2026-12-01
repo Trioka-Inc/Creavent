@@ -58,7 +58,7 @@ describe("Slots tab (spec §3.4)", () => {
     })
   })
 
-  // Who sees slot prices (docs/prototype/02 P1).
+  // Who sees slot prices (docs/event-shop/02 P1).
   it("starts a new event on Approved vendors only", async () => {
     renderWithQuery(<EventSetupPage id={EVENT_ID} />)
 

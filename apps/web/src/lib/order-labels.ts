@@ -3,7 +3,7 @@ import type { DeliveryProvider, DeliveryStatus, OrderCanceledBy, OrderPaymentSta
 type Tone = "neutral" | "info" | "success" | "warning" | "danger"
 type Order = { status: OrderStatus; canceledBy: OrderCanceledBy | null; delivery?: { status: DeliveryStatus; riderAssignedAt: string | null } | null }
 
-// One badge per order for consumers and vendors (docs/prototype/02-flows-and-pages.md
+// One badge per order for consumers and vendors (docs/event-shop/02-flows-and-pages.md
 // §4.1): the order and its delivery together.
 const canceled = {
   consumer: { consumer: "Canceled by you", vendor: "Canceled by the customer" },

@@ -92,7 +92,7 @@ Checked at `/dev/market` (dev only) with the views **market, items, booth, sheet
 
 ## Screenshots
 
-In `docs/evidence/b3c/`, phones at 375 px (2x):
+In the prototype repo's `docs/evidence/b3c/` (not brought into Creavent), phones at 375 px (2x):
 - Before: `before-home-375.png`, `before-market-375.png`, `before-booth-375.png`
 - After: `after-home-375.png`, `after-home-375-shop-today.png`, `after-market-375.png`, `after-market-items-375.png`, `after-market-375-sticky-chips.png`, `after-booth-375.png`
 - Desktop: `after-market-1280.png`, `after-booth-1280.png`

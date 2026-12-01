@@ -60,7 +60,7 @@ export function googleReturn(next?: string) {
 export function homePath(me: MeResponse): string {
   if (me.needsLegal) return "/account/legal"
   if (me.isAdmin) return "/admin"
-  // A user with no role is a shopper (docs/prototype/00-overview.md §4).
+  // A user with no role is a shopper (docs/event-shop/00-overview.md §4).
   if (me.roles.length === 0) return "/"
   if (me.roles.some((r) => !hasFinishedOnboarding(me, r.role))) return "/onboarding"
   return me.roles.some((r) => r.role === "vendor") ? "/vendor" : "/organizer"

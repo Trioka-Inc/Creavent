@@ -1,6 +1,6 @@
 # deliveries
 
-The delivery provider interface (`docs/prototype/03-payments-and-delivery.md` §3, §4, §6, §7).
+The delivery provider interface (`docs/event-shop/03-payments-and-delivery.md` §3, §4, §6, §7).
 
 - `provider.ts`: the types (`Place`, `DeliveryJob`, `QuoteResult`, `BookResult`, `ProviderUpdate`, `DeliveryProvider`) and the registry `deliveryProviders()`, keyed by `delivery_provider`:
   - `staff_maxim`: manual. Its quote is `computeDeliveryFee`, and `book` always answers `needs_staff`, because staff book it in the Maxim app. No external calls.

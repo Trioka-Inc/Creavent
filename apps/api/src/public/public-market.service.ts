@@ -29,7 +29,7 @@ const marketInclude = {
   },
 } satisfies Prisma.EventInclude;
 
-// The market's online page (docs/prototype/01-data-and-api.md §5.2, 02 P3):
+// The market's online page (docs/event-shop/01-data-and-api.md §5.2, 02 P3):
 // the vendors with a reserved slot and their listed products. Cached by the
 // web app under the event's tags, which product changes refresh (01 §5.1).
 // Each counter stops here for the day (01 §5.2): the per-address limit can be dodged by calling the API directly,

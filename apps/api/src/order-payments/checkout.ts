@@ -7,7 +7,7 @@ import { changeOrderStatus } from '../orders/order-status.js';
 import { MAYA_OVER, mayaOutcome, type Maya } from './maya-client.js';
 import { applyMayaPayment, type Applied } from './order-payment-status.js';
 
-// Maya Checkout for an order's payment (docs/prototype/03-payments-and-delivery.md §2). Plain functions,
+// Maya Checkout for an order's payment (docs/event-shop/03-payments-and-delivery.md §2). Plain functions,
 // so the API (Pay, the consumer's check, cancels) and the worker (the every-minute check, pay_by) share them.
 export type Deps = { prisma: PrismaClient; outbox: OutboxService; maya: Maya };
 

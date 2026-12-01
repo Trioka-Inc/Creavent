@@ -16,7 +16,7 @@ export const UNDO_SECONDS = 10
 type Held = { order: VendorOrder; until: number; setAsideUntil: number; error?: string; sending?: boolean }
 
 // The full-screen new-order alert and the "Order accepted" confirmation
-// (docs/prototype/02-flows-and-pages.md P6, §3.2, §3.7; 03 §8.1). One frame:
+// (docs/event-shop/02-flows-and-pages.md P6, §3.2, §3.7; 03 §8.1). One frame:
 // it slides up over any vendor page and closes faster than it opens; Accept
 // turns it into the confirmation with a 200 ms crossfade in place. A solid
 // background on phones, so the page under it can't be mistaken for it. With
