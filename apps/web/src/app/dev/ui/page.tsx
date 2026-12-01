@@ -70,7 +70,7 @@ export default function DevUiPage() {
           <p className="text-h3">Pasalubong and Handmade Fair</p>
           <p className="text-body-lg">Stalls of ukay-ukay, vintage denim, local crafts, plants and street food.</p>
           <p className="text-body">Pay the slot fee by Fri, Nov 13 · 9 AM to keep your spot.</p>
-          <p className="text-sm text-muted">Flea market · Damosa Gateway</p>
+          <p className="text-sm text-muted">Flea market · Lantaw Covered Court</p>
           <p className="text-label">Slot size</p>
           <p className="text-eyebrow text-muted">Step 2 of 4</p>
           <p className="text-cap text-muted">Updated 2 hours ago</p>
@@ -157,7 +157,7 @@ export default function DevUiPage() {
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="text-h3">Matina Night Flea</h3>
                 <p className="flex items-center gap-1.5 text-sm text-muted"><ClockIcon aria-hidden="true" className="size-4" />Sat, Nov 14 · 5 PM to 11 PM</p>
-                <p className="flex items-center gap-1.5 text-sm text-muted"><MapPinIcon aria-hidden="true" className="size-4" />Matina Town Square</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted"><MapPinIcon aria-hidden="true" className="size-4" />Sampaguita Event Grounds</p>
               </div>
             </div>
           </Card>
@@ -200,7 +200,7 @@ export default function DevUiPage() {
           </Field>
           <Field label="Mobile number" htmlFor="mobile" optional>
             <InputPrefix prefix="+63">
-              <Input id="mobile" inputMode="tel" placeholder="917 123 4567" />
+              <Input id="mobile" inputMode="tel" placeholder="900 000 0000" />
             </InputPrefix>
           </Field>
           <Field label="About your shop" htmlFor="about" required>
@@ -292,7 +292,7 @@ export default function DevUiPage() {
           <StickyActionBar className="static">
             <div className="min-w-0 flex-1">
               <p className="text-label font-semibold">Sat, Dec 12 · 9 AM</p>
-              <p className="text-cap text-muted">Bajada Covered Court</p>
+              <p className="text-cap text-muted">Banaba Covered Court</p>
             </div>
             <Button>Get directions</Button>
           </StickyActionBar>

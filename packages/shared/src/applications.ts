@@ -77,12 +77,15 @@ export const applyFormSchema = z.object({
           label: z.string(),
           sizeLabel: z.string().nullable(),
           note: z.string().nullable(),
-          price: z.number().nullable(),
+          // Left out when the viewer may not see prices (pricesHidden).
+          price: z.number().nullable().optional(),
           taken: z.boolean(),
         }),
       ),
     }),
   ),
+  // Slot prices are left out for this viewer: "Price shared after approval".
+  pricesHidden: z.boolean(),
 });
 export type ApplyForm = z.infer<typeof applyFormSchema>;
 
@@ -174,5 +177,6 @@ export const applicationSlotsSchema = z.object({
   preferredSlotIds: z.array(z.uuid()),
   vendorFloorPlanUrl: z.string().nullable(),
   slotGroups: applyFormSchema.shape.slotGroups,
+  pricesHidden: z.boolean(),
 });
 export type ApplicationSlots = z.infer<typeof applicationSlotsSchema>;

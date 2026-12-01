@@ -201,6 +201,37 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     })
   })
 
+  // On approved_vendors events the API leaves slot prices out (docs/prototype/02 P1).
+  function hiddenForm(overrides: Parameters<typeof applyFormFixture>[0] = {}) {
+    const form = applyFormFixture({ pricesHidden: true, ...overrides })
+    for (const s of form.slotGroups.flatMap((g) => g.slots)) delete s.price
+    return form
+  }
+
+  it("lets a vendor pick a slot without its price, and says when they see it", async () => {
+    serve(hiddenForm())
+    renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)
+
+    const tile = await screen.findByRole("button", { name: "B-01, open" })
+    expect(tile).toHaveAttribute("title", "2 × 2 m, Price shared after approval")
+    await userEvent.click(tile)
+    const summary = screen.getByRole("complementary", { name: "Your application" })
+    expect(within(summary).getByText("B-01")).toBeInTheDocument()
+    expect(within(summary).getByText("Price shared after approval")).toBeInTheDocument()
+    expect(within(summary).queryByText(/₱/)).not.toBeInTheDocument()
+    expect(within(summary).getByText(/You see it before you pay, and you can still release the slot then\./)).toBeInTheDocument()
+    expect(within(summary).getByRole("link", { name: "the event page" })).toHaveAttribute("href", "/events/lanang-holiday-flea")
+  })
+
+  it("says the price is shared after approval when the organizer assigns slots", async () => {
+    serve(hiddenForm({ event: { ...applyFormFixture().event, preferredSlots: false }, slotGroups: [] }))
+    renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)
+
+    const summary = await screen.findByRole("complementary", { name: "Your application" })
+    expect(within(summary).getByText("Price shared after approval")).toBeInTheDocument()
+    expect(within(summary).queryByText("Set by the organizer")).not.toBeInTheDocument()
+  })
+
   it("hides the preferred slot section when the organizer assigns slots", async () => {
     serve(applyFormFixture({ event: { ...applyFormFixture().event, preferredSlots: false }, slotGroups: [] }))
     renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)

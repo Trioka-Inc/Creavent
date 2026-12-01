@@ -17,7 +17,7 @@ RUN apt-get update \
 RUN corepack enable
 WORKDIR /app
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@creavent/api..." \
+RUN pnpm install --frozen-lockfile --prod=false --filter "@creavent/api..." \
   && pnpm --filter @creavent/api exec prisma generate \
   && pnpm --filter "@creavent/api..." run build
 

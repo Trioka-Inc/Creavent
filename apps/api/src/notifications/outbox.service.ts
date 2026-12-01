@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { fromPrisma } from 'pg-boss';
+import { fromPrisma, type SendOptions } from 'pg-boss';
 import type { NotificationType, Prisma } from '../generated/prisma/client.js';
 import type { Tx } from '../prisma/prisma.service.js';
 import { BossService, SEND_EMAIL_QUEUE } from './boss.service.js';
@@ -29,5 +29,11 @@ export class OutboxService {
       { db: fromPrisma(tx) },
     );
     return email;
+  }
+
+  // A job sent in the transaction of the change that needs it, as the email above (03 §3.3: book-delivery).
+  async sendJob(tx: Tx, queue: string, data: object, options: SendOptions = {}) {
+    const boss = await this.boss.get();
+    return boss.send(queue, data, { ...options, db: fromPrisma(tx) });
   }
 }

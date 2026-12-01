@@ -49,6 +49,23 @@ export function useApprovalDetail(userId: string, kind: ApprovalKind = "organize
   })
 }
 
+// The staff delivery console's lists (docs/prototype/02-flows-and-pages.md P9). The menu and the overview
+// read the Needs staff count from the same cache, so a step saved on a delivery updates them too.
+export function deliveriesQuery(view: "needs_staff" | "active") {
+  return {
+    queryKey: ["admin", "deliveries", view],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/api/admin/deliveries", { params: { query: { view } } })
+      if (!data) throw new Error(`GET /api/admin/deliveries failed with ${response.status}`)
+      return { ...data, receivedAt: Date.now() }
+    },
+  }
+}
+
+export function useNeedsStaffCount(enabled = true) {
+  return useQuery({ ...deliveriesQuery("needs_staff"), enabled, select: (d) => d.counts.needsStaff })
+}
+
 export const reportsKey = ["admin", "reports"] as const
 
 export function useReportGroups(status: "open" | "resolved", enabled = true) {

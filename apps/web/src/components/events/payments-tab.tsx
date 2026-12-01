@@ -61,7 +61,7 @@ export function PaymentsTab({ setup }: { setup: EventSetup }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
       <div className="flex flex-col gap-6">
         {setup.payments.methods.length === 0 && (
           <Alert tone="warning">Add at least one way vendors can pay you, then you can open this event to vendors.</Alert>

@@ -115,13 +115,13 @@ function Setup({ setup }: { setup: EventSetup }) {
             <TabsTrigger
               key={t.id}
               value={t.id}
-              className="h-11 rounded-pill border border-border-strong bg-surface px-4 text-ink hover:text-ink data-active:border-inverse data-active:bg-inverse data-active:text-on-inverse md:h-10"
+              className="h-11 rounded-pill border border-border-strong bg-surface px-4 text-ink hover:text-ink data-active:border-inverse data-active:bg-inverse data-active:text-on-inverse data-active:hover:text-on-inverse"
             >
               {t.label}
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="details">
+        <TabsContent value="details" className="@container">
           <DetailsTab setup={setup} />
         </TabsContent>
         <TabsContent value="requirements">

@@ -18,7 +18,7 @@ export class VendorApplicationsController {
   @Get('vendor/events/:slug/apply')
   @ResponseSchema(applyFormSchema)
   form(@CurrentUser() user: SessionUser, @Param('slug') slug: string) {
-    return this.applications.form(user.id, slug);
+    return this.applications.form(user, slug);
   }
 
   @Post('vendor/events/:slug/applications')
@@ -65,7 +65,7 @@ export class VendorApplicationsController {
   @Get('vendor/applications/:id/slots')
   @ResponseSchema(applicationSlotsSchema)
   slots(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.applications.slots(user.id, id);
+    return this.applications.slots(user, id);
   }
 
   @Put('vendor/applications/:id/preference')

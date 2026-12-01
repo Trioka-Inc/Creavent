@@ -37,7 +37,7 @@ async function verificationLink(email: string) {
   throw new Error(`No verification email for ${email}`)
 }
 
-async function signUp(page: Page, who: { name: string; email: string }, role: "Run events" | "Sell at events") {
+async function signUp(page: Page, who: { name: string; email: string }, role: "Run events" | "Sell") {
   await page.goto("/signup")
   // Retried until React has hydrated the page (slow on a dev server).
   await expect(async () => {
@@ -147,10 +147,10 @@ test("a vendor gets a confirmed spot", async ({ browser }) => {
   await org.getByRole("button", { name: "Continue" }).click()
   await org.getByLabel("Organizer name").fill(organizer.page)
   await org.getByRole("button", { name: "Continue" }).click()
-  await org.getByLabel("Mobile number").fill("0917 482 1093")
+  await org.getByLabel("Mobile number").fill("0900 000 1093")
   await org.getByLabel("Contact email").fill(organizer.email)
   await org.getByRole("button", { name: "Continue" }).click()
-  await org.getByLabel("Link to your page or a past event").fill("https://www.facebook.com/e2eflea")
+  await org.getByLabel("Link to your page or a past event").fill("https://facebook.example.test/e2e-flea")
   await org.getByRole("button", { name: "Add link" }).click()
   await org.getByRole("button", { name: "Submit for review" }).click()
   await expect(org.getByText("Pending review").first()).toBeVisible()
@@ -188,7 +188,7 @@ test("a vendor gets a confirmed spot", async ({ browser }) => {
     addressLine: "Lanang",
     city: "Davao City",
     coverFileId: cover,
-    vendorContactInfo: "Erin · 0917 482 1093",
+    vendorContactInfo: "Erin · 0900 000 1093",
     applicationsCloseAt: "",
     ingressInfo: "From 3 PM, Gate 2",
   })
@@ -199,7 +199,7 @@ test("a vendor gets a confirmed spot", async ({ browser }) => {
   await api(org, "PUT", `/api/organizer/events/${eventId}/policy`, { text: "Pay within 24 hours of assignment." })
   await api(org, "PUT", `/api/organizer/events/${eventId}/payments`, {
     deadlineHours: 24,
-    methods: [{ channel: "gcash", accountName: "Erin O.", accountNumber: "0917 482 1093", qrFileId: null, notes: "" }],
+    methods: [{ channel: "gcash", accountName: "Erin O.", accountNumber: "0900 000 1093", qrFileId: null, notes: "" }],
   })
   await api(org, "POST", `/api/organizer/events/${eventId}/slots/row`, { section: "Main walkway", prefix: "A", from: "01", to: "03", sizeLabel: "2 × 2 m", price: 800 })
   await org.reload()
@@ -209,13 +209,13 @@ test("a vendor gets a confirmed spot", async ({ browser }) => {
 
   // 4. The vendor signs up, onboards, and applies.
   const ven = await browser.newPage()
-  await signUp(ven, vendor, "Sell at events")
+  await signUp(ven, vendor, "Sell")
   await ven.getByRole("button", { name: "Continue" }).click()
   await ven.getByLabel("Shop name").fill(vendor.shop)
   await ven.getByRole("button", { name: "Preloved clothing" }).click()
   await ven.getByRole("button", { name: "Continue" }).click()
   await ven.getByRole("button", { name: "Skip for now" }).click()
-  await ven.getByLabel("Mobile number").fill("0918 123 4567")
+  await ven.getByLabel("Mobile number").fill("0900 000 4567")
   await ven.getByRole("button", { name: "Finish setup" }).click()
   await expect(ven.getByRole("link", { name: "Go to your dashboard" })).toBeVisible()
 

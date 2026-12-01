@@ -4,8 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
 import { renderWithQuery } from "@/test-utils"
+import { marketProduct, marketVendor } from "@/components/market/fixtures"
+
 import { card, listingFixture } from "./fixtures"
 import { EventRow, ListingView } from "./listing-view"
+import { ShopToday } from "./shop-today"
 
 vi.mock("@/lib/api", () => ({ api: { GET: vi.fn() } }))
 
@@ -18,6 +21,16 @@ beforeEach(() => {
 
 // Feature 4.3: the event listing at / (spec §7.3, flow 10, mockup ListingP4).
 describe("ListingView, list", () => {
+  it("shows Shop today above the filters when a market with an online shop runs today", () => {
+    const market = card("Kalachuchi Weekday Market", "2026-11-12", "2026-11-18", { shopOnline: true })
+    const vendors = [marketVendor("Lola's Ukay", "K-01", [marketProduct("Denim jacket")])]
+    renderWithQuery(<ListingView listing={listingFixture()} query={{}} shopToday={<ShopToday markets={[{ event: market, vendors }]} />} />)
+
+    const shopToday = screen.getByRole("region", { name: "Shop today" })
+    expect(within(shopToday).getByRole("article", { name: "Lola's Ukay" })).toBeInTheDocument()
+    expect(shopToday.compareDocumentPosition(screen.getByRole("navigation", { name: "Event type" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("groups events as This weekend, Next weekend, and Later, each linking to its page", () => {
     renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
 
@@ -58,6 +71,13 @@ describe("ListingView, list", () => {
     )
 
     expect(screen.getByText("by Kape Kalinaw")).toBeInTheDocument()
+  })
+
+  it("tags markets that have products online with Shop online (02 §3.1)", () => {
+    renderWithQuery(<ListingView listing={listingFixture({ events: [card("Matina Night Flea", "2026-11-14", "2026-11-14", { shopOnline: true }), card("Lanang Vintage Swap", "2026-11-21")] })} query={{}} />)
+
+    expect(within(screen.getByRole("link", { name: /Matina Night Flea/ })).getByText("Shop online")).toBeInTheDocument()
+    expect(within(screen.getByRole("link", { name: /Lanang Vintage Swap/ })).queryByText("Shop online")).not.toBeInTheDocument()
   })
 
   it("keeps the search words in the box", () => {

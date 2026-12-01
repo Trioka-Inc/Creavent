@@ -47,6 +47,30 @@
   }
 }
 
+/* A new order card arrives with an 8 px drop, and leaves its section with an
+ * 8 px shift out (docs/prototype/02-flows-and-pages.md §3.7). */
+@keyframes cv-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes cv-leave {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* A step that is done gets its check from 0.9 (02 §3.7). */
+@keyframes cv-check {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
 @keyframes cv-sheet {
   from {
     transform: translateY(100%);

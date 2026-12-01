@@ -58,7 +58,7 @@ describe('event payments', () => {
   const gcash = (overrides: Record<string, unknown> = {}) => ({
     channel: 'gcash',
     accountName: 'Joanna L.',
-    accountNumber: '0928 115 7720',
+    accountNumber: '0900 000 7720',
     qrFileId: null,
     notes: null,
     ...overrides,
@@ -85,7 +85,7 @@ describe('event payments', () => {
     expect(res.status).toBe(200);
     expect(res.body.payments.deadlineHours).toBe(48);
     expect(res.body.payments.methods).toMatchObject([
-      { channel: 'gcash', label: 'GCash, Joanna L.', accountNumber: '0928 115 7720', qr: null },
+      { channel: 'gcash', label: 'GCash, Joanna L.', accountNumber: '0900 000 7720', qr: null },
       { channel: 'bank', label: 'Bank transfer, Joanna Lim', notes: 'BPI' },
     ]);
   });

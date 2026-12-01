@@ -77,7 +77,7 @@ export function RoleStep({ me, wanted }: { me: MeResponse; wanted: RoleType | nu
         })}
       </div>
       <p className="text-sm text-muted">
-        Just here to shop? You don&apos;t need an account. <Link href="/" className="text-ink underline underline-offset-2">Browse events</Link>
+        Just here to shop? Your account is all you need to order. <Link href="/" className="text-ink underline underline-offset-2">Browse events</Link>
       </p>
       {error && <Alert tone="danger">{error}</Alert>}
       <StepActions>

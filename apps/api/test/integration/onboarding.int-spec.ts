@@ -202,11 +202,11 @@ describe('onboarding', () => {
 
       const res = await browser
         .put('/api/onboarding/vendor/contact')
-        .send({ phone: '917 482 1093', socialLinks: ['facebook.com/lolasukay.dvo'] });
+        .send({ phone: '900 000 1093', socialLinks: ['example.test/lolas-ukay'] });
 
       expect(res.status).toBe(200);
-      expect(res.body.phone).toBe('+639174821093');
-      expect(res.body.vendor.socialLinks).toEqual(['https://facebook.com/lolasukay.dvo']);
+      expect(res.body.phone).toBe('+639000001093');
+      expect(res.body.vendor.socialLinks).toEqual(['https://example.test/lolas-ukay']);
       expect((await roleOf(user.id, 'vendor')).onboardingStep).toBe(4);
     });
 
@@ -268,7 +268,7 @@ describe('onboarding', () => {
 
       const res = await browser
         .put('/api/onboarding/organizer/contact')
-        .send({ phone: '09176502281', contactEmail: 'bazaarngmintal@example.com' });
+        .send({ phone: '09000002281', contactEmail: 'bazaarngmintal@example.com' });
 
       expect(res.status).toBe(200);
       expect(res.body.organizer.contactEmail).toBe('bazaarngmintal@example.com');
@@ -278,7 +278,7 @@ describe('onboarding', () => {
     async function readyForApproval() {
       const s = await organizerWithRole();
       await s.browser.put('/api/onboarding/organizer/page').send(page);
-      await s.browser.put('/api/onboarding/organizer/contact').send({ phone: '09176502281', contactEmail: 'b@example.com' });
+      await s.browser.put('/api/onboarding/organizer/contact').send({ phone: '09000002281', contactEmail: 'b@example.com' });
       return s;
     }
 
@@ -287,10 +287,10 @@ describe('onboarding', () => {
 
       const res = await browser
         .post('/api/onboarding/organizer/approval')
-        .send({ socialLinks: ['facebook.com/bazaarngmintal'], submit: true });
+        .send({ socialLinks: ['facebook.example.test/bazaar-ng-mintal'], submit: true });
 
       expect(res.status).toBe(200);
-      expect(res.body.organizer).toMatchObject({ approvalStatus: 'pending_review', socialLinks: ['https://facebook.com/bazaarngmintal'] });
+      expect(res.body.organizer).toMatchObject({ approvalStatus: 'pending_review', socialLinks: ['https://facebook.example.test/bazaar-ng-mintal'] });
       const role = await roleOf(user.id, 'organizer');
       expect(role.approvalSubmittedAt).not.toBeNull();
       expect(role.onboardingStep).toBe(4);
@@ -341,18 +341,18 @@ describe('onboarding', () => {
       'keeps the reviewed name, link, and links fixed while %s',
       async (approvalStatus) => {
         const { user, browser } = await readyForApproval();
-        await browser.post('/api/onboarding/organizer/approval').send({ socialLinks: ['facebook.com/real'], submit: false });
+        await browser.post('/api/onboarding/organizer/approval').send({ socialLinks: ['facebook.example.test/real-page'], submit: false });
         await prisma.userRole.update({ where: { userId_role: { userId: user.id, role: 'organizer' } }, data: { approvalStatus } });
 
         const renamed = await browser.put('/api/onboarding/organizer/page').send({ ...page, displayName: 'Someone Famous' });
-        const relinked = await browser.post('/api/onboarding/organizer/approval').send({ socialLinks: ['facebook.com/other'], submit: false });
+        const relinked = await browser.post('/api/onboarding/organizer/approval').send({ socialLinks: ['facebook.example.test/other-page'], submit: false });
         const aboutOnly = await browser.put('/api/onboarding/organizer/page').send({ ...page, about: 'Now twice a month.' });
 
         expect(renamed.status).toBe(409);
         expect(relinked.status).toBe(409);
         expect(aboutOnly.status).toBe(200);
         const profile = await prisma.organizerProfile.findUniqueOrThrow({ where: { userId: user.id } });
-        expect(profile).toMatchObject({ displayName: 'Bazaar ng Mintal', socialLinks: ['https://facebook.com/real'], about: 'Now twice a month.' });
+        expect(profile).toMatchObject({ displayName: 'Bazaar ng Mintal', socialLinks: ['https://facebook.example.test/real-page'], about: 'Now twice a month.' });
       },
     );
 

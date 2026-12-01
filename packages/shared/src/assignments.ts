@@ -258,6 +258,9 @@ export const vendorDashboardSchema = z.object({
       vendorFloorPlanUrl: z.string().nullable(),
     })
     .nullable(),
+  // A confirmed slot at an upcoming announced market, and no listed products:
+  // "Add products so customers can order from your booth at <event>".
+  productsNudge: z.object({ eventName: z.string() }).nullable(),
   // Events open to vendors that accept the vendor's categories.
   openEvents: z.array(z.object({ slug: z.string(), name: z.string(), startDate: z.string().nullable(), endDate: z.string().nullable(), applicationsCloseAt: z.string().nullable(), applied: z.boolean() })),
 });

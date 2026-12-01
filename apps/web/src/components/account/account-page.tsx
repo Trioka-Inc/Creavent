@@ -10,6 +10,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
+import { AddressesSection } from "@/components/addresses/addresses-section"
 import { PasswordInput } from "@/components/auth/password-input"
 import { PictureEditor } from "@/components/profile/parts"
 import { Alert } from "@/components/ui/alert"
@@ -32,6 +33,7 @@ const monthYear = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", mo
 
 const sections = [
   ["me", "Personal details"],
+  ["addresses", "Delivery addresses"],
   ["signin", "Email and sign-in"],
   ["roles", "Roles"],
   ["legal", "Terms and privacy"],
@@ -425,7 +427,8 @@ function Legal({ details }: { details?: AccountDetails }) {
   )
 }
 
-// /account (mockup Account): personal details, email and sign-in, roles, and
+// /account (mockup Account): personal details, delivery addresses
+// (docs/prototype/02-flows-and-pages.md P4), email and sign-in, roles, and
 // terms and privacy.
 export function AccountPage() {
   const { data: me } = useMe()
@@ -450,6 +453,9 @@ export function AccountPage() {
         </nav>
         <div className="flex max-w-[760px] min-w-0 flex-1 flex-col gap-5">
           <PersonalDetails me={me} />
+          <Section id="addresses" title="Delivery addresses" intro="Where riders bring the orders you place at markets.">
+            <AddressesSection />
+          </Section>
           <SignIn me={me} details={details} />
           <Roles me={me} details={details} />
           <Legal details={details} />

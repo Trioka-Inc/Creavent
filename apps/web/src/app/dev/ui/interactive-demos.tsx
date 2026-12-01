@@ -20,6 +20,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Segmented, SegmentedItem } from "@/components/ui/segmented"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Switch } from "@/components/ui/switch"
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const filters = [
@@ -82,6 +83,12 @@ export function InteractiveDemos() {
           <Checkbox defaultChecked />
           <span className="text-sm">I am 18 or older and agree to the Terms and Privacy notice.</span>
         </ChoiceCard>
+        <div className="flex items-center gap-3">
+          <Switch id="demo-switch" />
+          <label htmlFor="demo-switch" className="text-sm">
+            Sold out today
+          </label>
+        </div>
         <Field label="Event type" htmlFor="event-type" className="max-w-xl">
           <Select defaultValue="flea">
             <SelectTrigger id="event-type"><SelectValue /></SelectTrigger>

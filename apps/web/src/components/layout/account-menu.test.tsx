@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -38,10 +38,30 @@ describe("AccountMenu", () => {
     expect(screen.getByRole("menuitem", { name: "Admin" })).toHaveAttribute("href", "/admin")
   })
 
+  // The top bar cuts a long name short or hides it, so the full name stays in
+  // the button's name and is the first line of the menu.
+  it("keeps a long name whole for screen readers and at the top of the menu", async () => {
+    const name = "Maria Concepcion Villanueva-Santos de los Reyes Tiangge Davao Owner"
+    renderWithQuery(<AccountMenu user={{ name, initials: "MO", roles: ["vendor", "organizer"] }} />)
+
+    await userEvent.click(screen.getByRole("button", { name: `Account menu, ${name}` }))
+
+    expect(within(screen.getByRole("menu")).getByText(name)).toBeInTheDocument()
+  })
+
   it("always has Account and Log out", async () => {
     await open(user([]))
 
     expect(screen.getByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/account")
     expect(screen.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument()
+  })
+
+  // Any signed-in user can order (docs/prototype/02-flows-and-pages.md §3.4).
+  it("has Your orders above Account", async () => {
+    await open(user([]))
+
+    const items = screen.getAllByRole("menuitem").map((i) => i.textContent)
+    expect(screen.getByRole("menuitem", { name: "Your orders" })).toHaveAttribute("href", "/orders")
+    expect(items.indexOf("Your orders")).toBe(items.indexOf("Account") - 1)
   })
 })

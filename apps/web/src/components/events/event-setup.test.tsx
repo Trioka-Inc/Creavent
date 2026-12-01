@@ -59,8 +59,17 @@ describe("Details tab", () => {
     expect(await screen.findByLabelText("Event name")).toHaveValue("Matina Night Flea, January")
     expect(screen.getByLabelText("Start date")).toHaveValue("2027-01-16")
     expect(screen.getByLabelText("Opens")).toHaveValue("17:00")
-    expect(screen.getByLabelText("Venue name")).toHaveValue("Matina Town Square")
+    expect(screen.getByLabelText("Venue name")).toHaveValue("Sampaguita Event Grounds")
     expect(screen.getByText("Runs 1 day: Sat, Jan 16 · 5 PM to 11 PM")).toBeInTheDocument()
+  })
+
+  it("has the venue map pin under the venue, saved on its own", async () => {
+    renderWithQuery(<EventSetupPage id={EVENT_ID} />)
+
+    const panel = await screen.findByRole("region", { name: "Venue map pin" })
+    expect(within(panel).getByRole("button", { name: "Set the venue pin" })).toBeInTheDocument()
+    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby") && document.getElementById(r.getAttribute("aria-labelledby")!)?.textContent)
+    expect(regions.indexOf("Venue map pin")).toBe(regions.indexOf("Venue") + 1)
   })
 
   it("steps every time picker by 5 minutes", async () => {

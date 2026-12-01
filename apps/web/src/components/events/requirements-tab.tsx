@@ -61,7 +61,7 @@ export function RequirementsTab({ setup }: { setup: EventSetup }) {
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
       <div className="flex flex-col gap-6">
         <SetupPanel
           title="Accepted categories"
@@ -102,11 +102,11 @@ export function RequirementsTab({ setup }: { setup: EventSetup }) {
           intro="You review them before approving. Only you, the vendor, and Creavent admins can open them. They're deleted 90 days after the event."
         >
           {docs.length > 0 && (
-            <ul className="flex flex-col gap-4">
+            <ul className="@container flex flex-col gap-4">
               {docs.map((d, i) => {
                 const n = i + 1
                 return (
-                  <li key={d.id ?? `new-${i}`} className="flex flex-col gap-3 rounded-md border border-border p-3 md:flex-row md:items-end">
+                  <li key={d.id ?? `new-${i}`} className="flex flex-col gap-3 rounded-md border border-border p-3 @min-[34rem]:flex-row @min-[34rem]:items-end">
                     <div className="flex flex-1 flex-col gap-2">
                       <Label htmlFor={`doc-${i}`}>Document {n}</Label>
                       <Input
@@ -117,7 +117,7 @@ export function RequirementsTab({ setup }: { setup: EventSetup }) {
                         onChange={(e) => setDocs((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                       />
                     </div>
-                    <div className="flex flex-col gap-2 md:w-56">
+                    <div className="flex flex-col gap-2 @min-[34rem]:w-56">
                       <Label htmlFor={`doc-who-${i}`}>Who uploads it</Label>
                       <select
                         id={`doc-who-${i}`}

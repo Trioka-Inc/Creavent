@@ -4,6 +4,7 @@ import { writeAuditLog } from '../audit/audit-log.js';
 import { changeApprovalStatus } from '../approvals/approval-status.js';
 import { appConfig } from '../config.js';
 import { OutboxService } from '../notifications/outbox.service.js';
+import { cancelOpenOrders } from '../orders/order-status.js';
 import type { Tx } from '../prisma/prisma.service.js';
 import { tags } from '../public/tags.js';
 
@@ -41,6 +42,8 @@ export class ModerationService {
       changes: { moderationState: { from: 'visible', to: 'hidden' } },
       reason,
     });
+    // Nobody can order at a hidden event, so its open orders end (00 §4).
+    await cancelOpenOrders(tx, this.outbox, { eventId }, 'The event was hidden', adminId);
     const host = (event.organizerProfile ?? event.hostVendorProfile)!.user;
     const config = appConfig();
     if (options.notify !== false) {
@@ -115,6 +118,7 @@ export class ModerationService {
     if (role === 'vendor' && found.user.vendorProfile) {
       const profileId = found.user.vendorProfile.id;
       refresh.push(...(await vendorPageTags(tx, profileId)));
+      await cancelOpenOrders(tx, this.outbox, { vendorProfileId: profileId }, 'The vendor is unavailable', adminId);
       // No other vendor depends on a pop-up, so it is hidden with the
       // suspension (spec §4.7). The vendor sees the reason in the app.
       for (const event of await announcedPopups(tx, profileId)) refresh.push(...(await this.hideEvent(tx, adminId, event.id, reason, { notify: false })));

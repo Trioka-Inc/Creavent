@@ -28,6 +28,8 @@ import { assertVisible } from './organizer-applications.service.js';
 import { vendorProfile } from './vendor-profile.js';
 import { ACTIVE, preferenceStates, slotLabel, sortedSlots, takenSlotIds } from './slot-status.js';
 import { organizerOf } from '../events/event-status.js';
+import { eventsWithVisiblePrices } from '../events/slot-prices.js';
+import type { SessionUser } from '../auth/auth.guard.js';
 
 type Db = Tx | PrismaService;
 
@@ -51,9 +53,10 @@ export class VendorApplicationsService {
     private readonly payments: PaymentsService,
   ) {}
 
-  async form(userId: string, slug: string): Promise<ApplyForm> {
-    const vendor = await vendorProfile(this.prisma, userId);
+  async form(viewer: SessionUser, slug: string): Promise<ApplyForm> {
+    const vendor = await vendorProfile(this.prisma, viewer.id);
     const event = await visibleEvent(this.prisma, slug);
+    const showPrices = (await eventsWithVisiblePrices(this.prisma, viewer, [event])).has(event.id);
     const approved = await approvedPerCategory(this.prisma, event.id);
     const mine = new Set(vendor.categories.map((c) => c.categoryId));
     const categories = event.categories
@@ -94,7 +97,8 @@ export class VendorApplicationsService {
         categoryName: d.category?.name ?? null,
         required: d.isRequired,
       })),
-      slotGroups: preferred ? await this.slotGroups(this.prisma, event) : [],
+      slotGroups: preferred ? await this.slotGroups(this.prisma, event, showPrices) : [],
+      pricesHidden: !showPrices,
     };
   }
 
@@ -213,7 +217,7 @@ export class VendorApplicationsService {
   async dashboard(userId: string): Promise<VendorDashboard> {
     const vendor = await vendorProfile(this.prisma, userId, { read: true });
     const now = new Date();
-    const [due, confirmed, { applications }] = await Promise.all([
+    const [due, confirmed, { applications }, nudgeAt, listed] = await Promise.all([
       this.prisma.slotAssignment.findMany({
         where: { vendorProfileId: vendor.id, status: 'assigned', payment: { status: { in: ['pending', 'rejected'] } } },
         include: { slots: { include: { slot: true } }, payment: true, event: { include: { organizerProfile: true } } },
@@ -225,6 +229,13 @@ export class VendorApplicationsService {
         orderBy: { event: { startsAt: 'asc' } },
       }),
       this.list(userId),
+      // The products nudge (docs/prototype/02-flows-and-pages.md §3.3).
+      this.prisma.slotAssignment.findFirst({
+        where: { vendorProfileId: vendor.id, status: 'reserved', event: { endsAt: { gte: now }, status: 'announced' } },
+        select: { event: { select: { name: true } } },
+        orderBy: { event: { startsAt: 'asc' } },
+      }),
+      this.prisma.product.count({ where: { vendorProfileId: vendor.id, isActive: true, deletedAt: null } }),
     ]);
     const mine = vendor.categories.map((c) => c.categoryId);
     const open = await this.prisma.event.findMany({
@@ -268,6 +279,7 @@ export class VendorApplicationsService {
             vendorFloorPlanUrl: confirmed.event.vendorFloorPlanFile ? this.files.url(confirmed.event.vendorFloorPlanFile.storageKey) : null,
           }
         : null,
+      productsNudge: nudgeAt && listed === 0 ? { eventName: nudgeAt.event.name } : null,
       openEvents: open.map((e) => ({
         slug: e.slug,
         name: e.name,
@@ -419,9 +431,10 @@ export class VendorApplicationsService {
   }
 
   // Open and taken slots, for picking a new preference.
-  async slots(userId: string, applicationId: string): Promise<ApplicationSlots> {
-    const { application } = await this.ownApplication(this.prisma, userId, applicationId, false);
+  async slots(viewer: SessionUser, applicationId: string): Promise<ApplicationSlots> {
+    const { application } = await this.ownApplication(this.prisma, viewer.id, applicationId, false);
     const event = await this.prisma.event.findUniqueOrThrow({ where: { id: application.eventId }, include: eventInclude });
+    const showPrices = (await eventsWithVisiblePrices(this.prisma, viewer, [event])).has(event.id);
     const active = await this.prisma.slotAssignment.findFirst({
       where: { applicationId, status: { in: [...ACTIVE] } },
       include: { slots: { include: { slot: true } } },
@@ -432,7 +445,8 @@ export class VendorApplicationsService {
       slotsRequested: application.slotsRequested,
       preferredSlotIds: preferred.map((p) => p.slotId),
       vendorFloorPlanUrl: event.vendorFloorPlanFile ? this.files.url(event.vendorFloorPlanFile.storageKey) : null,
-      slotGroups: await this.slotGroups(this.prisma, event),
+      slotGroups: await this.slotGroups(this.prisma, event, showPrices),
+      pricesHidden: !showPrices,
     };
   }
 
@@ -474,7 +488,8 @@ export class VendorApplicationsService {
   }
 
   // The event's slots by section, each open or taken (spec §4.3).
-  private async slotGroups(db: Db, event: ApplyEvent) {
+  // Prices are left out when the viewer may not see them (docs/prototype/01 §4).
+  private async slotGroups(db: Db, event: ApplyEvent, showPrices: boolean) {
     const taken = await takenSlotIds(db, event.id);
     const fallback = event.defaultSlotPrice === null ? null : Number(event.defaultSlotPrice);
     return groupSlots(event.slots).map((g) => ({
@@ -484,7 +499,7 @@ export class VendorApplicationsService {
         label: x.label,
         sizeLabel: x.sizeLabel,
         note: x.note,
-        price: x.price === null ? fallback : Number(x.price),
+        ...(showPrices ? { price: x.price === null ? fallback : Number(x.price) } : {}),
         taken: taken.has(x.id),
       })),
     }));

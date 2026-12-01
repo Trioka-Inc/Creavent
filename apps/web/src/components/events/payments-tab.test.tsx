@@ -26,7 +26,7 @@ describe("Payments tab (spec §6.1)", () => {
 
     expect(await screen.findByRole("heading", { name: "Option 1" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "GCash" })).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByLabelText("GCash number")).toHaveValue("0928 115 7720")
+    expect(screen.getByLabelText("GCash number")).toHaveValue("0900 000 7720")
     expect(screen.getByLabelText("Vendors pay within")).toHaveValue(24)
   })
 
@@ -49,7 +49,7 @@ describe("Payments tab (spec §6.1)", () => {
       body: {
         deadlineHours: 48,
         methods: [
-          { id: "a0a0a0a0-0000-4000-8000-000000000001", channel: "gcash", accountName: "Joanna L.", accountNumber: "0928 115 7720", qrFileId: null, notes: null },
+          { id: "a0a0a0a0-0000-4000-8000-000000000001", channel: "gcash", accountName: "Joanna L.", accountNumber: "0900 000 7720", qrFileId: null, notes: null },
           { channel: "bank", accountName: "Joanna Lim", accountNumber: "1234 5678 90", qrFileId: null, notes: "BPI" },
         ],
       },

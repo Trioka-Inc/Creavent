@@ -42,7 +42,7 @@ async function logIn(email = "maria@example.com", password = "ukaylover22") {
 }
 
 describe("LoginForm", () => {
-  it("signs in and sends a user with no role to onboarding", async () => {
+  it("signs in and sends a user with no role to the listing, since shoppers need no role", async () => {
     vi.mocked(authClient.signIn.email).mockResolvedValue({ data: {}, error: null } as never)
     meResponse(signedInMe)
     renderWithQuery(<LoginForm googleSignIn={false} />)
@@ -50,6 +50,19 @@ describe("LoginForm", () => {
     await logIn()
 
     expect(authClient.signIn.email).toHaveBeenCalledWith({ email: "maria@example.com", password: "ukaylover22" })
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/"))
+  })
+
+  it("sends a vendor in the middle of onboarding back to it", async () => {
+    vi.mocked(authClient.signIn.email).mockResolvedValue({ data: {}, error: null } as never)
+    meResponse({
+      ...signedInMe,
+      roles: [{ role: "vendor", approvalStatus: null, rejectionReason: null, onboardingStep: 2, suspended: false, suspensionReason: null }],
+    })
+    renderWithQuery(<LoginForm googleSignIn={false} />)
+
+    await logIn()
+
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"))
   })
 
@@ -98,13 +111,35 @@ describe("LoginForm", () => {
   })
 
   it("explains the lockout after too many tries", async () => {
-    vi.mocked(authClient.signIn.email).mockResolvedValue({ data: null, error: { status: 429 } } as never)
+    vi.mocked(authClient.signIn.email).mockResolvedValue({ data: null, error: { status: 429, code: "SIGN_IN_LOCKED" } } as never)
     renderWithQuery(<LoginForm googleSignIn={false} />)
 
     await logIn()
 
     expect(await screen.findByText(/Too many tries/)).toBeInTheDocument()
     expect(screen.getAllByRole("link", { name: /Forgot password|reset your password/ }).length).toBeGreaterThan(0)
+  })
+
+  it("explains the limit on sign-ins from one network, which a password reset doesn't lift", async () => {
+    vi.mocked(authClient.signIn.email).mockResolvedValue({ data: null, error: { status: 429, message: "Too many requests. Please try again later." } } as never)
+    renderWithQuery(<LoginForm googleSignIn={false} />)
+
+    await logIn()
+
+    expect(await screen.findByText("Too many sign-ins from this network. Wait 5 minutes, then try again.")).toBeInTheDocument()
+    expect(screen.queryByText(/Too many tries/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "reset your password" })).not.toBeInTheDocument()
+  })
+
+  it("starts Google sign-in back here, which checks the terms and goes on to the page that asked for it", async () => {
+    const { unmount } = renderWithQuery(<LoginForm googleSignIn next="/account" />)
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+    expect(authClient.signIn.social).toHaveBeenLastCalledWith({ provider: "google", callbackURL: "/login?next=%2Faccount" })
+    unmount()
+
+    renderWithQuery(<LoginForm googleSignIn />)
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+    expect(authClient.signIn.social).toHaveBeenLastCalledWith({ provider: "google", callbackURL: "/login" })
   })
 
   it("links to account creation for each role", () => {
@@ -166,6 +201,25 @@ describe("VerifyEmailResult", () => {
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding?role=organizer&confirmed=1"))
   })
 
+  it("sends a shopper back to the page they signed up from, or to the listing", async () => {
+    const { unmount } = renderWithQuery(<VerifyEmailResult error={null} role={null} next="/events/lanang-holiday-flea" />)
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/events/lanang-holiday-flea"))
+    unmount()
+
+    renderWithQuery(<VerifyEmailResult error={null} role={null} />)
+    await vi.waitFor(() => expect(replace).toHaveBeenLastCalledWith("/"))
+  })
+
+  it("keeps the shopper's page in a new link", async () => {
+    vi.mocked(authClient.sendVerificationEmail).mockResolvedValue({ data: {}, error: null } as never)
+    renderWithQuery(<VerifyEmailResult error="TOKEN_EXPIRED" role={null} next="/events/a?b=1" />)
+
+    await userEvent.type(screen.getByLabelText("Email"), "maria@example.com")
+    await userEvent.click(screen.getByRole("button", { name: "Send a new link" }))
+
+    expect(authClient.sendVerificationEmail).toHaveBeenCalledWith({ email: "maria@example.com", callbackURL: "/verify-email?next=%2Fevents%2Fa%3Fb%3D1" })
+  })
+
   it("says the link expired and sends a new one", async () => {
     vi.mocked(authClient.sendVerificationEmail).mockResolvedValue({ data: {}, error: null } as never)
     renderWithQuery(<VerifyEmailResult error="TOKEN_EXPIRED" role="vendor" />)
@@ -183,6 +237,19 @@ describe("VerifyEmailResult", () => {
 })
 
 describe("LegalForm", () => {
+  it("goes back to the page that sent the user to accept the terms", async () => {
+    window.history.pushState({}, "", "/account/legal?next=%2Fonboarding%3Frole%3Dvendor")
+    vi.mocked(api.POST).mockResolvedValue({ data: { ...signedInMe, needsLegal: false }, response: { status: 200 } } as never)
+    renderWithQuery(<LegalForm />)
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "I'm 18 or older" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: /I agree to the Terms of use and Privacy notice/ }))
+    await userEvent.click(screen.getByRole("button", { name: "Accept and continue" }))
+
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding?role=vendor"))
+    window.history.pushState({}, "", "/")
+  })
+
   it("records the acceptance and moves on", async () => {
     vi.mocked(api.POST).mockResolvedValue({ data: { ...signedInMe, needsLegal: false }, response: { status: 200 } } as never)
     renderWithQuery(<LegalForm />)
@@ -192,7 +259,7 @@ describe("LegalForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Accept and continue" }))
 
     expect(api.POST).toHaveBeenCalledWith("/api/me/legal", { body: { ageConfirmed: true, acceptLegal: true } })
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/onboarding"))
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/"))
   })
 
   it("needs both boxes ticked", async () => {

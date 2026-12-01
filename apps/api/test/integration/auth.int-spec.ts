@@ -191,6 +191,8 @@ describe('accounts: sign up and sign in', () => {
       .send({ email: 'another@example.com', password: 'wrong-password' });
 
     expect(tries.at(-1)?.status).toBe(429);
+    // The per-address limit, not the per-email lockout: the login page tells them apart by the code.
+    expect(tries.at(-1)?.body.code).not.toBe('SIGN_IN_LOCKED');
     expect(otherClient.status).toBe(401);
   });
 
@@ -209,6 +211,7 @@ describe('accounts: sign up and sign in', () => {
       .send({ email: 'Maria.Santos@example.com', password: maria.password });
 
     expect(res.status).toBe(429);
+    expect(res.body.code).toBe('SIGN_IN_LOCKED');
   });
 
   it('counts parallel tries, so at most 5 reach the password check', async () => {

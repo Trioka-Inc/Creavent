@@ -8,11 +8,12 @@ export const card = (name: string, startDate: string, endDate = startDate, overr
   endDate,
   opensAt: "17:00",
   closesAt: "23:00",
-  venueName: "Matina Town Square",
+  venueName: "Sampaguita Event Grounds",
   city: "Davao City",
   coverUrl: null,
   organizer: { displayName: "Sari-Sari Collective", approved: true },
   isPopup: false,
+  shopOnline: false,
   ...overrides,
 })
 

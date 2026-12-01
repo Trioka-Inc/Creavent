@@ -180,7 +180,7 @@ function Editor({ popup: p }: { popup: Popup }) {
 
       {p.status === "announced" && !p.ended && !p.lock && <ShareBox popup={p} />}
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
         <fieldset disabled={locked} className="flex min-w-0 flex-col gap-6">
           <SetupPanel title="About the pop-up">
             <Field label="Pop-up name" htmlFor="name" error={err("name")}>

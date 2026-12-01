@@ -7,6 +7,7 @@ import type { OutboxService } from '../notifications/outbox.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { fullNameSchema } from '@creavent/shared';
 import { cleanName } from './clean-name.js';
+import { TRUSTED_PROXY_RANGES } from './client-ip.js';
 import { recordLegalAcceptance } from './legal.js';
 
 const SIGN_UP_PATH = '/sign-up/email';
@@ -104,10 +105,11 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       database: { generateId: 'uuid' },
       // The client IP is the right-most X-Forwarded-For entry not added by our
       // own proxies (the Next.js server, Render's private network). Entries a
-      // client made up sit to its left and are ignored.
+      // client made up sit to its left and are ignored. With TRUSTED_PROXY_HOPS,
+      // setupApp first narrows the header to the client (client-ip.ts).
       ipAddress: {
         ipAddressHeaders: ['x-forwarded-for'],
-        trustedProxies: ['127.0.0.0/8', '::1/128', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'],
+        trustedProxies: TRUSTED_PROXY_RANGES,
       },
     },
     user: {
@@ -182,7 +184,7 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       window: 60,
       max: 100,
       customRules: {
-        // 5 failed tries, then a short lockout (architecture §4.1).
+        // 5 tries from one address, then none until 5 minutes pass after the last one allowed (architecture §4.1).
         '/sign-in/email': { window: 5 * 60, max: 5 },
         '/sign-up/email': { window: 60 * 60, max: 10 },
         '/request-password-reset': { window: 60 * 60, max: 5 },
@@ -193,8 +195,10 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === SIGN_IN_PATH) {
           if (!(await signInLockout.tryStart(emailOf(ctx.body)))) {
+            // The code tells this lockout from the per-address limit, whose 429 has none.
             throw new APIError('TOO_MANY_REQUESTS', {
               message: 'Too many failed tries. Wait 15 minutes, or reset your password.',
+              code: 'SIGN_IN_LOCKED',
             });
           }
           return;

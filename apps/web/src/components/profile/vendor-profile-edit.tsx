@@ -2,7 +2,7 @@
 
 import { REVIEW_TARGET_TEXT, vendorProfileUpdateSchema, type OnboardingState, type VendorProfileUpdateInput } from "@creavent/shared"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckIcon, EyeIcon, PlusIcon, StarIcon, XIcon } from "@phosphor-icons/react"
+import { CaretRightIcon, CheckIcon, EyeIcon, PackageIcon, PlusIcon, StarIcon, XIcon, TentIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import * as React from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
@@ -110,6 +110,19 @@ function VendorForm({ state }: { state: OnboardingState }) {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+      {/* Phones only: Products and Pop-ups aren't in the tab bar (docs/prototype/02-flows-and-pages.md §3.4). */}
+      <div className="flex flex-col gap-2 md:hidden">
+        {[
+          { href: "/vendor/products", label: "Products", Icon: PackageIcon },
+          { href: "/vendor/popups", label: "Pop-ups", Icon: TentIcon },
+        ].map(({ href, label, Icon }) => (
+          <Link key={href} href={href} className="flex min-h-12 items-center gap-3 rounded-lg border border-border bg-surface px-4 text-label font-semibold">
+            <Icon aria-hidden="true" className="size-5 text-muted" />
+            {label}
+            <CaretRightIcon aria-hidden="true" className="ml-auto size-5 text-muted" />
+          </Link>
+        ))}
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-h1">Shop profile</h1>
@@ -125,7 +138,7 @@ function VendorForm({ state }: { state: OnboardingState }) {
         )}
       </div>
 
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-8">
+      <div className="flex flex-col gap-5 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_320px] @min-[44rem]:items-start @min-[44rem]:gap-8">
         <div className="flex flex-col gap-5">
           <section className="rounded-lg border border-border bg-surface p-4 md:p-6">
             <PictureEditor
@@ -296,28 +309,31 @@ function VendorForm({ state }: { state: OnboardingState }) {
           )}
         </div>
 
-        <aside className="hidden flex-col gap-4 md:sticky md:top-6 md:flex">
-          <p className="text-label text-muted">Preview</p>
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
-            <div className="flex items-center gap-3">
-              <div className="grid size-14 flex-none place-items-center overflow-hidden rounded-pill bg-sunken text-label text-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
-                {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : initialsOf(values.shopName || "?")}
+        <aside className="flex flex-col gap-4 @min-[44rem]:sticky @min-[44rem]:top-6">
+          {/* The preview needs the side column; the note shows at every width. */}
+          <div className="hidden flex-col gap-4 @min-[44rem]:flex">
+            <p className="text-label text-muted">Preview</p>
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+              <div className="flex items-center gap-3">
+                <div className="grid size-14 flex-none place-items-center overflow-hidden rounded-pill bg-sunken text-label text-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
+                  {avatarUrl ? <img src={avatarUrl} alt="" className="size-full object-cover" /> : initialsOf(values.shopName || "?")}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-h3">{values.shopName}</p>
+                  <p className="text-cap text-muted">{categories.join(" · ")}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-h3">{values.shopName}</p>
-                <p className="text-cap text-muted">{categories.join(" · ")}</p>
-              </div>
+              {description && <p className="text-sm">{description}</p>}
+              {photos.length > 0 && (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {photos.slice(0, 3).map((p) => (
+                    // eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized
+                    <img key={p.id} src={p.url} alt="" className="aspect-square rounded-sm object-cover" />
+                  ))}
+                </div>
+              )}
             </div>
-            {description && <p className="text-sm">{description}</p>}
-            {photos.length > 0 && (
-              <div className="grid grid-cols-3 gap-1.5">
-                {photos.slice(0, 3).map((p) => (
-                  // eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized
-                  <img key={p.id} src={p.url} alt="" className="aspect-square rounded-sm object-cover" />
-                ))}
-              </div>
-            )}
           </div>
           <div className="flex flex-col gap-1.5 rounded-md bg-sunken p-4">
             <p className="text-label font-semibold">Not on this page</p>
@@ -331,10 +347,6 @@ function VendorForm({ state }: { state: OnboardingState }) {
           </div>
         </aside>
       </div>
-
-      <Link href="/account" className="flex min-h-11 items-center justify-center text-sm text-ink underline underline-offset-2 md:hidden">
-        Name, email and mobile number are in Account settings
-      </Link>
 
       <SaveBar
         dirty={formState.isDirty}

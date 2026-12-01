@@ -21,9 +21,9 @@ const reportId = "1d4a7f3e-1b2c-4d5e-8f90-123456789abc"
 const user: AdminUser = {
   id: userId,
   fullName: "Lea Tan",
-  email: "megasaledvo@gmail.com",
+  email: "megasale@example.test",
   emailVerified: true,
-  phone: "+639172204410",
+  phone: "+639000004410",
   joinedAt: "2026-10-21T02:00:00.000Z",
   lastLoginAt: null,
   roles: [
@@ -44,7 +44,7 @@ const host: AdminUser = {
   roles: [{ role: "vendor", name: "Lola's Ukay", approvalStatus: "approved", suspended: false, slug: "lolas-ukay", reviewedAt: "2026-10-17T02:00:00.000Z", suspendedAt: null, suspendedByName: null, suspensionReason: null, upcomingEvents: 0 }],
   events: [],
   host: { status: "approved", source: "earned", decidedAt: "2026-10-17T02:00:00.000Z", earnedFrom: "Matina Night Flea, October", rejectionReason: null, revoked: false, announcedPopups: 2 },
-  popups: [{ id: eventId, name: "Lola's Ukay at Habi Café", startsAt: "2026-11-21T06:00:00.000Z", status: "announced", hidden: false }],
+  popups: [{ id: eventId, name: "Lola's Ukay at Pandan Lane Café", startsAt: "2026-11-21T06:00:00.000Z", status: "announced", hidden: false }],
 }
 
 const event: AdminEvent = {
@@ -53,7 +53,7 @@ const event: AdminEvent = {
   slug: "black-friday-mega-ukay",
   status: "announced",
   startsAt: "2026-11-27T02:00:00.000Z",
-  venueName: "NCCC Mall Victoria",
+  venueName: "Molave Arcade",
   city: "Davao City",
   hidden: false,
   moderationReason: null,
@@ -102,7 +102,7 @@ describe("AdminUserDetail", () => {
     renderWithQuery(<AdminUserDetail userId={userId} />)
 
     expect(await screen.findByRole("heading", { level: 1, name: "Lea Tan" })).toBeInTheDocument()
-    expect(screen.getByText("megasaledvo@gmail.com")).toBeInTheDocument()
+    expect(screen.getByText("megasale@example.test")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Black Friday Mega Ukay" })).toHaveAttribute("href", `/admin/events/${eventId}`)
     expect(screen.getByRole("link", { name: /RPT-0142/ })).toHaveAttribute("href", `/admin/reports/${reportId}`)
   })
@@ -153,7 +153,7 @@ describe("AdminUserDetail for a pop-up host", () => {
     expect(within(panel).getByText("Approved")).toBeInTheDocument()
     expect(within(panel).getByText(/Earned Oct 17, 2026: sold at Matina Night Flea, October/)).toBeInTheDocument()
     expect(within(panel).getByText("2 announced pop-ups")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Lola's Ukay at Habi Café" })).toHaveAttribute("href", `/admin/events/${eventId}`)
+    expect(screen.getByRole("link", { name: "Lola's Ukay at Pandan Lane Café" })).toHaveAttribute("href", `/admin/events/${eventId}`)
     expect(screen.getByText(/Suspending the vendor role also hides their announced pop-ups/)).toBeInTheDocument()
   })
 
@@ -188,7 +188,7 @@ describe("AdminUserDetail for a pop-up host", () => {
 describe("AdminEventsList", () => {
   it("lists events with their status, hidden ones marked", async () => {
     serve({
-      items: [{ id: eventId, name: "Super Sale Weekend", startsAt: "2026-12-06T02:00:00.000Z", typeName: "Bazaar", venueName: "SM Ecoland", organizerName: "Super Sale PH", isPopup: false, status: "open_to_vendors", hidden: true, slots: 50, confirmed: 4, openReports: 0 }],
+      items: [{ id: eventId, name: "Super Sale Weekend", startsAt: "2026-12-06T02:00:00.000Z", typeName: "Bazaar", venueName: "Yakal Event Hall", organizerName: "Super Sale PH", isPopup: false, status: "open_to_vendors", hidden: true, slots: 50, confirmed: 4, openReports: 0 }],
       total: 1,
       page: 1,
       pageSize: 25,
@@ -204,7 +204,7 @@ describe("AdminEventsList", () => {
 
   it("filters to pop-ups, each with its host", async () => {
     serve({
-      items: [{ id: eventId, name: "Lola's Ukay at Habi Café", startsAt: "2026-11-21T06:00:00.000Z", typeName: "Pop-up", venueName: "Habi Café", organizerName: "Lola's Ukay", isPopup: true, status: "announced", hidden: false, slots: 0, confirmed: 0, openReports: 1 }],
+      items: [{ id: eventId, name: "Lola's Ukay at Pandan Lane Café", startsAt: "2026-11-21T06:00:00.000Z", typeName: "Pop-up", venueName: "Pandan Lane Café", organizerName: "Lola's Ukay", isPopup: true, status: "announced", hidden: false, slots: 0, confirmed: 0, openReports: 1 }],
       total: 1,
       page: 1,
       pageSize: 25,
@@ -212,7 +212,7 @@ describe("AdminEventsList", () => {
     })
     renderWithQuery(<AdminEventsList />)
 
-    const link = await screen.findByRole("link", { name: /Lola's Ukay at Habi Café/ })
+    const link = await screen.findByRole("link", { name: /Lola's Ukay at Pandan Lane Café/ })
     expect(within(link).getByText(/Pop-up · host Lola's Ukay/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: /Pop-ups/ }))
     expect(api.GET).toHaveBeenLastCalledWith("/api/admin/events", { params: { query: { filter: "popups", page: 1 } } })
@@ -232,7 +232,7 @@ describe("AdminEventDetail", () => {
   })
 
   it("shows a pop-up's host instead of an organizer, and no vendors or applications", async () => {
-    serve({ ...event, isPopup: true, name: "Lola's Ukay at Habi Café", organizer: { userId, name: "Lola's Ukay", fullName: "Luz Dimaculangan", approved: true, suspended: false }, slots: { total: 0, assigned: 0, reserved: 0 }, applications: [] })
+    serve({ ...event, isPopup: true, name: "Lola's Ukay at Pandan Lane Café", organizer: { userId, name: "Lola's Ukay", fullName: "Luz Dimaculangan", approved: true, suspended: false }, slots: { total: 0, assigned: 0, reserved: 0 }, applications: [] })
     renderWithQuery(<AdminEventDetail eventId={eventId} />)
 
     const overview = await screen.findByRole("region", { name: "Overview" })

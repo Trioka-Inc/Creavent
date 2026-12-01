@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { eventStatusSchema } from './events.js';
+import { publicProductSchema } from './products.js';
 
 // What anyone can see without an account (spec §7, sitemap §3): the event
 // page, the listing, and the organizer and vendor pages. Dates and times are
@@ -80,6 +81,9 @@ export const publicEventSchema = z.object({
   host: publicHostSchema.nullable(),
   // Empty once the event is canceled (decision Q2).
   vendors: z.array(publicVendorRowSchema),
+  // The Shop online card: an announced organizer event where a vendor with a
+  // reserved slot has listed a product (docs/prototype/02 P3).
+  shopOnline: z.boolean(),
   // "Details updated Tue, Nov 10".
   updatedAt: z.string(),
   canceled: cancellationSchema,
@@ -128,6 +132,8 @@ export const listingCardSchema = z.object({
   // The organizer, or a pop-up's host shop with their badge.
   organizer: z.object({ displayName: z.string(), approved: z.boolean() }),
   isPopup: z.boolean(),
+  // The "Shop online" tag, as publicEventSchema.shopOnline.
+  shopOnline: z.boolean(),
 });
 export type ListingCard = z.infer<typeof listingCardSchema>;
 
@@ -208,5 +214,7 @@ export const publicVendorPageSchema = z.object({
   sold: z.array(
     profileEventSchema.extend({ organizerName: z.string(), slotLabel: z.string().nullable(), isPopup: z.boolean(), upcoming: z.boolean() }),
   ),
+  // Their listed products, in their order (docs/prototype/02-flows-and-pages.md P2).
+  catalog: z.array(publicProductSchema),
 });
 export type PublicVendorPage = z.infer<typeof publicVendorPageSchema>;

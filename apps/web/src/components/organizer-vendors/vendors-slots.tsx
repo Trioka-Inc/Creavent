@@ -123,13 +123,13 @@ export function VendorsAndSlots({ eventId }: { eventId: string }) {
                       ))}
                     </p>
                   </div>
-                  <Button variant="danger-ghost" size="sm" className="h-11 md:h-9" onClick={() => setRemovingUnassigned(u)}>
+                  <Button variant="danger-ghost" size="sm" className="h-11" onClick={() => setRemovingUnassigned(u)}>
                     Remove
                   </Button>
                   <Button
                     variant="secondary"
                     size="sm"
-                    className="h-11 md:h-9"
+                    className="h-11"
                     disabled={g.open === 0}
                     aria-label={canTakePreferred ? `Assign ${labels(open)} to ${u.shopName}` : `Assign ${u.slotsRequested > 1 ? "slots" : "slot"} to ${u.shopName}`}
                     onClick={() => setAssigning(u)}
@@ -350,7 +350,7 @@ function VendorList({ eventId, assignments, onDone }: { eventId: string; assignm
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
           {shown.map((a) => (
-            <li key={a.id} aria-label={`${a.shopName}, ${a.slotLabel}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:flex-nowrap">
+            <li key={a.id} aria-label={`${a.shopName}, ${a.slotLabel}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 @min-[44rem]:flex-nowrap">
               <span className="w-12 flex-none font-mono text-sm">{a.slotLabel}</span>
               <div className="min-w-0 flex-[1_1_160px]">
                 <p className="text-label font-semibold">{a.shopName}</p>
@@ -361,14 +361,14 @@ function VendorList({ eventId, assignments, onDone }: { eventId: string; assignm
                 {a.paymentStatus === "rejected" && a.proof?.rejectionReason && <p className="text-cap text-muted">{`Proof rejected: ${a.proof.rejectionReason}`}</p>}
               </div>
               <PaymentBadge assignment={a} />
-              <div className="flex w-full gap-2 md:w-auto">
+              <div className="flex w-full gap-2 @min-[44rem]:w-auto">
                 {a.status === "assigned" &&
                   (a.paymentStatus === "submitted" && a.proof ? (
-                    <Button size="sm" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setReviewing(a)}>Review proof</Button>
+                    <Button size="sm" className="h-11 flex-1 @min-[44rem]:flex-none" onClick={() => setReviewing(a)}>Review proof</Button>
                   ) : (
-                    <Button variant="ghost" size="sm" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setMarking(a)}>Mark paid</Button>
+                    <Button variant="ghost" size="sm" className="h-11 flex-1 @min-[44rem]:flex-none" onClick={() => setMarking(a)}>Mark paid</Button>
                   ))}
-                <Button variant="danger-ghost" size="sm" className="h-11 flex-1 md:h-9 md:flex-none" onClick={() => setRemoving(a)}>Remove</Button>
+                <Button variant="danger-ghost" size="sm" className="h-11 flex-1 @min-[44rem]:flex-none" onClick={() => setRemoving(a)}>Remove</Button>
               </div>
             </li>
           ))}
@@ -620,7 +620,7 @@ function PaymentRecords({ records }: { records: EventVendors["archived"] }) {
           <li key={r.assignmentId} className="flex flex-col gap-1 px-4 py-3">
             <p className="text-label font-semibold">{`${r.shopName} · ${r.slotLabel} · ${endedLabels[r.status]}`}</p>
             {r.proofs.map((p) => (
-              <a key={p.id} href={p.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm underline md:min-h-0">
+              <a key={p.id} href={p.fileUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm underline">
                 {`Screenshot sent ${recordDay.format(new Date(p.uploadedAt))} · ${p.methodLabel}${p.amountClaimed !== null ? ` · ${formatPeso(p.amountClaimed)}` : ""}`}
               </a>
             ))}

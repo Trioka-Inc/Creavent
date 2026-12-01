@@ -16,11 +16,11 @@ import { Input } from "@/components/ui/input"
 import { TextLink } from "@/components/ui/text-link"
 import { api } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
-import { homePath, meQueryKey } from "@/lib/queries"
+import { afterSignIn, googleReturn, meQueryKey } from "@/lib/queries"
 import { GoogleButton, OrDivider } from "./google-button"
 import { PasswordInput } from "./password-input"
 
-type Problem = "wrong" | "unverified" | "limited" | "other"
+type Problem = "wrong" | "unverified" | "locked" | "limited" | "other"
 
 // /login (spec §1). `next` is a same-site path to return to after signing in.
 export function LoginForm({ googleSignIn, next }: { googleSignIn: boolean; next?: string }) {
@@ -41,14 +41,15 @@ export function LoginForm({ googleSignIn, next }: { googleSignIn: boolean; next?
     if (error) {
       if (error.status === 401) setProblem("wrong")
       else if (error.status === 403) setProblem("unverified")
-      else if (error.status === 429) setProblem("limited")
+      // The API's per-email lockout has a code; Better Auth's per-address limit has none.
+      else if (error.status === 429) setProblem(error.code === "SIGN_IN_LOCKED" ? "locked" : "limited")
       else setProblem("other")
       return
     }
     const { data: me } = await api.GET("/api/me")
     if (!me) return setProblem("other")
     queryClient.setQueryData(meQueryKey, me)
-    router.replace(me.needsLegal ? "/account/legal" : (next ?? homePath(me)))
+    router.replace(afterSignIn(me, next))
   }
 
   async function resend() {
@@ -65,7 +66,7 @@ export function LoginForm({ googleSignIn, next }: { googleSignIn: boolean; next?
 
       {googleSignIn && (
         <>
-          <GoogleButton callbackURL={next ?? "/onboarding"} />
+          <GoogleButton callbackURL={googleReturn(next)} />
           <OrDivider />
         </>
       )}
@@ -96,13 +97,15 @@ export function LoginForm({ googleSignIn, next }: { googleSignIn: boolean; next?
             )}
           </Alert>
         )}
-        {problem === "limited" && (
+        {problem === "locked" && (
           <Alert tone="danger">
             <span>
               Too many tries. Wait 15 minutes, or <TextLink href="/forgot-password">reset your password</TextLink>.
             </span>
           </Alert>
         )}
+        {/* Better Auth resets the count after 5 minutes with no sign-in from this address. */}
+        {problem === "limited" && <Alert tone="danger">Too many sign-ins from this network. Wait 5 minutes, then try again.</Alert>}
         {problem === "other" && <Alert tone="danger">Something went wrong. Try again.</Alert>}
 
         <Button type="submit" block className="h-12 text-body" disabled={isSubmitting}>

@@ -10,6 +10,7 @@ import { assertVisible } from './organizer-applications.service.js';
 import { PaymentsService } from './payments.service.js';
 import { changeApplicationStatus } from './application-status.js';
 import { archivePayment, changeAssignmentStatus } from './assignment-status.js';
+import { cancelOpenOrders } from '../orders/order-status.js';
 import { ACTIVE, isOverdue, slotLabel, sortedSlots } from './slot-status.js';
 import { PublicRefreshService } from '../public/public-refresh.service.js';
 import { tags } from '../public/tags.js';
@@ -267,6 +268,8 @@ export class OrganizerVendorsService {
           data: { endedAt: now, endedById: userId, endedReason: note ?? 'Removed by the organizer' },
         });
         await archivePayment(tx, a.id, now);
+        // The booth leaves the market, so its open orders end (04 §5 Q23).
+        await cancelOpenOrders(tx, this.outbox, { slotAssignmentId: a.id }, 'The vendor is unavailable', userId);
       }
       const vendor = application.vendorProfile.user;
       const config = appConfig();

@@ -44,7 +44,7 @@ export function CreatePopup() {
       </div>
 
       <SetupPanel title="About the pop-up">
-        <Field label="Pop-up name" htmlFor="name" error={formState.errors.name?.message} help="For example, Lola's Ukay at Habi Café">
+        <Field label="Pop-up name" htmlFor="name" error={formState.errors.name?.message} help="For example, Lola's Ukay at Pandan Lane Café">
           <Input id="name" aria-invalid={!!formState.errors.name} {...register("name")} />
         </Field>
       </SetupPanel>

@@ -113,7 +113,7 @@ function Form({ form }: { form: ApplyForm }) {
   const picked = slots.filter((s) => slotIds.includes(s.id))
   const many = count > 1
   const full = slotIds.length >= count
-  const prices = slots.flatMap((s) => (s.price === null ? [] : [s.price]))
+  const prices = slots.flatMap((s) => (s.price == null ? [] : [s.price]))
   const pickSlot = (id: string) =>
     setSlotIds((ids) => (!many ? [id] : ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < count ? [...ids, id] : ids))
   const pickCount = (n: number) => {
@@ -176,9 +176,11 @@ function Form({ form }: { form: ApplyForm }) {
       )}
       <dt className="text-muted">Fee if assigned</dt>
       <dd className="font-semibold tabular-nums">
-        {picked.length > 0 && picked.every((s) => s.price !== null)
-          ? formatPeso(picked.reduce((sum, s) => sum + (s.price ?? 0), 0))
-          : `${feeRange(prices)}${many && prices.length ? " per slot" : ""}`}
+        {form.pricesHidden
+          ? "Price shared after approval"
+          : picked.length > 0 && picked.every((s) => s.price != null)
+            ? formatPeso(picked.reduce((sum, s) => sum + (s.price ?? 0), 0))
+            : `${feeRange(prices)}${many && prices.length ? " per slot" : ""}`}
       </dd>
       <dt className="text-muted">Pay within</dt>
       <dd>{form.event.deadlineHours} hours of assignment</dd>
@@ -186,7 +188,7 @@ function Form({ form }: { form: ApplyForm }) {
   )
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-8 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-10">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-8 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_340px] @min-[44rem]:items-start @min-[44rem]:gap-10">
       <div className="flex flex-col gap-8">
         <section aria-labelledby="sell-h" className="flex flex-col gap-3">
           <div>
@@ -315,7 +317,7 @@ function Form({ form }: { form: ApplyForm }) {
                           disabled={s.taken}
                           aria-pressed={mine}
                           aria-label={`${s.label}, ${s.taken ? "taken" : mine ? "your pick" : "open"}`}
-                          title={[s.sizeLabel, s.note, s.price != null ? formatPeso(s.price) : null].filter(Boolean).join(", ")}
+                          title={[s.sizeLabel, s.note, form.pricesHidden ? "Price shared after approval" : s.price != null ? formatPeso(s.price) : null].filter(Boolean).join(", ")}
                           onClick={() => pickSlot(s.id)}
                           className={cn(
                             "grid h-12 place-items-center rounded-xs border-[1.5px] font-mono text-[12px] font-medium",
@@ -370,9 +372,20 @@ function Form({ form }: { form: ApplyForm }) {
 
       {/* Desktop: a sticky summary with the submit button. Phones: the
           summary's key line and the button in the sticky bar. */}
-      <aside aria-label="Your application" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm md:sticky md:top-6 md:p-6">
+      <aside aria-label="Your application" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm @min-[44rem]:sticky @min-[44rem]:top-6 @min-[44rem]:p-6">
         <h2 className="text-h3">Your application</h2>
         {summary}
+        {form.pricesHidden && (
+          <Alert tone="info">
+            <span>
+              Price shared after approval. You see it before you pay, and you can still release the slot then. Ask the organizer using the contact details on{" "}
+              <Link href={`/events/${form.event.slug}`} className="font-medium underline underline-offset-3">
+                the event page
+              </Link>
+              .
+            </span>
+          </Alert>
+        )}
         {error && <Alert tone="danger">{error}</Alert>}
         {/* Phones: a sticky bar just above the vendor tab bar. */}
         <div className="flex flex-col gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-18 max-md:z-10 max-md:border-t max-md:border-border max-md:bg-surface max-md:px-4 max-md:py-3 max-md:shadow-up">

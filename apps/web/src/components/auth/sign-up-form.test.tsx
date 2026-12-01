@@ -40,9 +40,41 @@ describe("SignUpForm", () => {
   it("names the account after the chosen role", async () => {
     render(<SignUpForm initialRole="organizer" googleSignIn={false} />)
 
-    await userEvent.click(screen.getByRole("radio", { name: /Sell at events/ }))
+    await userEvent.click(screen.getByRole("radio", { name: /Sell/ }))
 
     expect(screen.getByRole("button", { name: "Create vendor account" })).toBeInTheDocument()
+  })
+
+  it("offers Shop first, then Sell and Run events, and needs no role for shopping", () => {
+    render(<SignUpForm initialRole="shop" googleSignIn={false} />)
+
+    expect(screen.getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["Shop", "Sell", "Run events"])
+    expect(screen.getByRole("radio", { name: /Shop/ })).toBeChecked()
+    expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument()
+    expect(screen.getByText("Browsing is open to everyone. You need an account to order.")).toBeInTheDocument()
+  })
+
+  it("brings a shopper back to the page they came from after the email link", async () => {
+    signUp.mockResolvedValue({ data: {}, error: null } as never)
+    const next = "/events/lanang-holiday-flea/shop/lolas-ukay/checkout?items=p1.2"
+    render(<SignUpForm initialRole="shop" next={next} googleSignIn={false} />)
+    const user = await fillValidForm()
+
+    await user.click(screen.getByRole("button", { name: "Create account" }))
+
+    expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ callbackURL: `/verify-email?next=${encodeURIComponent(next)}` }))
+  })
+
+  // Through /login, which asks a new Google user to accept the terms first.
+  it("sends a shopper who signs up with Google through log in to the page they came from", async () => {
+    const { unmount } = render(<SignUpForm initialRole="shop" next="/events/a" googleSignIn />)
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+    expect(authClient.signIn.social).toHaveBeenLastCalledWith({ provider: "google", callbackURL: "/login?next=%2Fevents%2Fa" })
+    unmount()
+
+    render(<SignUpForm initialRole="shop" googleSignIn />)
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+    expect(authClient.signIn.social).toHaveBeenLastCalledWith({ provider: "google", callbackURL: "/login" })
   })
 
   it("shows what is missing when the form is sent empty", async () => {

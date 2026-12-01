@@ -11,7 +11,7 @@ export const phoneSchema = z
   .trim()
   .transform((v) => v.replace(/[\s-]/g, ''))
   .transform((v) => v.replace(/^(\+?63|0)/, ''))
-  .refine((v) => /^9\d{9}$/.test(v), 'Enter a mobile number like 917 123 4567')
+  .refine((v) => /^9\d{9}$/.test(v), 'Enter a mobile number like 900 000 0000')
   .transform((v) => `+63${v}`);
 
 // A link to a public page: http or https, a real domain name (not an IP

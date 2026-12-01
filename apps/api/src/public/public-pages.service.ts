@@ -16,6 +16,27 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { tags } from './tags.js';
 
+// A reserved vendor whose page is available and who has a listed product:
+// the market has something to show online (docs/prototype/02 P3).
+export const sellingOnline = {
+  status: 'reserved' as const,
+  vendorProfile: {
+    slug: { not: null },
+    user: { deletedAt: null, roles: { some: { role: 'vendor' as const, suspendedAt: null } } },
+    catalog: { some: { isActive: true, deletedAt: null } },
+  },
+} satisfies Prisma.SlotAssignmentWhereInput;
+
+// Only flea markets and bazaars have an online page (docs/prototype/02 P3,
+// §3.1): not a vendor's pop-up (00 §3), nor an organizer's event of the
+// Pop-up type.
+export const hasMarketPage = (e: { hostVendorProfileId: string | null; eventType: { slug: string } }) =>
+  e.hostVendorProfileId === null && ['flea-market', 'bazaar'].includes(e.eventType.slug);
+
+// The Shop online card and tag.
+export const shopOnline = (e: { status: string; hostVendorProfileId: string | null; eventType: { slug: string }; _count: { assignments: number } }) =>
+  e.status === 'announced' && hasMarketPage(e) && e._count.assignments > 0;
+
 const eventInclude = {
   eventType: true,
   coverFile: true,
@@ -36,6 +57,7 @@ const eventInclude = {
       vendorProfile: { include: { user: { include: { avatarFile: true, roles: { where: { role: 'vendor' as const } } } } } },
     },
   },
+  _count: { select: { assignments: { where: sellingOnline } } },
 } satisfies Prisma.EventInclude;
 
 type FullEvent = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
@@ -172,7 +194,7 @@ export class PublicPagesService {
     });
     const role = v?.user.roles[0];
     if (!v || !role || role.suspendedAt || v.user.deletedAt) throw new NotFoundException('Vendor not found');
-    const [assignments, popups] = await Promise.all([
+    const [assignments, popups, catalog] = await Promise.all([
       this.prisma.slotAssignment.findMany({
         where: { vendorProfileId: v.id, status: 'reserved', event: { status: { in: ['announced', 'completed'] }, moderationState: 'visible' } },
         include: { slots: { include: { slot: true } }, event: { include: listingInclude } },
@@ -181,6 +203,12 @@ export class PublicPagesService {
       this.prisma.event.findMany({
         where: { hostVendorProfileId: v.id, status: { in: ['announced', 'completed'] }, moderationState: 'visible' },
         include: listingInclude,
+      }),
+      // Their listed products (docs/prototype/04-build-plan-and-designs.md §2, B2).
+      this.prisma.product.findMany({
+        where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
+        include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },
+        orderBy: { sortOrder: 'asc' },
       }),
     ]);
     const startOfToday = manilaStart(manilaParts(now).date);
@@ -220,6 +248,16 @@ export class PublicPagesService {
         isPopup: s.event.hostVendorProfileId !== null,
         upcoming: s.upcoming,
       })),
+      catalog: catalog.map((p) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        price: Number(p.price),
+        currency: p.currency,
+        categoryName: p.category.name,
+        photoUrls: p.photos.map((ph) => this.files.url(ph.file.storageKey)),
+        soldOutUntil: p.soldOutUntil?.toISOString() ?? null,
+      })),
     };
   }
 
@@ -236,6 +274,7 @@ export class PublicPagesService {
         ? { displayName: e.organizerProfile.displayName, approved: approved(e.organizerProfile.user.roles[0]) }
         : { displayName: e.hostVendorProfile!.shopName, approved: approved(e.hostVendorProfile!.user.roles[0]) },
       isPopup: e.hostVendorProfileId !== null,
+      shopOnline: shopOnline(e),
     };
   }
 
@@ -276,6 +315,7 @@ export class PublicPagesService {
       // A canceled event's slots ended with it, so nobody is listed. A pop-up
       // has no other vendors.
       vendors: e.status === 'canceled' ? [] : this.vendors(e),
+      shopOnline: shopOnline(e),
       updatedAt: e.updatedAt.toISOString(),
       canceled: canceled(e),
     };
@@ -344,6 +384,7 @@ const listingInclude = {
   coverFile: true,
   organizerProfile: { include: { user: { include: { roles: { where: { role: 'organizer' as const } } } } } },
   hostVendorProfile: { include: { user: { include: { roles: { where: { role: 'vendor' as const } } } } } },
+  _count: { select: { assignments: { where: sellingOnline } } },
 } satisfies Prisma.EventInclude;
 
 // "Sold at 3 Creavent events" (data model §7): announced or completed,

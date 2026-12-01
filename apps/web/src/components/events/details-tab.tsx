@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils"
 import { CoverField } from "./cover-field"
 import { EventTypeChips, SetupPanel, TabSaveBar } from "./parts"
 import { saveError, useSetupSaved } from "./queries"
+import { OrderingPanel } from "./ordering-panel"
+import { VenuePinPanel } from "./venue-pin-panel"
 
 type Form = EventDetailsInput
 
@@ -84,7 +86,10 @@ export function DetailsTab({ setup }: { setup: EventSetup }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
+    // The preview column joins only when the tab is wide enough (the tab is
+    // the container, event-setup.tsx): at tablet width the side menu leaves
+    // too little room for two columns.
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1fr)_300px] @min-[44rem]:items-start @min-[44rem]:gap-8">
       <div className="flex flex-col gap-6">
         <SetupPanel title="About the event">
           <Field label="Event name" htmlFor="name" error={err("name")}>
@@ -159,6 +164,9 @@ export function DetailsTab({ setup }: { setup: EventSetup }) {
             </select>
           </Field>
         </SetupPanel>
+
+        <VenuePinPanel setup={setup} onSaved={saved} />
+        <OrderingPanel setup={setup} onSaved={saved} />
 
         <SetupPanel title="For vendors" intro="Shown to signed-in vendors only. Visitors never see these.">
           <Field label="Contact details for vendors" htmlFor="vendorContactInfo" help="For example, a number to text or a group chat link." error={err("vendorContactInfo")}>

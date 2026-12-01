@@ -37,15 +37,15 @@ export function EventTabs({
   ] as const
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-8">
+      <div className="flex flex-col gap-4 @min-[44rem]:flex-row @min-[44rem]:items-start @min-[44rem]:gap-8">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           {stamp}
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-h1 text-balance">{name}</h1>
+            <h1 className="text-h1 text-balance break-words">{name}</h1>
             {meta}
           </div>
         </div>
-        {children && <div className="flex flex-none items-center gap-2 md:pt-1">{children}</div>}
+        {children && <div className="flex flex-none items-center gap-2 @min-[44rem]:pt-1">{children}</div>}
       </div>
       {nav && (
       <nav aria-label="Event" className="-mx-4 flex overflow-x-auto border-b border-border px-4 [scrollbar-width:none] md:mx-0 md:px-0">

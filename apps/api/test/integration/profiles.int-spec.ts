@@ -60,7 +60,7 @@ describe('profile edit', () => {
       products: 'Tops',
       avatarFileId,
       photoFileIds,
-      socialLinks: ['facebook.com/lolas', 'instagram.com/lolas'],
+      socialLinks: ['facebook.example.test/lolas-ukay', 'instagram.example.test/lolas-ukay'],
     });
 
     it('saves the whole shop profile, with photos in the chosen order', async () => {
@@ -75,7 +75,7 @@ describe('profile edit', () => {
         shopName: "Lola's Ukay PH",
         slug: 'lolas-ukay-ph',
         description: 'Preloved tops.',
-        socialLinks: ['https://facebook.com/lolas', 'https://instagram.com/lolas'],
+        socialLinks: ['https://facebook.example.test/lolas-ukay', 'https://instagram.example.test/lolas-ukay'],
       });
       expect(res.body.vendor.photos.map((p: { id: string }) => p.id)).toEqual([photos[1], photos[0]]);
       expect(res.body.avatar.id).toBe(avatar);
@@ -132,7 +132,7 @@ describe('profile edit', () => {
 
   describe('organizer', () => {
     async function organizer(approvalStatus: 'not_submitted' | 'pending_review' | 'approved' | 'rejected') {
-      const user = await createUser(prisma, { phone: '+639171234567' });
+      const user = await createUser(prisma, { phone: '+639000000001' });
       await addRole(prisma, user.id, 'organizer', { approvalStatus, onboardingStep: 4 });
       await prisma.userRole.update({
         where: { userId_role: { userId: user.id, role: 'organizer' } },
@@ -140,11 +140,11 @@ describe('profile edit', () => {
           contactEmail: 'old@example.com',
           approvalSubmittedAt: new Date('2026-11-01T00:00:00Z'),
           reviewedAt: approvalStatus === 'approved' ? new Date('2026-11-02T00:00:00Z') : null,
-          reviewedLinks: approvalStatus === 'approved' ? ['https://facebook.com/mintal'] : undefined,
+          reviewedLinks: approvalStatus === 'approved' ? ['https://facebook.example.test/bazaar-ng-mintal'] : undefined,
         },
       });
       await prisma.organizerProfile.create({
-        data: { userId: user.id, displayName: 'Bazaar ng Mintal', slug: 'mintal', socialLinks: ['https://facebook.com/mintal'] },
+        data: { userId: user.id, displayName: 'Bazaar ng Mintal', slug: 'mintal', socialLinks: ['https://facebook.example.test/bazaar-ng-mintal'] },
       });
       return { user, browser: await signInAs(app, user.email) };
     }
@@ -155,7 +155,7 @@ describe('profile edit', () => {
       logoFileId: null,
       city: 'Davao City',
       about: 'Monthly.',
-      socialLinks: ['https://facebook.com/mintal'],
+      socialLinks: ['https://facebook.example.test/bazaar-ng-mintal'],
       contactEmail: 'old@example.com',
     };
 
@@ -188,18 +188,18 @@ describe('profile edit', () => {
 
     it('sends an approved organizer back to review when a new link is added, but not when one is removed', async () => {
       const added = await organizer('approved');
-      await added.browser.put('/api/organizer/profile').send({ ...base, socialLinks: ['https://facebook.com/mintal', 'https://elsewhere.example'] });
+      await added.browser.put('/api/organizer/profile').send({ ...base, socialLinks: ['https://facebook.example.test/bazaar-ng-mintal', 'https://elsewhere.example'] });
       expect(await statusOf(added.user.id)).toBe('pending_review');
 
       await resetDatabase(prisma);
       const removed = await organizer('approved');
       await prisma.userRole.update({
         where: { userId_role: { userId: removed.user.id, role: 'organizer' } },
-        data: { reviewedLinks: ['https://facebook.com/mintal', 'https://instagram.com/mintal'] },
+        data: { reviewedLinks: ['https://facebook.example.test/bazaar-ng-mintal', 'https://instagram.example.test/bazaar-ng-mintal'] },
       });
       await prisma.organizerProfile.update({
         where: { userId: removed.user.id },
-        data: { socialLinks: ['https://facebook.com/mintal', 'https://instagram.com/mintal'] },
+        data: { socialLinks: ['https://facebook.example.test/bazaar-ng-mintal', 'https://instagram.example.test/bazaar-ng-mintal'] },
       });
       await removed.browser.put('/api/organizer/profile').send(base);
       expect(await statusOf(removed.user.id)).toBe('approved');
@@ -226,10 +226,10 @@ describe('profile edit', () => {
 
       await adminBrowser
         .post(`/api/admin/approvals/${user.id}/approve`)
-        .send({ seen: { displayName: 'Bazaar ng Mintal', socialLinks: ['https://facebook.com/mintal'] } });
+        .send({ seen: { displayName: 'Bazaar ng Mintal', socialLinks: ['https://facebook.example.test/bazaar-ng-mintal'] } });
       const state = await (await signInAs(app, user.email)).get('/api/profile');
 
-      expect(state.body.organizer.reviewedLinks).toEqual(['https://facebook.com/mintal']);
+      expect(state.body.organizer.reviewedLinks).toEqual(['https://facebook.example.test/bazaar-ng-mintal']);
       expect(state.body.organizer.reviewedAt).not.toBeNull();
     });
   });
@@ -239,10 +239,10 @@ describe('profile edit', () => {
       const user = await createUser(prisma);
       const browser = await signInAs(app, user.email);
 
-      const res = await browser.patch('/api/me').send({ fullName: 'Maria Clara', phone: '0918 111 2222' });
+      const res = await browser.patch('/api/me').send({ fullName: 'Maria Clara', phone: '0900 000 2222' });
 
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ fullName: 'Maria Clara', phone: '+639181112222' });
+      expect(res.body).toMatchObject({ fullName: 'Maria Clara', phone: '+639000002222' });
     });
 
     it('refuses a phone number that is not a Philippine mobile number', async () => {

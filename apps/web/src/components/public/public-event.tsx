@@ -44,7 +44,7 @@ function detailLines(s: Schedule) {
   }
 }
 
-function Stamp({ s, size, past }: { s: Schedule; size?: "sm" | "md" | "lg"; past?: boolean }) {
+export function Stamp({ s, size, past }: { s: Schedule; size?: "sm" | "md" | "lg"; past?: boolean }) {
   if (!s.startDate) return null
   const days = eventDays(s)
   return (
@@ -135,6 +135,57 @@ function HostBlock({ host: h }: { host: NonNullable<PublicEvent["host"]> }) {
   )
 }
 
+// The way into the market's online page (docs/prototype/02 P3, §3.3). Its
+// text doesn't depend on the time, because the page is cached. Brand on the
+// public page, its one brand button; secondary beside a vendor's Apply.
+// "1 hour" is ORDER_CUTOFF_MINUTES; the live status is on the online page.
+export function ShopOnlineCard({ slug, variant = "brand" }: { slug: string; variant?: "brand" | "secondary" }) {
+  return (
+    <section aria-label="Shop online" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
+      <p className="flex items-center gap-2 text-label">
+        <StorefrontIcon aria-hidden="true" className="size-5 flex-none text-muted" />
+        Shop this market online.
+      </p>
+      <p className="text-sm text-muted">Order from the booths for delivery during market hours, until 1 hour before closing.</p>
+      <Button asChild variant={variant} block>
+        <Link href={`/events/${slug}/shop`}>Shop online</Link>
+      </Button>
+    </section>
+  )
+}
+
+// "This event has ended." or the cancellation, with the organizer's note.
+// Also on the market's online page (docs/prototype/02 P3).
+export function EventStatusAlert({ event: e }: { event: PublicEvent }) {
+  const days = eventDays(e)
+  const host = e.host
+  if (e.status === "completed" && e.startDate) {
+    return (
+      <Alert tone="info" className="bg-sunken text-ink">
+        <span>
+          <span className="font-semibold">{`This ${host ? "pop-up" : "event"} has ended.`}</span> It took place {days > 1 ? "from" : "on"} {formatSchedule(e)?.split(" · ")[0]}.
+        </span>
+      </Alert>
+    )
+  }
+  if (e.status !== "canceled" || !e.canceled) return null
+  return (
+    <Alert tone="danger">
+      <span className="flex flex-col gap-1">
+        <span>
+          <span className="font-semibold">{host ? "This pop-up was canceled." : "This event is canceled."}</span>{" "}
+          {host ? "The host" : "The organizer"} canceled it on {manilaDay.format(new Date(e.canceled.at))}. It won&apos;t take place on these dates.
+        </span>
+        {e.canceled.reason && (
+          <span>
+            <span className="font-semibold">{host ? `Note from ${host.shopName}:` : "Organizer's note:"}</span> <span>{e.canceled.reason}</span>
+          </span>
+        )}
+      </span>
+    </Alert>
+  )
+}
+
 // /events/[slug] for visitors (sitemap §3, mockup EventP4). Rendered on the
 // server and cached (decision Q1), so it has no viewer-specific parts.
 export function PublicEventView({ event: e, supportEmail, report }: { event: PublicEvent; supportEmail: string; report?: React.ReactNode }) {
@@ -152,28 +203,7 @@ export function PublicEventView({ event: e, supportEmail, report }: { event: Pub
 
   return (
     <article className="flex flex-col gap-6">
-      {ended && e.startDate && (
-        <Alert tone="info" className="bg-sunken text-ink">
-          <span>
-            <span className="font-semibold">{`This ${kind} has ended.`}</span> It took place {days > 1 ? "from" : "on"} {formatSchedule(e)?.split(" · ")[0]}.
-          </span>
-        </Alert>
-      )}
-      {canceled && e.canceled && (
-        <Alert tone="danger">
-          <span className="flex flex-col gap-1">
-            <span>
-              <span className="font-semibold">{host ? "This pop-up was canceled." : "This event is canceled."}</span>{" "}
-              {host ? "The host" : "The organizer"} canceled it on {manilaDay.format(new Date(e.canceled.at))}. It won&apos;t take place on these dates.
-            </span>
-            {e.canceled.reason && (
-              <span>
-                <span className="font-semibold">{host ? `Note from ${host.shopName}:` : "Organizer's note:"}</span> <span>{e.canceled.reason}</span>
-              </span>
-            )}
-          </span>
-        </Alert>
-      )}
+      <EventStatusAlert event={e} />
 
       <header className="flex flex-col gap-2.5">
         <div className="flex animate-rise flex-wrap gap-2">
@@ -247,6 +277,8 @@ export function PublicEventView({ event: e, supportEmail, report }: { event: Pub
             </div>
             <p className="text-cap text-subtle">Details updated {manilaDay.format(new Date(e.updatedAt))}</p>
           </section>
+
+          {e.shopOnline && <ShopOnlineCard slug={e.slug} />}
 
           {host ? (
             <HostBlock host={host} />

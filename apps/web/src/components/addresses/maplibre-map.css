@@ -1,0 +1,13 @@
+/* 44 px hit areas for MapLibre's pin and its attribution button, without
+   changing how they look (CLAUDE.md, mobile first). Unlayered, after
+   maplibre-gl.css, like the rules it sits on. */
+.maplibregl-marker::before,
+.maplibregl-ctrl-attrib-button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  translate: -50% -50%;
+}

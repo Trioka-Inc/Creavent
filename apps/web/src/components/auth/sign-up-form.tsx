@@ -2,7 +2,7 @@
 
 import { signUpSchema, type RoleType, type SignUpInput } from "@creavent/shared"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarBlankIcon, StorefrontIcon } from "@phosphor-icons/react"
+import { CalendarBlankIcon, ShoppingBagIcon, StorefrontIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import * as React from "react"
 import { useForm } from "react-hook-form"
@@ -13,23 +13,30 @@ import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { TextLink } from "@/components/ui/text-link"
 import { authClient } from "@/lib/auth-client"
+import { googleReturn } from "@/lib/queries"
 import { AgreementBoxes } from "./agreement-boxes"
 import { CheckInbox } from "./check-inbox"
 import { GoogleButton, OrDivider } from "./google-button"
 import { PasswordInput } from "./password-input"
 
+// Shopping needs no role (docs/prototype/02-flows-and-pages.md §1.1).
+export type SignUpChoice = "shop" | RoleType
+
 const roleChoices = [
-  { role: "vendor", title: "Sell at events", Icon: StorefrontIcon },
+  { role: "shop", title: "Shop", Icon: ShoppingBagIcon },
+  { role: "vendor", title: "Sell", Icon: StorefrontIcon },
   { role: "organizer", title: "Run events", Icon: CalendarBlankIcon },
 ] as const
 
-// /signup (spec §1, flow 1). The role choice only pre-selects onboarding's
-// first step and is not stored.
-export function SignUpForm({ initialRole, googleSignIn }: { initialRole: RoleType; googleSignIn: boolean }) {
-  const [role, setRole] = React.useState<RoleType>(initialRole)
+// /signup (spec §1, flow 1). The choice is not stored: Sell and Run events
+// pre-select onboarding's first step, and Shop skips onboarding and returns
+// to `next` (a same-site path, already checked) or the listing.
+export function SignUpForm({ initialRole, next, googleSignIn }: { initialRole: SignUpChoice; next?: string; googleSignIn: boolean }) {
+  const [role, setRole] = React.useState<SignUpChoice>(initialRole)
   const [sentTo, setSentTo] = React.useState<string | null>(null)
   const [serverError, setServerError] = React.useState<"exists" | "limited" | "other" | null>(null)
-  const callbackURL = `/verify-email?role=${role}`
+  const shop = role === "shop"
+  const callbackURL = shop ? verifyEmailPath(next) : `/verify-email?role=${role}`
 
   const {
     register,
@@ -62,18 +69,17 @@ export function SignUpForm({ initialRole, googleSignIn }: { initialRole: RoleTyp
 
   if (sentTo) return <CheckInbox email={sentTo} callbackURL={callbackURL} />
 
-  const roleLabel = role === "vendor" ? "vendor" : "organizer"
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">Create your account</h1>
-        <p className="hidden text-body text-muted md:block">Shopping only? You can browse every event without an account.</p>
+        <p className="hidden text-body text-muted md:block">Browsing is open to everyone. You need an account to order.</p>
       </div>
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="sr-only md:not-sr-only md:mb-1.5 md:text-label">I&apos;m signing up to</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
           {roleChoices.map(({ role: value, title, Icon }) => (
             <label
               key={value}
@@ -87,7 +93,8 @@ export function SignUpForm({ initialRole, googleSignIn }: { initialRole: RoleTyp
                 onChange={() => setRole(value)}
                 className="sr-only"
               />
-              <Icon aria-hidden="true" className="size-5" />
+              {/* Three choices fit a 320 px phone only without icons. */}
+              <Icon aria-hidden="true" className="size-5 max-md:hidden" />
               {title}
             </label>
           ))}
@@ -96,7 +103,7 @@ export function SignUpForm({ initialRole, googleSignIn }: { initialRole: RoleTyp
 
       {googleSignIn && (
         <>
-          <GoogleButton callbackURL={`/onboarding?role=${role}`} />
+          <GoogleButton callbackURL={shop ? googleReturn(next) : `/onboarding?role=${role}`} />
           <OrDivider />
         </>
       )}
@@ -139,11 +146,16 @@ export function SignUpForm({ initialRole, googleSignIn }: { initialRole: RoleTyp
         {serverError === "other" && <Alert tone="danger">Something went wrong. Try again.</Alert>}
 
         <Button type="submit" variant="brand" block className="h-12 text-body" disabled={isSubmitting}>
-          Create {roleLabel} account
+          {shop ? "Create account" : `Create ${role} account`}
         </Button>
       </form>
     </div>
   )
+}
+
+// Where the email link lands for a shopper: back to `next`, or the listing.
+export function verifyEmailPath(next?: string) {
+  return next ? `/verify-email?next=${encodeURIComponent(next)}` : "/verify-email"
 }
 
 export function LogInInstead() {

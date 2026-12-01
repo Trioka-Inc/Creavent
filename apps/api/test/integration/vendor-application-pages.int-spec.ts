@@ -33,7 +33,7 @@ describe("the vendor's application pages", () => {
     const organizer = await createOrganizer(prisma, { displayName: 'Balik-Gamit Davao' });
     await prisma.userRole.update({
       where: { userId_role: { userId: organizer.user.id, role: 'organizer' } },
-      data: { contactEmail: 'rhea@balikgamit.ph' },
+      data: { contactEmail: 'rhea@example.test' },
     });
     const eventId = await readyEvent(prisma, organizer.profile.id, { status: 'open_to_vendors', slotMode: 'vendor_preference' });
     const parts = await eventParts(prisma, eventId);
@@ -77,7 +77,7 @@ describe("the vendor's application pages", () => {
       slotsRequested: 1,
       preferredSlots: [{ label: 'A-01', state: 'open' }],
       assignment: null,
-      organizer: { displayName: 'Balik-Gamit Davao', phone: '+639171234567', contactEmail: 'rhea@balikgamit.ph', approved: true },
+      organizer: { displayName: 'Balik-Gamit Davao', phone: '+639000000001', contactEmail: 'rhea@example.test', approved: true },
       event: { name: s.event.name, ingressInfo: null },
     });
   });
@@ -108,7 +108,7 @@ describe("the vendor's application pages", () => {
       slots: [{ label: 'B-01', sizeLabel: '3 × 3 m', note: 'Near the gate', price: 1500 }],
       amountDue: 1500,
       paymentStatus: 'pending',
-      instructions: [{ channel: 'gcash', label: 'GCash, Rhea M.', accountNumber: '0917 482 1093', qrUrl: `/api/files/${qr.id}` }],
+      instructions: [{ channel: 'gcash', label: 'GCash, Rhea M.', accountNumber: '0900 000 1093', qrUrl: `/api/files/${qr.id}` }],
     });
   });
 

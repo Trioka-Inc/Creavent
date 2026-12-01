@@ -9,6 +9,7 @@ import {
   type EventSetup,
   type SlotInput,
   type SlotMode,
+  type SlotPriceVisibility,
 } from "@creavent/shared"
 import { ArrowSquareOutIcon, PlusIcon, SquaresFourIcon, UploadSimpleIcon } from "@phosphor-icons/react"
 import * as React from "react"
@@ -54,20 +55,42 @@ export function SlotsTab({ setup }: { setup: EventSetup }) {
   const s = setup.slots
   const [editing, setEditing] = React.useState<Slot | "new" | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  // Set when an event vendors could already see goes from all vendors to
+  // approved only (docs/prototype/02 P1, edge cases).
+  const [madePrivate, setMadePrivate] = React.useState(false)
   const path = { params: { path: { id: setup.id } } }
 
   async function saveSettings(
-    change: Partial<{ mode: SlotMode; defaultPrice: number | null; vendorFloorPlanFileId: string | null; maxSlotsPerVendor: number }>,
+    change: Partial<{ mode: SlotMode; defaultPrice: number | null; vendorFloorPlanFileId: string | null; maxSlotsPerVendor: number; priceVisibility: SlotPriceVisibility }>,
     success?: string
   ) {
     setError(null)
-    const body = { mode: s.mode, defaultPrice: s.defaultPrice, vendorFloorPlanFileId: s.vendorFloorPlan?.id ?? null, maxSlotsPerVendor: s.maxSlotsPerVendor, ...change }
+    const body = {
+      mode: s.mode,
+      defaultPrice: s.defaultPrice,
+      vendorFloorPlanFileId: s.vendorFloorPlan?.id ?? null,
+      maxSlotsPerVendor: s.maxSlotsPerVendor,
+      priceVisibility: s.priceVisibility,
+      ...change,
+    }
     setError(await run(() => api.PUT("/api/organizer/events/{id}/slot-settings", { ...path, body }), success))
   }
 
+  // Never cleared: the note shows only while the saved setup says approved
+  // only, so a failed save can't show it or hide it.
+  function savePriceVisibility(priceVisibility: SlotPriceVisibility) {
+    if (priceVisibility === "approved_vendors" && s.priceVisibility === "all_vendors" && setup.status !== "draft") setMadePrivate(true)
+    return saveSettings(
+      { priceVisibility },
+      priceVisibility === "approved_vendors" ? "Saved. Only approved vendors see your slot prices." : "Saved. All vendors see your slot prices."
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-8">
-      <div className="order-2 flex flex-col gap-6 md:order-1">
+    // Side by side only when both columns fit: beside the app's side menu a
+    // tablet has too little room, so the floor plan wraps below.
+    <div className="flex flex-col gap-6 md:flex-row md:flex-wrap md:items-start md:gap-8">
+      <div className="order-2 flex min-w-0 flex-col gap-6 md:order-1 md:flex-[999_1_480px]">
         <SetupPanel title="How slots are filled" intro="You assign every slot either way. You can change this any time.">
           <div role="radiogroup" aria-label="How slots are filled" className="grid gap-3 md:grid-cols-2">
             <ModeOption
@@ -105,13 +128,36 @@ export function SlotsTab({ setup }: { setup: EventSetup }) {
           </select>
         </SetupPanel>
 
+        <SetupPanel title="Who sees slot prices">
+          <div role="radiogroup" aria-label="Who sees slot prices" className="grid gap-3 md:grid-cols-2">
+            {priceOptions.map((o) => (
+              <ChoiceCard key={o.value}>
+                <input
+                  type="radio"
+                  name="priceVisibility"
+                  className="mt-1 size-5 accent-ink"
+                  checked={s.priceVisibility === o.value}
+                  onChange={() => savePriceVisibility(o.value)}
+                />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-label font-semibold">{o.title}</span>
+                  <span className="text-sm text-muted">{o.text}</span>
+                </span>
+              </ChoiceCard>
+            ))}
+          </div>
+          {madePrivate && s.priceVisibility === "approved_vendors" && (
+            <Alert tone="info">Vendors who already saw your prices may have noted them.</Alert>
+          )}
+        </SetupPanel>
+
         <AddRow setup={setup} run={run} />
 
         <SlotList setup={setup} onEdit={setEditing} onSaveDefault={(defaultPrice) => saveSettings({ defaultPrice }, "Default price saved")} />
         {error && <Alert tone="danger">{error}</Alert>}
       </div>
 
-      <aside className="order-1 flex flex-col gap-4 md:order-2">
+      <aside className="order-1 flex min-w-0 flex-col gap-4 md:order-2 md:flex-[1_1_300px]">
         <FloorPlanPanel
           title="Vendor floor plan"
           purpose="vendor_floor_plan"
@@ -126,6 +172,19 @@ export function SlotsTab({ setup }: { setup: EventSetup }) {
     </div>
   )
 }
+
+const priceOptions: { value: SlotPriceVisibility; title: string; text: string }[] = [
+  {
+    value: "approved_vendors",
+    title: "Approved vendors only",
+    text: "Vendors see your prices once you approve their application. Everyone else sees 'Price shared after approval', including organizers who also sell. Vendors apply without knowing the price, so some may ask you first.",
+  },
+  {
+    value: "all_vendors",
+    title: "All vendors on Creavent",
+    text: "Any signed-in vendor can see your prices, including organizers who also sell.",
+  },
+]
 
 function ModeOption({
   mode,

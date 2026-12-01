@@ -1,14 +1,18 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
   CalendarBlankIcon,
+  ChartBarIcon,
   FileTextIcon,
   FlagIcon,
   MagnifyingGlassIcon,
+  PackageIcon,
+  ReceiptIcon,
   SealCheckIcon,
   ShieldCheckIcon,
   SquaresFourIcon,
   StorefrontIcon,
   TentIcon,
+  TruckIcon,
   UserCircleIcon,
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr"
@@ -22,6 +26,8 @@ export type NavItem = {
   href: string
   exact?: boolean
   icon: Icon
+  /** In the side menu only: the phone tab bar has 5 columns. */
+  desktopOnly?: boolean
 }
 
 export const areaLabels: Record<Area, string> = {
@@ -34,9 +40,13 @@ export const areaLabels: Record<Area, string> = {
 export const appNav: Record<Area, NavItem[]> = {
   vendor: [
     { label: "Dashboard", href: "/vendor", exact: true, icon: SquaresFourIcon },
+    { label: "Orders", href: "/vendor/orders", icon: ReceiptIcon },
+    // On phones, reached from the dashboard and Profile (docs/prototype/02-flows-and-pages.md §3.4).
+    { label: "Products", href: "/vendor/products", icon: PackageIcon, desktopOnly: true },
     { label: "Browse events", shortLabel: "Browse", href: "/vendor/events", icon: MagnifyingGlassIcon },
     { label: "Applications", href: "/vendor/applications", icon: FileTextIcon },
-    { label: "Pop-ups", href: "/vendor/popups", icon: TentIcon },
+    // Orders took its place in the phone tab bar (04 §5 Q7). On phones, reached from the dashboard and Profile.
+    { label: "Pop-ups", href: "/vendor/popups", icon: TentIcon, desktopOnly: true },
     { label: "Profile", href: "/vendor/profile", icon: StorefrontIcon },
   ],
   organizer: [
@@ -48,6 +58,8 @@ export const appNav: Record<Area, NavItem[]> = {
   ],
   admin: [
     { label: "Overview", href: "/admin", exact: true, icon: SquaresFourIcon },
+    { label: "Deliveries", href: "/admin/deliveries", icon: TruckIcon },
+    { label: "Counts", href: "/admin/counts", icon: ChartBarIcon },
     { label: "Approvals", href: "/admin/approvals", icon: SealCheckIcon },
     { label: "Reports", href: "/admin/reports", icon: FlagIcon },
     { label: "Users", href: "/admin/users", icon: UsersIcon },

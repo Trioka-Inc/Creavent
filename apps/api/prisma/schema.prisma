@@ -88,6 +88,9 @@ model User {
   reportsAbout        Report[]            @relation("ReportTargetUser")
   reportsAdded        Report[]            @relation("ReportCreator")
   reportsResolved     Report[]            @relation("ReportResolver")
+  deliveryAddresses   DeliveryAddress[]
+  orders              Order[]             @relation("OrderConsumer")
+  deliveryEvents      DeliveryEvent[]
 
   @@map("users")
 }
@@ -225,6 +228,7 @@ enum FilePurpose {
   vendor_photo
   organizer_logo
   avatar
+  product_photo
 
   @@map("file_purpose")
 }
@@ -263,6 +267,7 @@ model File {
   applicationDocuments ApplicationDocument[]
   paymentProofs        PaymentProof[]
   publicFloorPlanOf    Event[]               @relation("PublicFloorPlan")
+  productPhotos        ProductPhoto[]
 
   @@index([uploadedBy, status])
   @@map("files")
@@ -283,6 +288,7 @@ model Category {
   events               EventCategory[]
   documentRequirements EventDocumentRequirement[]
   applications         ApplicationCategory[]
+  products             Product[]
 
   @@map("categories")
 }
@@ -315,6 +321,9 @@ model VendorProfile {
   products    String?
   city        String?
   socialLinks Json     @default("[]") @map("social_links")
+  // "Take orders online": set when the vendor turned it on and accepted the
+  // Vendor Terms (docs/prototype/00-overview.md §4). Null: no orders.
+  ordersEnabledAt DateTime? @map("orders_enabled_at") @db.Timestamptz
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -325,6 +334,9 @@ model VendorProfile {
   assignments  SlotAssignment[]
   proofs       PaymentProof[]
   popups       Event[]                 @relation("PopupHost")
+  // The product catalog. Not `products`: that is the free-text field above.
+  catalog      Product[]
+  orders       Order[]
 
   @@map("vendor_profiles")
 }
@@ -351,6 +363,53 @@ model VendorProfilePhoto {
   file          File          @relation(fields: [fileId], references: [id])
 
   @@map("vendor_profile_photos")
+}
+
+// A vendor's catalog item (docs/prototype/00-overview.md §4). Not per event:
+// a market shows the catalog of each vendor with a reserved slot. Products are
+// only soft-deleted, because order items will point here.
+model Product {
+  id              String    @id @default(uuid()) @db.Uuid
+  vendorProfileId String    @map("vendor_profile_id") @db.Uuid
+  name            String
+  description     String?
+  price           Decimal   @db.Decimal(10, 2)
+  currency        String    @default("PHP") @db.Char(3)
+  categoryId      String    @map("category_id") @db.Uuid
+  isActive        Boolean   @default(true) @map("is_active")
+  // "Sold out today": sold out while this is ahead, so no job clears it.
+  soldOutUntil    DateTime? @map("sold_out_until") @db.Timestamptz
+  sortOrder       Int       @map("sort_order")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  vendorProfile VendorProfile  @relation(fields: [vendorProfileId], references: [id])
+  category      Category       @relation(fields: [categoryId], references: [id])
+  photos        ProductPhoto[]
+  orderItems    OrderItem[]
+  viewCounts    MarketViewCount[]
+
+  // Also products_vendor_live_idx (vendor, sort order) for live products and
+  // the price check, in raw SQL in the migration.
+  @@index([categoryId])
+  @@map("products")
+}
+
+model ProductPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  fileId    String   @map("file_id") @db.Uuid
+  // 0 is the cover.
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id])
+
+  @@index([productId])
+  @@index([fileId])
+  @@map("product_photos")
 }
 
 // ─── Events (data model §5.4) ──────────────────────────────────────────────
@@ -421,6 +480,13 @@ model Event {
   province              String?
   latitude              Decimal?        @db.Decimal(9, 6)
   longitude             Decimal?        @db.Decimal(9, 6)
+  // The rest of the venue pin (docs/prototype/01-data-and-api.md §2.3), saved
+  // with the coordinates on the Details tab. The barangay and Plus Code are
+  // worked out from the pin, never typed.
+  landmark              String?
+  barangay              String?
+  barangayPsgcCode      String?         @map("barangay_psgc_code")
+  plusCode              String?         @map("plus_code")
   vendorContactInfo     String?         @map("vendor_contact_info")
   status                EventStatus     @default(draft)
   moderationState       ModerationState @default(visible) @map("moderation_state")
@@ -439,8 +505,15 @@ model Event {
   paymentDeadlineHours  Int             @default(24) @map("payment_deadline_hours")
   defaultSlotPrice      Decimal?        @map("default_slot_price") @db.Decimal(10, 2)
   slotMode              SlotMode        @default(organizer_assigns) @map("slot_mode")
+  // Who sees slot prices (docs/prototype/01-data-and-api.md §4). New events
+  // default to approved_vendors (CR-11); events from before the prototype
+  // were set to all_vendors by the migration.
+  slotPriceVisibility   SlotPriceVisibility @default(approved_vendors) @map("slot_price_visibility")
   // How many slots one vendor can ask for and hold here, 1 to 10 (decision P2).
   maxSlotsPerVendor     Int             @default(1) @map("max_slots_per_vendor")
+  // The organizer's "Let shoppers order at this event" (00 §4). Ordering also
+  // needs the venue pin.
+  orderingEnabled       Boolean         @default(true) @map("ordering_enabled")
   vendorFloorPlanFileId String?         @map("vendor_floor_plan_file_id") @db.Uuid
   publicFloorPlanFileId String?         @map("public_floor_plan_file_id") @db.Uuid
   currency              String          @default("PHP") @db.Char(3)
@@ -471,6 +544,8 @@ model Event {
   vendorFloorPlanFile File?                      @relation("VendorFloorPlan", fields: [vendorFloorPlanFileId], references: [id])
   publicFloorPlanFile File?                      @relation("PublicFloorPlan", fields: [publicFloorPlanFileId], references: [id])
   reports             Report[]
+  orders              Order[]
+  viewCounts          MarketViewCount[]
 
   @@index([organizerProfileId])
   // A host's pop-ups use a partial index on (host_vendor_profile_id,
@@ -556,6 +631,14 @@ enum SlotMode {
   vendor_preference
 
   @@map("slot_mode")
+}
+
+// Who sees an event's slot prices (docs/prototype/00-overview.md §4).
+enum SlotPriceVisibility {
+  all_vendors
+  approved_vendors
+
+  @@map("slot_price_visibility")
 }
 
 // The event's slot list. No positions or drawing data. Status is worked out
@@ -745,6 +828,7 @@ model SlotAssignment {
   assignedBy    User          @relation("SlotAssigner", fields: [assignedById], references: [id])
   endedBy       User?         @relation("AssignmentEnder", fields: [endedById], references: [id])
   payment       Payment?
+  orders        Order[]
 
   @@index([eventId, status])
   @@index([applicationId])
@@ -884,6 +968,18 @@ enum NotificationType {
   host_approved
   host_rejected
   host_approval_revoked
+  order_placed
+  order_accepted
+  order_declined
+  order_expired
+  order_canceled
+  order_paid
+  order_payment_expired
+  staff_alert
+  delivery_rider_assigned
+  delivery_picked_up
+  order_completed
+  order_failed
 
   @@map("notification_type")
 }
@@ -1006,4 +1102,359 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+// ─── Consumer delivery addresses (docs/prototype/01-data-and-api.md §2.6) ───
+
+// How an address's pin was last set: "Use my location", a place picked in
+// search, or the consumer moving the map.
+enum AddressPinSource {
+  gps
+  search
+  drag
+
+  @@map("address_pin_source")
+}
+
+// A consumer's delivery address with a confirmed map pin (00-overview.md §4).
+// Deleting one keeps the row and clears every personal field at once (00 §4,
+// retention), so those columns are nullable. A check in the migration keeps
+// them filled while the address is live, and empty once deleted.
+model DeliveryAddress {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  label            String?
+  recipientName    String?          @map("recipient_name")
+  phone            String?
+  addressLine      String?          @map("address_line")
+  landmark         String?
+  // From the pin by the barangay lookup, never typed (00 §4).
+  barangay         String?
+  barangayPsgcCode String?          @map("barangay_psgc_code")
+  city             String?
+  latitude         Decimal?         @db.Decimal(9, 6)
+  longitude        Decimal?         @db.Decimal(9, 6)
+  plusCode         String?          @map("plus_code")
+  pinSource        AddressPinSource @map("pin_source")
+  // The browser's reported accuracy in metres, for a "Use my location" pin only.
+  gpsAccuracyM     Int?             @map("gps_accuracy_m")
+  pinConfirmedAt   DateTime         @map("pin_confirmed_at") @db.Timestamptz
+  googlePlaceId    String?          @map("google_place_id")
+  notes            String?
+  isDefault        Boolean          @default(false) @map("is_default")
+  deletedAt        DateTime?        @map("deleted_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // One default per user among live addresses is a partial unique index in
+  // the migration's SQL.
+  @@index([userId])
+  @@map("delivery_addresses")
+}
+
+// ─── Orders (docs/prototype/01-data-and-api.md §2.7 to §2.9) ───────────────
+// B4 builds placing and answering, B5 paying, B6 delivery.
+
+enum OrderStatus {
+  placed
+  accepted
+  declined
+  expired
+  canceled
+  paid
+  payment_expired
+  completed
+  failed
+
+  @@map("order_status")
+}
+
+// `other` needs a note.
+enum OrderDeclineReason {
+  out_of_stock
+  sold_at_booth
+  closing_soon
+  cannot_hand_over
+  other
+
+  @@map("order_decline_reason")
+}
+
+enum OrderCanceledBy {
+  consumer
+  vendor
+  staff
+  system
+
+  @@map("order_canceled_by")
+}
+
+// Our distance formula (staff_maxim) or the courier's own quote (grabexpress).
+enum DeliveryFeeBasis {
+  formula
+  courier_quote
+
+  @@map("delivery_fee_basis")
+}
+
+// One consumer's order from one booth at one event (00 §4). Shown as
+// ORD-0042, from `number`, like reports. Money and the fee are locked at
+// placement. Checks and partial indexes are raw SQL in the migration.
+model Order {
+  id                 String              @id @default(uuid()) @db.Uuid
+  number             Int                 @unique @default(autoincrement())
+  eventId            String              @map("event_id") @db.Uuid
+  slotAssignmentId   String              @map("slot_assignment_id") @db.Uuid
+  vendorProfileId    String              @map("vendor_profile_id") @db.Uuid
+  consumerUserId     String              @map("consumer_user_id") @db.Uuid
+  status             OrderStatus         @default(placed)
+  subtotal           Decimal             @db.Decimal(10, 2)
+  deliveryFee        Decimal             @map("delivery_fee") @db.Decimal(10, 2)
+  deliveryDistanceKm Decimal             @map("delivery_distance_km") @db.Decimal(6, 2)
+  deliveryFeeBasis   DeliveryFeeBasis    @map("delivery_fee_basis")
+  commissionRate     Decimal             @map("commission_rate") @db.Decimal(5, 4)
+  commissionAmount   Decimal             @map("commission_amount") @db.Decimal(10, 2)
+  total              Decimal             @db.Decimal(10, 2)
+  currency           String              @default("PHP") @db.Char(3)
+  // Copied at placement (01 §9.2). Set to null by the retention job.
+  pickupSnapshot     Json?               @map("pickup_snapshot")
+  dropoffSnapshot    Json?               @map("dropoff_snapshot")
+  declineReason      OrderDeclineReason? @map("decline_reason")
+  declineNote        String?             @map("decline_note")
+  // Staff's reason when they close the order as failed. Up to 500.
+  failReason         String?             @map("fail_reason")
+  cancelReason       String?             @map("cancel_reason")
+  canceledBy         OrderCanceledBy?    @map("canceled_by")
+  // The checkout's privacy notice was shown (00 §4). Not consent: the basis
+  // for sharing is the contract.
+  courierConsentAt   DateTime            @map("courier_consent_at") @db.Timestamptz
+  acceptBy           DateTime            @map("accept_by") @db.Timestamptz
+  // accepted_at + ORDER_PAY_MINUTES, moved once by the consumer's extension.
+  payBy              DateTime?           @map("pay_by") @db.Timestamptz
+  payExtendedAt      DateTime?           @map("pay_extended_at") @db.Timestamptz
+  placedAt           DateTime            @default(now()) @map("placed_at") @db.Timestamptz
+  acceptedAt         DateTime?           @map("accepted_at") @db.Timestamptz
+  declinedAt         DateTime?           @map("declined_at") @db.Timestamptz
+  expiredAt          DateTime?           @map("expired_at") @db.Timestamptz
+  canceledAt         DateTime?           @map("canceled_at") @db.Timestamptz
+  paidAt             DateTime?           @map("paid_at") @db.Timestamptz
+  paymentExpiredAt   DateTime?           @map("payment_expired_at") @db.Timestamptz
+  completedAt        DateTime?           @map("completed_at") @db.Timestamptz
+  failedAt           DateTime?           @map("failed_at") @db.Timestamptz
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  event          Event          @relation(fields: [eventId], references: [id])
+  slotAssignment SlotAssignment @relation(fields: [slotAssignmentId], references: [id])
+  vendorProfile  VendorProfile  @relation(fields: [vendorProfileId], references: [id])
+  consumer       User           @relation("OrderConsumer", fields: [consumerUserId], references: [id])
+  items          OrderItem[]
+  payment        OrderPayment?
+  deliveries     Delivery[]
+
+  @@index([vendorProfileId, status, placedAt])
+  @@index([consumerUserId, placedAt])
+  @@index([eventId, status])
+  @@map("orders")
+}
+
+// Rows never change, so no updated_at.
+model OrderItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  orderId      String   @map("order_id") @db.Uuid
+  productId    String   @map("product_id") @db.Uuid
+  nameSnapshot String   @map("name_snapshot")
+  unitPrice    Decimal  @map("unit_price") @db.Decimal(10, 2)
+  quantity     Int
+  lineTotal    Decimal  @map("line_total") @db.Decimal(10, 2)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+enum OrderPaymentProvider {
+  maya
+
+  @@map("order_payment_provider")
+}
+
+// failed: the current checkout ended without payment at Maya (final there);
+// "Try again" starts a new one before pay_by. refunded is a staff record only.
+enum OrderPaymentStatus {
+  pending
+  paid
+  expired
+  failed
+  refunded
+
+  @@map("order_payment_status")
+}
+
+// The one payment record of an accepted order (00 §4). Maya makes a failed or
+// cancelled checkout final, so each "Try again" replaces the provider fields
+// with a new checkout's (01 §2.9). The amount is the order's total, fixed.
+model OrderPayment {
+  id                 String               @id @default(uuid()) @db.Uuid
+  orderId            String               @unique @map("order_id") @db.Uuid
+  provider           OrderPaymentProvider @default(maya)
+  status             OrderPaymentStatus   @default(pending)
+  amount             Decimal              @db.Decimal(10, 2)
+  currency           String               @default("PHP") @db.Char(3)
+  // The current checkout's requestReferenceNumber (a UUID), set before it is
+  // created so a create that timed out can be looked up by it.
+  providerReference  String?              @map("provider_reference")
+  // Maya's checkout id, which is also its payment id.
+  providerCheckoutId String?              @map("provider_checkout_id")
+  checkoutUrl        String?              @map("checkout_url")
+  // Maya's status of the current checkout when we last read it.
+  providerStatus     String?              @map("provider_status")
+  method             String?
+  checkedAt          DateTime?            @map("checked_at") @db.Timestamptz
+  paidAt             DateTime?            @map("paid_at") @db.Timestamptz
+  failedAt           DateTime?            @map("failed_at") @db.Timestamptz
+  expiredAt          DateTime?            @map("expired_at") @db.Timestamptz
+  refundedAt         DateTime?            @map("refunded_at") @db.Timestamptz
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("order_payments")
+}
+
+// Each webhook is applied once per provider event id (00 §4). Maya sends no
+// event id, so it is `<payment id>:<status>`.
+model PaymentWebhookEvent {
+  id              String               @id @default(uuid()) @db.Uuid
+  provider        OrderPaymentProvider @default(maya)
+  providerEventId String               @unique @map("provider_event_id")
+  type            String
+  payload         Json
+  receivedAt      DateTime             @default(now()) @map("received_at") @db.Timestamptz
+  processedAt     DateTime?            @map("processed_at") @db.Timestamptz
+
+  @@map("payment_webhook_events")
+}
+
+// ─── Deliveries (docs/prototype/01-data-and-api.md §2.10, §2.11) ───────────
+// B6 builds staff_maxim: staff book each delivery in the Maxim app by hand.
+// B8 adds test_courier: books and moves on its own, test mode only (03 §3.8).
+
+// maxim_business is reserved: the value exists, nothing books with it yet.
+enum DeliveryProvider {
+  staff_maxim
+  grabexpress
+  maxim_business
+  test_courier
+
+  @@map("delivery_provider")
+}
+
+enum DeliveryStatus {
+  pending
+  booking
+  booked
+  rider_assigned
+  picked_up
+  delivered
+  needs_staff
+  canceled
+  failed
+
+  @@map("delivery_status")
+}
+
+// Where a delivery log row came from.
+enum DeliveryEventKind {
+  webhook
+  job
+  staff_action
+  staff_note
+
+  @@map("delivery_event_kind")
+}
+
+// A paid order's delivery (00 §4). At most one active row per order, and the
+// provider never changes on a row. Checks and partial indexes are raw SQL in
+// the migration.
+model Delivery {
+  id              String           @id @default(uuid()) @db.Uuid
+  orderId         String           @map("order_id") @db.Uuid
+  provider        DeliveryProvider
+  status          DeliveryStatus   @default(pending)
+  // The Maxim booking reference staff type in, or the courier's booking id.
+  externalRef     String?          @map("external_ref")
+  // The fee the consumer was charged (orders.delivery_fee).
+  quoteAmount     Decimal?         @map("quote_amount") @db.Decimal(10, 2)
+  // What Creavent paid the courier.
+  fareAmount      Decimal?         @map("fare_amount") @db.Decimal(10, 2)
+  riderName       String?          @map("rider_name")
+  riderPhone      String?          @map("rider_phone")
+  vehiclePlate    String?          @map("vehicle_plate")
+  // Booking attempts by the book-delivery job (03 §3.4).
+  attempts        Int              @default(0)
+  // Why it needs staff, shown to them.
+  lastError       String?          @map("last_error")
+  bookedAt        DateTime?        @map("booked_at") @db.Timestamptz
+  riderAssignedAt DateTime?        @map("rider_assigned_at") @db.Timestamptz
+  pickedUpAt      DateTime?        @map("picked_up_at") @db.Timestamptz
+  deliveredAt     DateTime?        @map("delivered_at") @db.Timestamptz
+  failedAt        DateTime?        @map("failed_at") @db.Timestamptz
+  canceledAt      DateTime?        @map("canceled_at") @db.Timestamptz
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  order  Order           @relation(fields: [orderId], references: [id])
+  events DeliveryEvent[]
+
+  @@index([orderId])
+  @@index([status, updatedAt])
+  @@map("deliveries")
+}
+
+// Append-only, like audit_logs: every status change writes one row.
+model DeliveryEvent {
+  id          String            @id @default(uuid()) @db.Uuid
+  deliveryId  String            @map("delivery_id") @db.Uuid
+  kind        DeliveryEventKind
+  fromStatus  DeliveryStatus?   @map("from_status")
+  toStatus    DeliveryStatus?   @map("to_status")
+  // The staff member, null for jobs.
+  actorUserId String?           @map("actor_user_id") @db.Uuid
+  // The values staff entered.
+  payload     Json?
+  note        String?
+  // The clock, not the transaction's start: one change can write two rows.
+  createdAt   DateTime          @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz
+
+  delivery Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([deliveryId, createdAt])
+  @@map("delivery_events")
+}
+
+// H1's daily view counter (docs/prototype/01-data-and-api.md §2.14): one row per Manila day and market page,
+// or per day, market and product. No user, session or address is stored. Its two partial unique keys are raw
+// SQL in the migration.
+model MarketViewCount {
+  id        String   @id @default(uuid()) @db.Uuid
+  day       DateTime @db.Date
+  eventId   String   @map("event_id") @db.Uuid
+  // Null: visits to the market page. Set: that product's sheet opened at this market.
+  productId String?  @map("product_id") @db.Uuid
+  count     Int
+
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("market_view_counts")
 }

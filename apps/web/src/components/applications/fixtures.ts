@@ -14,7 +14,7 @@ export function applyFormFixture(overrides: Partial<ApplyForm> = {}): ApplyForm 
       name: "Lanang Holiday Flea",
       startDate: "2026-12-18",
       endDate: "2026-12-20",
-      venueName: "Damosa Gateway",
+      venueName: "Lantaw Covered Court",
       applicationsCloseAt: "2026-12-10T23:59",
       policy: "Pay your slot fee within 24 hours of being assigned a slot.",
       deadlineHours: 24,
@@ -39,6 +39,7 @@ export function applyFormFixture(overrides: Partial<ApplyForm> = {}): ApplyForm 
       },
       { name: "Entrance", slots: [slot("5a000000-0000-4000-8000-000000000003", "B-01", 1500)] },
     ],
+    pricesHidden: false,
     ...overrides,
   }
 }
@@ -64,7 +65,7 @@ export function vendorApplicationFixture(overrides: Partial<VendorApplication> =
       endDate: "2026-12-12",
       opensAt: "16:00",
       closesAt: "23:00",
-      venueName: "Bajada Covered Court",
+      venueName: "Banaba Covered Court",
       addressLine: "J.P. Laurel Avenue",
       city: "Davao City",
       ingressInfo: "From 3 PM, Gate 2",
@@ -72,7 +73,7 @@ export function vendorApplicationFixture(overrides: Partial<VendorApplication> =
       vendorFloorPlanUrl: null,
       hidden: false,
     },
-    organizer: { displayName: "Sari-Sari Collective", fullName: "Joanna Lim", phone: "0928 115 7720", contactEmail: "hello@sarisaricollective.ph", approved: true },
+    organizer: { displayName: "Sari-Sari Collective", fullName: "Joanna Lim", phone: "0900 000 7720", contactEmail: "sarisari@example.test", approved: true },
     slotsRequested: 1,
     preferredSlots: [],
     assignment: {
@@ -86,7 +87,7 @@ export function vendorApplicationFixture(overrides: Partial<VendorApplication> =
       reservedAt: null,
       paymentStatus: "pending",
       instructions: [
-        { id: "m0000000-0000-4000-8000-000000000001", channel: "gcash", label: "GCash", accountName: "Joanna L.", accountNumber: "0928 115 7720", qrFileId: "q0000000-0000-4000-8000-000000000001", notes: null, qrUrl: "/api/files/q1" },
+        { id: "m0000000-0000-4000-8000-000000000001", channel: "gcash", label: "GCash", accountName: "Joanna L.", accountNumber: "0900 000 7720", qrFileId: "q0000000-0000-4000-8000-000000000001", notes: null, qrUrl: "/api/files/q1" },
         { id: "m0000000-0000-4000-8000-000000000002", channel: "bank", label: "BPI bank transfer", accountName: "Sari-Sari Collective Trading", accountNumber: "4419 0582 31", qrFileId: null, notes: null, qrUrl: null },
       ],
       proofs: [],
@@ -104,7 +105,7 @@ export function proofFixture(overrides: Partial<Proof> = {}): Proof {
     uploadedAt: "2026-11-12T03:00:00.000Z",
     fileUrl: "/api/files/proof1",
     methodLabel: "GCash",
-    methodAccount: "0928 115 7720",
+    methodAccount: "0900 000 7720",
     amountClaimed: 1500,
     referenceNumber: "7012 345 678901",
     note: null,

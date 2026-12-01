@@ -281,4 +281,35 @@ describe("VendorsAndSlots (/organizer/events/[id]/vendors)", () => {
     expect(within(records).getByText(/Retro Laruan · A-15 · Removed/)).toBeInTheDocument()
     expect(within(records).getByRole("link", { name: /Screenshot sent/ })).toHaveAttribute("href", "/api/files/proof9")
   })
+
+  // Touch targets stay 44 px (h-11) at every width: tablets are touch screens too.
+  it("keeps the row actions and record links 44 px tall at all widths", async () => {
+    const record = {
+      assignmentId: "as000000-0000-4000-8000-000000000009",
+      shopName: "Retro Laruan",
+      slotLabel: "A-15",
+      status: "removed" as const,
+      amountDue: 800,
+      endedAt: "2026-11-12T03:00:00.000Z",
+      proofs: [{ id: "p9", status: "approved" as const, uploadedAt: "2026-11-11T03:00:00.000Z", fileUrl: "/api/files/proof9", methodLabel: "GCash", methodAccount: null, amountClaimed: 800, referenceNumber: null, note: null, rejectionReason: null, archived: true }],
+    }
+    vi.mocked(api.GET).mockImplementation((async (path: string) =>
+      path === "/api/organizer/events/{id}"
+        ? { data: setup, response: { status: 200 } }
+        : { data: eventVendorsFixture({ archived: [record] }), response: { status: 200 } }) as never)
+    renderWithQuery(<VendorsAndSlots eventId={EVENT_ID} />)
+
+    const records = await screen.findByRole("region", { name: "Payment records" })
+    const controls = [
+      ...within(screen.getByRole("region", { name: "Approved, no slot yet" })).getAllByRole("button"),
+      ...screen.getAllByRole("button", { name: /^(Review proof|Mark paid|Remove)$/ }),
+      ...within(records).getAllByRole("link"),
+    ]
+    expect(screen.getAllByRole("button", { name: "Review proof" }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole("button", { name: "Mark paid" }).length).toBeGreaterThan(0)
+    for (const control of controls) {
+      expect(control.className).toMatch(/(^|\s)(min-)?h-11(\s|$)/)
+      expect(control.className).not.toMatch(/:(min-)?h-(?!11\b)\d+|:min-h-0/)
+    }
+  })
 })

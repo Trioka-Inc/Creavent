@@ -33,7 +33,7 @@ describe('admin approvals', () => {
   }
 
   async function pendingOrganizer(name: string, submittedAt: Date) {
-    const user = await createUser(prisma, { fullName: `${name} Owner`, phone: '+639171234567' });
+    const user = await createUser(prisma, { fullName: `${name} Owner`, phone: '+639000000001' });
     await addRole(prisma, user.id, 'organizer', { approvalStatus: 'pending_review', onboardingStep: 4 });
     await prisma.userRole.update({
       where: { userId_role: { userId: user.id, role: 'organizer' } },
@@ -87,7 +87,7 @@ describe('admin approvals', () => {
       displayName: 'First',
       socialLinks: ['https://facebook.com/a', 'https://facebook.com/b'],
       contactEmail: 'first@example.com',
-      phone: '+639171234567',
+      phone: '+639000000001',
       roles: ['organizer'],
       status: 'pending_review',
       queue: { position: 1, total: 2, nextUserId: second.id },
@@ -164,7 +164,7 @@ describe('admin approvals', () => {
     const organizer = await pendingOrganizer('Mintal', new Date());
     await prisma.organizerProfile.update({
       where: { userId: organizer.id },
-      data: { displayName: 'Someone Famous', socialLinks: ['https://facebook.com/famous'] },
+      data: { displayName: 'Someone Famous', socialLinks: ['https://facebook.example.test/someone-famous'] },
     });
 
     const res = await browser.post(`/api/admin/approvals/${organizer.id}/approve`).send({ seen: seen('Mintal') });

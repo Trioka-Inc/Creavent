@@ -99,7 +99,7 @@ describe("the organizer's applications across events", () => {
       id: s.waiting.id,
       stage: 'submitted',
       event: { id: s.first, name: 'Lanang Holiday Flea', preferredSlots: true },
-      vendor: { shopName: "Lola's Ukay", phone: '+639181234567' },
+      vendor: { shopName: "Lola's Ukay", phone: '+639000000002' },
       categories: [{ name: 'Food and drinks', approved: 0, max: null }],
       missingDocuments: ['Sanitary permit'],
       slotsRequested: 1,

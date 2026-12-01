@@ -4,7 +4,7 @@ import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestApp, signInAs } from './app.js';
 import { assignedSlot, eventParts, submittedApplication } from './applications.js';
 import { createTestPrisma, resetDatabase } from './db.js';
-import { createOrganizer, createVendor } from './factories.js';
+import { createOrganizer, createProduct, createVendor } from './factories.js';
 import { readyEvent } from './events.js';
 
 // Feature 3.7: the vendor dashboard (spec §4.6).
@@ -74,6 +74,32 @@ describe('the vendor dashboard', () => {
 
     expect(res.body.needsAction[0]).toMatchObject({ rejected: true });
     expect(res.body.nextEvent).toBeNull();
+  });
+
+  // The products nudge (docs/prototype/02-flows-and-pages.md §3.3).
+  it('asks for products while the vendor has a confirmed slot at an upcoming announced market and none listed', async () => {
+    const organizer = await createOrganizer(prisma);
+    const announced = await readyEvent(prisma, organizer.profile.id, { status: 'announced', name: 'Lanang Holiday Flea', ...days(5) });
+    const openOnly = await readyEvent(prisma, organizer.profile.id, { status: 'open_to_vendors', name: 'Bajada Christmas Flea', ...days(3) });
+    const parts = await eventParts(prisma, announced);
+    const confirmedAt = async (vendorProfileId: string, eventId: string, slot = 0) => {
+      const p = await eventParts(prisma, eventId);
+      const { assignment } = await assignedSlot(prisma, { eventId, vendorProfileId, categoryId: parts.preloved.id, slotId: p.slots[slot]!.id, organizerUserId: organizer.user.id });
+      await prisma.slotAssignment.update({ where: { id: assignment.id }, data: { status: 'reserved' } });
+    };
+    const nudged = await createVendor(prisma, [parts.preloved.id]);
+    await confirmedAt(nudged.profile.id, announced);
+    await createProduct(prisma, nudged.profile.id, { isActive: false });
+    const listed = await createVendor(prisma, [parts.preloved.id]);
+    await confirmedAt(listed.profile.id, announced, 1);
+    await createProduct(prisma, listed.profile.id);
+    const notAnnounced = await createVendor(prisma, [parts.preloved.id]);
+    await confirmedAt(notAnnounced.profile.id, openOnly);
+    const nudge = async (email: string) => (await (await signInAs(app, email)).get('/api/vendor/dashboard')).body.productsNudge;
+
+    expect(await nudge(nudged.user.email)).toEqual({ eventName: 'Lanang Holiday Flea' });
+    expect(await nudge(listed.user.email)).toBeNull();
+    expect(await nudge(notAnnounced.user.email)).toBeNull();
   });
 
   it('needs the vendor role', async () => {

@@ -1,5 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import {
+  adminCountsQuerySchema,
+  adminCountsSchema,
   adminEventSchema,
   adminEventsQuerySchema,
   adminEventsSchema,
@@ -18,11 +20,12 @@ import type { z } from 'zod';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
+import { AdminCountsService } from './admin-counts.service.js';
 import { AdminEventsService } from './admin-events.service.js';
 import { AdminSearchService } from './admin-search.service.js';
 import { AdminUsersService } from './admin-users.service.js';
 
-// Admin search, users and events (sitemap §6).
+// Admin search, users, events and the demo counts (sitemap §6, docs/prototype/01-data-and-api.md §5.10).
 @Controller('admin')
 @UseGuards(AdminGuard)
 export class AdminController {
@@ -30,7 +33,14 @@ export class AdminController {
     private readonly searchService: AdminSearchService,
     private readonly users: AdminUsersService,
     private readonly events: AdminEventsService,
+    private readonly countsService: AdminCountsService,
   ) {}
+
+  @Get('counts')
+  @ResponseSchema(adminCountsSchema)
+  counts(@Query({ schema: adminCountsQuerySchema }) query: z.output<typeof adminCountsQuerySchema>) {
+    return this.countsService.counts(query.eventId ?? null);
+  }
 
   @Get('search')
   @ResponseSchema(adminSearchSchema)

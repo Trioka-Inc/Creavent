@@ -246,7 +246,7 @@ export function VendorContactStep({ state, email, onBack, finishLater }: StepPro
       />
       <Field label="Mobile number" required htmlFor="phone" help="Organizers see it on your applications. It is never shown on your public page." error={errors.phone?.message}>
         <InputPrefix prefix="+63">
-          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="917 123 4567" aria-invalid={!!errors.phone} {...register("phone")} />
+          <Input id="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="900 000 0000" aria-invalid={!!errors.phone} {...register("phone")} />
         </InputPrefix>
       </Field>
       <div className="flex flex-col gap-2">

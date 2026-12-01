@@ -1,4 +1,4 @@
-import type { Listing, PublicConfig, PublicEventResponse, PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
+import type { Listing, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
 import { cacheLife, cacheTag } from "next/cache"
 
 // Server-side reads of the public pages (architecture §8). Each response is
@@ -22,6 +22,21 @@ function cacheMissing() {
 export async function getPublicEvent(slug: string) {
   "use cache"
   const data = await getJson<PublicEventResponse>(`/api/public/events/${encodeURIComponent(slug)}`)
+  if (!data) {
+    cacheMissing()
+    return null
+  }
+  cacheLife("max")
+  cacheTag(...data.tags)
+  return data
+}
+
+// The market's online page (docs/prototype/01-data-and-api.md §5.2), under the
+// event's tags: product changes refresh them, and "sold out" is a time the
+// browser compares with now, so the cache never freezes it.
+export async function getMarket(slug: string) {
+  "use cache"
+  const data = await getJson<PublicMarketResponse>(`/api/public/events/${encodeURIComponent(slug)}/market`)
   if (!data) {
     cacheMissing()
     return null

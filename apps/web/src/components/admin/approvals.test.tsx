@@ -25,12 +25,12 @@ const detail: ApprovalDetail = {
   city: "Davao City",
   about: "Monthly bazaar.",
   logoUrl: null,
-  socialLinks: ["https://facebook.com/bazaarngmintal"],
+  socialLinks: ["https://facebook.example.test/bazaar-ng-mintal"],
   newLinks: [],
   fullName: "Rosalie Cabahug",
   loginEmail: "rosalie@example.com",
   contactEmail: "bazaar@example.com",
-  phone: "+639176502281",
+  phone: "+639000002281",
   accountCreatedAt: "2026-11-02T02:00:00.000Z",
   roles: ["organizer", "vendor"],
   status: "pending_review",
@@ -94,13 +94,13 @@ describe("ApprovalReview", () => {
 
     expect(await screen.findByRole("heading", { name: "Bazaar ng Mintal" })).toBeInTheDocument()
     expect(screen.getByText("1 of 7 in queue")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /facebook\.com.*\/bazaarngmintal/ })).toHaveAttribute("href", "https://facebook.com/bazaarngmintal")
+    expect(screen.getByRole("link", { name: /facebook\.example\.test.*\/bazaar-ng-mintal/ })).toHaveAttribute("href", "https://facebook.example.test/bazaar-ng-mintal")
     expect(screen.getByText("bazaar@example.com")).toBeInTheDocument()
     expect(screen.getByText(/also a vendor/)).toBeInTheDocument()
   })
 
   it("shows each link's real host, marking sites that aren't well-known social sites", async () => {
-    serve({ ...detail, socialLinks: ["https://www.facebook.com/bazaar", "https://facebook.com-events.evil.example/page", "javascript:alert(1)"] })
+    serve({ ...detail, socialLinks: ["https://www.facebook.com/example-bazaar", "https://facebook.com-events.evil.example/page", "javascript:alert(1)"] })
     renderWithQuery(<ApprovalReview userId={userId} />)
 
     const links = await screen.findByRole("list", { name: "Links to check" })
@@ -170,8 +170,8 @@ describe("ApprovalReview for a pop-up host", () => {
     displayName: "Tahi Studio",
     slug: "tahi-studio",
     about: "Hand-sewn totes and pouches from Davao fabric scraps.",
-    socialLinks: ["https://instagram.com/tahistudio.dvo", "https://facebook.com/tahistudiodavao"],
-    newLinks: ["https://facebook.com/tahistudiodavao"],
+    socialLinks: ["https://instagram.example.test/tahi-studio", "https://facebook.example.test/tahi-studio"],
+    newLinks: ["https://facebook.example.test/tahi-studio"],
     fullName: "Mara Santos",
     contactEmail: null,
     roles: ["vendor"],

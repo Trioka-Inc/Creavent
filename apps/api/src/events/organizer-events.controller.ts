@@ -3,6 +3,7 @@ import { ApiCreatedResponse } from '@nestjs/swagger';
 import {
   applicationsToggleSchema,
   cancelEventSchema,
+  eventOrderingSchema,
   createdEventSchema,
   createEventSchema,
   eventDetailsSchema,
@@ -17,6 +18,7 @@ import {
   slotSchema,
   setAsideSchema,
   slotSettingsSchema,
+  venuePinSchema,
 } from '@creavent/shared';
 import { z } from 'zod';
 import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js';
@@ -72,6 +74,16 @@ export class OrganizerEventsController {
     @Body({ schema: eventDetailsSchema }) body: z.output<typeof eventDetailsSchema>,
   ) {
     return this.events.updateDetails(user.id, id, body);
+  }
+
+  @Put('organizer/events/:id/venue-pin')
+  @ResponseSchema(eventSetupSchema)
+  venuePin(
+    @CurrentUser() user: SessionUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: venuePinSchema }) body: z.output<typeof venuePinSchema>,
+  ) {
+    return this.events.updateVenuePin(user.id, id, body);
   }
 
   @Put('organizer/events/:id/requirements')
@@ -154,6 +166,16 @@ export class OrganizerEventsController {
     @Body({ schema: slotSettingsSchema }) body: z.output<typeof slotSettingsSchema>,
   ) {
     return this.slots.settings(user.id, id, body);
+  }
+
+  @Put('organizer/events/:id/ordering')
+  @ResponseSchema(eventSetupSchema)
+  ordering(
+    @CurrentUser() user: SessionUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: eventOrderingSchema }) body: z.output<typeof eventOrderingSchema>,
+  ) {
+    return this.events.updateOrdering(user.id, id, body.enabled);
   }
 
   @Put('organizer/events/:id/public-floor-plan')

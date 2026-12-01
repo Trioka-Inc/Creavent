@@ -9,7 +9,8 @@
 //
 // Events (Phase 2), for organizer@ unless noted. Every seeded event has a demo
 // cover, every organizer a logo, and every vendor an avatar, from
-// prisma/seed-images, uploaded to R2 (so the R2 settings are needed).
+// prisma/seed-images, uploaded to R2 (without the R2 settings, the seed makes
+// no pictures and says so).
 //   Matina Night Flea, January  draft, payment details missing (4 of 5 steps)
 //   Lanang Holiday Flea         open to vendors, vendors choose a preferred slot,
 //                               up to 2 slots per vendor, A-16 set aside
@@ -26,7 +27,38 @@
 //   vendor8@ Bulak Studio    slot A-03, payment overdue
 //   vendor9@ Retro Laruan    removed, can't apply again
 //
+// Slot price privacy (prototype F1, docs/prototype/01-data-and-api.md §10):
+// Lanang Holiday Flea is approved_vendors, so vendor2@ (submitted), vendor3@
+// (withdrawn), vendor5@ (declined) and organizer2@ (who also sells, the rival
+// case) see "Price shared after approval", while vendor4@ (approved) sees the
+// prices. Matina Night Flea is all_vendors. Other new events get the default,
+// approved_vendors.
+//
 // Reports and moderation (Phase 5) are listed in their section at the end.
+// Products (prototype B2) are listed in their section at the very end.
+//
+// Prototype B3a (docs/prototype/01-data-and-api.md §10):
+//   consumer@creavent.test   Rina Villanueva, a shopper with no role, a phone,
+//                            and two delivery addresses: Home (default) and Office
+//   consumer2@creavent.test  Marco Tan, no phone and no address yet
+//   Venue pins on Matina Night Flea, Lanang Holiday Flea and Bajada Christmas
+//   Flea. Matina Night Flea, January has none, to show the empty state.
+//
+// Prototype B3b: Kalachuchi Weekday Market (organizer@), always running from
+// today to 6 days from now, with the eight catalogs and Kape Dabaw's food on
+// its online page. Listed in its section at the very end.
+//
+// Prototype B4 (ordering): Kalachuchi Weekday Market runs from today to 6
+// days from now, and takes orders every day from 6 AM to 10:30 PM. consumer@
+// has an order there in every B4 state (see its section at the end).
+//
+// Demo seed (prototype B7): sample photos, fictional, in prisma/seed-images.
+// Every live product has its photo (products/) but Habi Mindanao's T'nalak
+// table runner, the nine shops below use their booth photo as their avatar
+// (shops/), and eight events have a named cover (covers/, see coverFor).
+// Tahi-Tahi PH, Thrift Kingdom, Tanim Plant Co. and Tiangge Finds have
+// catalogs too, and booths K-06 to K-09 at Kalachuchi Weekday Market, where
+// all eight non-food shops take orders.
 //
 // The section "A populated platform" adds 4 more organizers, 3 in other
 // states, 23 more vendors, and about 20 more events with their bookings and
@@ -35,11 +67,17 @@
 // All use SEED_PASSWORD from apps/api/.env. Run with `pnpm db:seed` from the
 // repo root. Safe to run again: existing accounts are left as they are.
 import { hashPassword } from 'better-auth/crypto';
-import type { UploadPurpose } from '@creavent/shared';
-import type { ApprovalStatus, Prisma } from '../src/generated/prisma/client.js';
-import { R2Storage } from '../src/files/storage.js';
+import { googleMapsUrl, type UploadPurpose } from '@creavent/shared';
+import { Prisma, type ApprovalStatus } from '../src/generated/prisma/client.js';
+import { barangayAt } from '../src/accounts/address-location.js';
+import { plusCode } from '../src/accounts/plus-code.js';
+import { appConfig, deliveryFeeConfig } from '../src/config.js';
+import { retireFiles } from '../src/files/files.service.js';
+import { createStorage } from '../src/files/storage.js';
+import { computeDeliveryFee } from '../src/orders/delivery-fee.js';
+import { orderMoney } from '../src/orders/order-money.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { prepareImages, seedFileId, storeImage, type SeedImage } from './seed-images.js';
+import { prepareImages, replacesSeedPicture, seedFileId, storeImage, type SeedFileKind, type SeedImage } from './seed-images.js';
 
 // Only a database on this machine, unless ALLOW_SEED=staging says otherwise:
 // the seed creates an admin with a known password.
@@ -56,24 +94,68 @@ if (!password || password.length < 8) throw new Error('Set SEED_PASSWORD (8+ cha
 
 // Events, organizers and vendors get demo pictures, which are uploaded to the
 // public bucket. Check the settings now, before any row is written.
-const missingR2 = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET'].filter((name) => !process.env[name]?.trim());
-if (missingR2.length > 0) throw new Error(`The seed uploads demo pictures to R2. Set ${missingR2.join(', ')} in apps/api/.env`);
+// With S3_ENDPOINT (Supabase Storage, docs/deploy-free.md) the S3_* settings, otherwise R2's.
+const storageSettings = process.env.S3_ENDPOINT?.trim()
+  ? ['S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_PUBLIC_BUCKET']
+  : ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_BUCKET'];
+const missingR2 = storageSettings.filter((name) => !process.env[name]?.trim());
+// shortcut: without R2 the seed makes no demo pictures; seeding again with the
+// R2 settings gives every event, organizer and vendor its picture.
+if (missingR2.length > 0) console.warn(`No demo pictures: set ${missingR2.join(', ')} in apps/api/.env to upload them to R2.`);
 
 const prisma = new PrismaService();
-const storage = new R2Storage();
-const covers = await prepareImages('covers', 'event_cover');
+const storage = missingR2.length > 0 ? null : createStorage();
+// Named covers (B7) for the events they show. The other covers go around.
+const coverFor: Record<string, string> = {
+  'matina-night-flea': 'night-flea',
+  'ukay-sunday-lilom-park': 'ukay-sunday',
+  'davao-makers-market-november': 'makers-market',
+  'tiangge-christmas-bazaar': 'christmas-bazaar',
+  'buhangin-green-market-november': 'green-market',
+  'kadayawan-makers-fair': 'kadayawan-fair',
+  'digos-rainy-night-market': 'rainy-night-market',
+  'kalachuchi-weekday-market': 'weekend-bazaar',
+};
+const coverPhotos = await prepareImages('covers', 'event_cover');
+const covers = coverPhotos.filter((c) => !Object.values(coverFor).includes(c.name));
 const logos = await prepareImages('logos', 'organizer_logo');
 const avatars = await prepareImages('logos', 'avatar');
+const shopPhotos = await prepareImages('shops', 'avatar');
+const productPhotos = await prepareImages('products', 'product_photo');
+function photo(images: SeedImage[], name: string) {
+  const found = images.find((i) => i.name === name);
+  if (!found) throw new Error(`No seed photo named ${name}`);
+  return found;
+}
 const hash = await hashPassword(password);
 const terms = process.env.TERMS_VERSION ?? '2026-11-12';
 const privacy = process.env.PRIVACY_VERSION ?? '2026-11-12';
 
 // Stores a demo picture and its file row, and returns the file's id. Seeding
 // again overwrites the same object and keeps the same row.
-async function demoFile(kind: 'cover' | 'logo' | 'avatar', purpose: UploadPurpose, owner: string, image: SeedImage, uploadedBy: string) {
+async function demoFile(kind: SeedFileKind, purpose: UploadPurpose, owner: string, image: SeedImage, uploadedBy: string) {
+  if (!storage) return null;
   const file = await storeImage(storage, purpose, seedFileId(kind, owner), image);
   await prisma.file.upsert({ where: { id: file.id }, update: {}, create: { ...file, uploadedBy, purpose, status: 'ready' } });
   return file.id;
+}
+
+// Gives an owner a named demo photo (B7) in place of no picture or the seed's
+// earlier one, and retires that one as replacing a picture in the app does.
+async function swapPicture(
+  kind: SeedFileKind,
+  purpose: UploadPurpose,
+  owner: string,
+  image: SeedImage,
+  uploadedBy: string,
+  current: string | null,
+  attach: (fileId: string) => Promise<unknown>,
+) {
+  if (!replacesSeedPicture(current, kind, owner)) return;
+  const fileId = await demoFile(kind, purpose, `${owner}/${image.name}`, image, uploadedBy);
+  if (!fileId) return;
+  await attach(fileId);
+  await retireFiles(prisma, [current], [fileId]);
 }
 
 // The demo logos go around in turn, so an account keeps its logo from one seed
@@ -104,7 +186,7 @@ async function organizer(
   daysAgo: number,
   extra: { city?: string; about?: string; phone?: string; ownerName?: string } = {},
 ) {
-  const u = await user(email, extra.ownerName ?? `${displayName} Owner`, { phone: extra.phone ?? '+639171234567' });
+  const u = await user(email, extra.ownerName ?? `${displayName} Owner`, { phone: extra.phone ?? '+639000000001' });
   const admin = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@creavent.test' } });
   const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const logo = logos[organizersSeeded++ % logos.length];
@@ -143,8 +225,14 @@ async function organizer(
   });
 }
 
-async function giveAvatar(u: { id: string; email: string; avatarFileId: string | null }) {
+// A shop with a booth photo (shops/<slug>) gets it; the others a demo logo.
+async function giveAvatar(u: { id: string; email: string; avatarFileId: string | null }, slug?: string) {
   const image = avatars[vendorsSeeded++ % avatars.length];
+  const booth = shopPhotos.find((s) => s.name === slug);
+  if (booth) {
+    await swapPicture('avatar', 'avatar', u.email, booth, u.id, u.avatarFileId, (avatarFileId) => prisma.user.update({ where: { id: u.id }, data: { avatarFileId } }));
+    return;
+  }
   if (u.avatarFileId) return;
   const avatarFileId = await demoFile('avatar', 'avatar', u.email, image, u.id);
   await prisma.user.update({ where: { id: u.id }, data: { avatarFileId } });
@@ -152,8 +240,8 @@ async function giveAvatar(u: { id: string; email: string; avatarFileId: string |
 
 await user('admin@creavent.test', 'Ana Admin', { isAdmin: true });
 
-const vendor = await user('vendor@creavent.test', 'Lola Reyes', { phone: '+639174821093' });
-await giveAvatar(vendor);
+const vendor = await user('vendor@creavent.test', 'Lola Reyes', { phone: '+639000001093' });
+await giveAvatar(vendor, 'lolas-ukay');
 const preloved = await prisma.category.findUniqueOrThrow({ where: { slug: 'preloved-clothing' } });
 const profile = await prisma.vendorProfile.upsert({
   where: { userId: vendor.id },
@@ -190,11 +278,16 @@ async function event(
   data: Omit<Prisma.EventUncheckedCreateInput, 'organizerProfileId' | 'eventTypeId' | 'slug'>,
   typeSlug = 'flea-market',
 ) {
-  const cover = covers[eventsSeeded++ % covers.length];
+  const rotated = covers[eventsSeeded++ % covers.length];
+  const named = coverFor[slug] ? photo(coverPhotos, coverFor[slug]) : undefined;
   const existing = await prisma.event.findUnique({ where: { slug }, select: { id: true, coverFileId: true } });
-  if (existing?.coverFileId) return;
+  if (existing?.coverFileId && !named) return;
   const owner = await prisma.organizerProfile.findFirstOrThrow({ where: { user: { email } } });
-  const coverFileId = await demoFile('cover', 'event_cover', slug, cover, owner.userId);
+  if (existing && named) {
+    await swapPicture('cover', 'event_cover', slug, named, owner.userId, existing.coverFileId, (coverFileId) => prisma.event.update({ where: { id: existing.id }, data: { coverFileId } }));
+    return;
+  }
+  const coverFileId = await demoFile('cover', 'event_cover', named ? `${slug}/${named.name}` : slug, named ?? rotated, owner.userId);
   // An event from an earlier seed, made before covers, only gets its photo.
   if (existing) {
     await prisma.event.update({ where: { id: existing.id }, data: { coverFileId } });
@@ -225,14 +318,14 @@ const venue = (venueName: string, addressLine: string, city = 'Davao City', prov
   city,
   ...(province ? { province } : {}),
 });
-const contact = 'Joanna Lim · 0928 115 7720 · text for questions';
+const contact = 'Joanna Lim · 0900 000 7720 · text for questions';
 
 await event('organizer@creavent.test', 'matina-night-flea-january', {
   name: 'Matina Night Flea, January',
-  description: 'Our monthly night market at Matina Town Square: ukay-ukay, vintage denim, local crafts, plants and street food from sundown until 11.',
+  description: 'Our monthly night market at Sampaguita Event Grounds: ukay-ukay, vintage denim, local crafts, plants and street food from sundown until 11.',
   startsAt: at('2027-01-16', '17:00'),
   endsAt: at('2027-01-16', '23:00'),
-  ...venue('Matina Town Square', 'MacArthur Highway, Matina'),
+  ...venue('Sampaguita Event Grounds', 'MacArthur Highway, Matina'),
   vendorContactInfo: contact,
   applicationsCloseAt: at('2027-01-07', '23:59'),
   ingressInfo: 'From 3 PM, Gate 2',
@@ -248,7 +341,7 @@ await event('organizer@creavent.test', 'lanang-holiday-flea', {
   description: 'Three nights of preloved finds, crafts and food before Christmas.',
   startsAt: at('2026-12-18', '15:00'),
   endsAt: at('2026-12-20', '23:00'),
-  ...venue('Damosa Gateway', 'Lanang'),
+  ...venue('Lantaw Covered Court', 'Lanang'),
   vendorContactInfo: contact,
   applicationsCloseAt: at('2026-12-10', '23:59'),
   policyText: policy,
@@ -258,6 +351,8 @@ await event('organizer@creavent.test', 'lanang-holiday-flea', {
   slotMode: 'vendor_preference',
   maxSlotsPerVendor: 2,
   defaultSlotPrice: 800,
+  // Explicit, so the demo keeps both settings if the default changes (CR-11).
+  slotPriceVisibility: 'approved_vendors',
   categories: {
     create: [
       { categoryId: preloved.id, maxVendors: 12 },
@@ -270,7 +365,7 @@ await event('organizer@creavent.test', 'lanang-holiday-flea', {
   documents: { create: [{ name: 'Barangay business clearance', sortOrder: 0 }, { name: 'Sanitary permit', categoryId: food, sortOrder: 1 }] },
   paymentMethods: {
     create: [
-      { channel: 'gcash', label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0928 115 7720', sortOrder: 0 },
+      { channel: 'gcash', label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0900 000 7720', sortOrder: 0 },
       { channel: 'bank', label: 'Bank transfer, Joanna Lim', accountName: 'Joanna Lim', accountNumber: '1234 5678 90', notes: 'BPI savings', sortOrder: 1 },
     ],
   },
@@ -288,7 +383,7 @@ await event('organizer@creavent.test', 'bajada-christmas-flea', {
   description: 'A one-night Christmas market at the covered court.',
   startsAt: at('2026-12-12', '16:00'),
   endsAt: at('2026-12-12', '22:00'),
-  ...venue('Bajada Covered Court', 'J.P. Laurel Avenue, Bajada'),
+  ...venue('Banaba Covered Court', 'J.P. Laurel Avenue, Bajada'),
   vendorContactInfo: contact,
   policyText: policy,
   status: 'open_to_vendors',
@@ -296,7 +391,7 @@ await event('organizer@creavent.test', 'bajada-christmas-flea', {
   applicationsOpen: false,
   defaultSlotPrice: 600,
   categories: { create: [{ categoryId: preloved.id, maxVendors: 10 }, { categoryId: crafts, maxVendors: null }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0928 115 7720', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0900 000 7720', sortOrder: 0 }] },
   slots: { create: row('C', 20, 'Covered court', '2 × 2 m', 0) },
 });
 
@@ -305,12 +400,12 @@ await event('pending@creavent.test', 'mintal-weekend-bazaar', {
   description: 'Two days of bazaar stalls in Mintal.',
   startsAt: at('2027-02-06', '09:00'),
   endsAt: at('2027-02-07', '18:00'),
-  ...venue('Mintal Public Market Grounds', 'Mintal, Tugbok'),
-  vendorContactInfo: 'Text 0917 000 1111',
+  ...venue('Kamunggay Market Grounds', 'Mintal, Tugbok'),
+  vendorContactInfo: 'Text 0900 000 1111',
   policyText: policy,
   defaultSlotPrice: 500,
   categories: { create: [{ categoryId: preloved.id, maxVendors: null }] },
-  paymentMethods: { create: [{ channel: 'maya', label: 'Maya, Bazaar ng Mintal', accountName: 'Bazaar ng Mintal', accountNumber: '0917 000 1111', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'maya', label: 'Maya, Bazaar ng Mintal', accountName: 'Bazaar ng Mintal', accountNumber: '0900 000 1111', sortOrder: 0 }] },
   slots: { create: row('M', 10, 'Grounds', '2 × 2 m', 0) },
 });
 
@@ -325,9 +420,9 @@ async function seedVendor(
   categoryIds: string[],
   extra: { description?: string; products?: string; city?: string; phone?: string; socialLinks?: string[] } = {},
 ) {
-  const { phone = '+639181234567', ...details } = extra;
+  const { phone = '+639000000002', ...details } = extra;
   const u = await user(email, fullName, { phone });
-  await giveAvatar(u);
+  await giveAvatar(u, slug);
   const p = await prisma.vendorProfile.upsert({
     where: { userId: u.id },
     update: {},
@@ -473,7 +568,7 @@ await application(retro.id, 'lanang-holiday-flea', crafts, {
 // has events this weekend, next weekend, and later.
 //   Matina Night Flea         organizer@, announced, this Saturday, 4 vendors
 //                             confirmed and 1 still unpaid
-//   Ukay Sunday sa People's Park  organizer2@ (Tiangge Davao), announced, Sunday
+//   Ukay Sunday sa Lilom Park organizer2@ (Tiangge Davao), announced, Sunday
 //   Pasalubong and Handmade Fair  organizer2@, announced bazaar, Fri to Sun next week
 //   Plantita Pop-up           organizer2@, announced pop-up, in 3 weeks
 //   Matina Night Flea, October  organizer@, completed, where Lola's Ukay sold
@@ -486,20 +581,21 @@ const fromToday = (days: number) => new Date(Date.parse(`${manilaToday}T00:00:00
 const saturday = (weeks = 0) => fromToday(((6 - weekday + 7) % 7) + weeks * 7);
 const plus = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * day).toISOString().slice(0, 10);
 const announced = { status: 'announced' as const, openedToVendorsAt: new Date(Date.now() - 20 * day), announcedAt: new Date(Date.now() - 5 * day), applicationsOpen: false };
-const gcash = { create: [{ channel: 'gcash' as const, label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0928 115 7720', sortOrder: 0 }] };
+const gcash = { create: [{ channel: 'gcash' as const, label: 'GCash, Joanna L.', accountName: 'Joanna L.', accountNumber: '0900 000 7720', sortOrder: 0 }] };
 
 await organizer('organizer2@creavent.test', 'Tiangge Davao', 'approved', 40);
 
 await event('organizer@creavent.test', 'matina-night-flea', {
   name: 'Matina Night Flea',
-  description: "Davao's after-work flea market is back at Matina Town Square. Stalls of ukay-ukay, vintage denim, local crafts, plants and street food, from sundown until 11.\n\nBring an eco bag and small bills. Most vendors also take GCash.",
+  description: "Davao's after-work flea market is back at Sampaguita Event Grounds. Stalls of ukay-ukay, vintage denim, local crafts, plants and street food, from sundown until 11.\n\nBring an eco bag and small bills. Most vendors also take GCash.",
   startsAt: at(saturday(), '17:00'),
   endsAt: at(saturday(), '23:00'),
-  ...venue('Matina Town Square', 'MacArthur Highway, Matina'),
+  ...venue('Sampaguita Event Grounds', 'MacArthur Highway, Matina'),
   vendorContactInfo: contact,
   policyText: policy,
   ...announced,
   defaultSlotPrice: 800,
+  slotPriceVisibility: 'all_vendors',
   categories: { create: [{ categoryId: preloved.id, maxVendors: 12 }, { categoryId: crafts, maxVendors: 8 }, { categoryId: vintage, maxVendors: 6 }] },
   paymentMethods: gcash,
   slots: { create: [...row('A', 10, 'Main walkway', '2 × 2 m', 0), ...row('B', 6, 'Entrance', '3 × 3 m', 10, 1500)] },
@@ -510,13 +606,13 @@ await seedAssignment(habi.id, crafts, ['B-01', 'B-02'], 'reserved', 'matina-nigh
 await seedAssignment(paper.id, crafts, ['B-04'], 'reserved', 'matina-night-flea');
 await seedAssignment(bulak.id, crafts, ['A-07'], 'waiting', 'matina-night-flea');
 
-await event('organizer2@creavent.test', 'ukay-sunday-peoples-park', {
-  name: "Ukay Sunday sa People's Park",
-  description: 'Sunday morning ukay-ukay under the trees at People\'s Park.',
+await event('organizer2@creavent.test', 'ukay-sunday-lilom-park', {
+  name: 'Ukay Sunday sa Lilom Park',
+  description: 'Sunday morning ukay-ukay under the trees at Lilom Park.',
   startsAt: at(plus(saturday(), 1), '07:00'),
   endsAt: at(plus(saturday(), 1), '13:00'),
-  ...venue("People's Park", 'Palma Gil Street, Poblacion'),
-  vendorContactInfo: 'Text 0917 555 0142',
+  ...venue('Lilom Park', 'Palma Gil Street, Poblacion'),
+  vendorContactInfo: 'Text 0900 000 0142',
   policyText: policy,
   ...announced,
   defaultSlotPrice: 500,
@@ -524,7 +620,7 @@ await event('organizer2@creavent.test', 'ukay-sunday-peoples-park', {
   paymentMethods: gcash,
   slots: { create: row('P', 12, 'Park lane', '2 × 2 m', 0) },
 });
-await seedAssignment(thrift.id, preloved.id, ['P-02'], 'reserved', 'ukay-sunday-peoples-park');
+await seedAssignment(thrift.id, preloved.id, ['P-02'], 'reserved', 'ukay-sunday-lilom-park');
 
 await event(
   'organizer2@creavent.test',
@@ -534,8 +630,8 @@ await event(
     description: 'Three days of pasalubong, woven goods and handmade gifts from Mindanao makers.',
     startsAt: at(plus(saturday(1), -1), '09:00'),
     endsAt: at(plus(saturday(1), 1), '17:00'),
-    ...venue('Rizal Park', 'San Pedro Street, Poblacion'),
-    vendorContactInfo: 'Text 0917 555 0142',
+    ...venue('Tagpo Fair Grounds', 'San Pedro Street, Poblacion'),
+    vendorContactInfo: 'Text 0900 000 0142',
     policyText: policy,
     ...announced,
     defaultSlotPrice: 1200,
@@ -552,11 +648,11 @@ await event(
   'plantita-pop-up',
   {
     name: 'Plantita Pop-up',
-    description: 'Succulents, herbs and clay pots for one day at Abreeza.',
+    description: 'Succulents, herbs and clay pots for one day at Kalachuchi Arcade.',
     startsAt: at(saturday(3), '10:00'),
     endsAt: at(saturday(3), '20:00'),
-    ...venue('Abreeza Mall', 'J.P. Laurel Avenue, Bajada'),
-    vendorContactInfo: 'Text 0917 555 0142',
+    ...venue('Kalachuchi Arcade', 'J.P. Laurel Avenue, Bajada'),
+    vendorContactInfo: 'Text 0900 000 0142',
     policyText: policy,
     ...announced,
     defaultSlotPrice: 700,
@@ -573,7 +669,7 @@ await event('organizer@creavent.test', 'matina-night-flea-october', {
   description: 'Our October night market.',
   startsAt: at('2026-10-17', '17:00'),
   endsAt: at('2026-10-17', '23:00'),
-  ...venue('Matina Town Square', 'MacArthur Highway, Matina'),
+  ...venue('Sampaguita Event Grounds', 'MacArthur Highway, Matina'),
   vendorContactInfo: contact,
   policyText: policy,
   ...announced,
@@ -591,7 +687,7 @@ await event('organizer@creavent.test', 'toril-night-market', {
   description: 'A Friday night market in Toril.',
   startsAt: at(plus(saturday(2), -1), '17:00'),
   endsAt: at(plus(saturday(2), -1), '23:00'),
-  ...venue('Toril Public Market', 'Saavedra Street, Toril'),
+  ...venue('Tambis Market Hall', 'Saavedra Street, Toril'),
   vendorContactInfo: contact,
   policyText: policy,
   status: 'canceled',
@@ -609,8 +705,8 @@ await event('organizer2@creavent.test', 'kadayawan-rain-market', {
   description: 'An evening market at the covered court.',
   startsAt: at(saturday(2), '16:00'),
   endsAt: at(saturday(2), '22:00'),
-  ...venue('Bajada Covered Court', 'J.P. Laurel Avenue, Bajada'),
-  vendorContactInfo: 'Text 0917 555 0142',
+  ...venue('Banaba Covered Court', 'J.P. Laurel Avenue, Bajada'),
+  vendorContactInfo: 'Text 0900 000 0142',
   policyText: policy,
   ...announced,
   status: 'canceled',
@@ -631,7 +727,7 @@ await event('organizer2@creavent.test', 'kadayawan-rain-market', {
 //   organizer5@ Tagum Weekend Market      organizer6@ Buhangin Green Market
 //   pending3@ Panabo Craft Circle, pending4@ Catalunan Flea Crew  waiting for review
 //   rejected2@ Quick Cash Sale            rejected
-//   suspended@ Marfori Markets            approved, then suspended by the admin
+//   suspended@ Baratilyo Markets          approved, then suspended by the admin
 // Vendors: vendor10@ to vendor31@ (22 shops across every category), and
 //   vendor32@ Replika Outlet, suspended.
 // Events by status: completed (7 in the past, up to 12 weeks back), announced
@@ -640,8 +736,8 @@ await event('organizer2@creavent.test', 'kadayawan-rain-market', {
 // hidden by the admin. Seeded payments are pending or approved, never "submitted":
 // a submitted payment needs a proof image, and seeded rows have no files.
 const bios: Record<string, { description: string; products: string; city: string }> = {
-  'tahi-tahi-ph': { description: 'Screen-printed tote bags and tees with Bisaya wordplay.', products: 'Tote bags, shirts, enamel pins', city: 'Davao City' },
-  'thrift-kingdom': { description: 'Branded thrift and 90s streetwear, sorted by size.', products: 'Jackets, jeans, vintage tees', city: 'Davao City' },
+  'tahi-tahi-ph': { description: 'Hand-embroidered totes, hoop art and crochet, stitched in Davao.', products: 'Embroidered totes, hoop art, crochet purses', city: 'Davao City' },
+  'thrift-kingdom': { description: 'Vintage cameras, records and 90s streetwear, tested and sorted.', products: 'Film cameras, vinyl records, jackets', city: 'Davao City' },
   'paper-bayani': { description: 'Planners, journals and cards made from recycled paper.', products: 'Journals, greeting cards, stickers', city: 'Davao City' },
   'tanim-plant-co': { description: 'Succulents, herbs and air plants in hand-painted pots.', products: 'Succulents, herbs, pots', city: 'Davao City' },
   'habi-mindanao': { description: 'Woven bags and runners from T\'boli and Mandaya weavers.', products: 'Woven bags, table runners, accessories', city: 'Davao City' },
@@ -650,8 +746,10 @@ const bios: Record<string, { description: string; products: string; city: string
   'retro-laruan': { description: 'Collectible toys and retro games.', products: 'Die-cast cars, toys', city: 'Davao City' },
   'lolas-ukay': { description: 'Hand-picked preloved tops and denim.', products: 'Tops, denim, dresses', city: 'Davao City' },
 };
+// The two bios an earlier seed wrote are replaced to match the shops' catalogs (B7).
+const earlierBios = ['Screen-printed tote bags and tees with Bisaya wordplay.', 'Branded thrift and 90s streetwear, sorted by size.'];
 for (const [slug, bio] of Object.entries(bios)) {
-  await prisma.vendorProfile.updateMany({ where: { slug, description: null }, data: bio });
+  await prisma.vendorProfile.updateMany({ where: { slug, OR: [{ description: null }, { description: { in: earlierBios } }] }, data: bio });
 }
 const [books, other] = await Promise.all(['books-and-toys', 'other'].map(category));
 const fb = (slug: string) => [`https://facebook.com/${slug}`];
@@ -660,30 +758,30 @@ const ig = (slug: string) => [`https://facebook.com/${slug}`, `https://instagram
 await organizer('organizer3@creavent.test', 'Davao Makers Collective', 'approved', 75, {
   about: 'A collective of Davao makers running curated craft markets since 2023.',
   ownerName: 'Bea Cortes',
-  phone: '+639175550101',
+  phone: '+639000000101',
 });
 await organizer('organizer4@creavent.test', 'Digos Night Bazaar', 'approved', 60, {
   city: 'Digos City',
-  about: 'Friday and Saturday night bazaars at the Digos plaza, with live acoustic sets.',
+  about: 'Friday and Saturday night bazaars at Bitoon Plaza, with live acoustic sets.',
   ownerName: 'Randy Monteza',
-  phone: '+639175550102',
+  phone: '+639000000102',
 });
 await organizer('organizer5@creavent.test', 'Tagum Weekend Market', 'approved', 50, {
   city: 'Tagum City',
   about: 'Weekend market for Davao del Norte makers and farmers.',
   ownerName: 'Cheche Valdez',
-  phone: '+639175550103',
+  phone: '+639000000103',
 });
 await organizer('organizer6@creavent.test', 'Buhangin Green Market', 'approved', 45, {
   about: 'Plants, zero-waste goods and slow food, every other Sunday in Buhangin.',
   ownerName: 'Ian Pelayo',
-  phone: '+639175550104',
+  phone: '+639000000104',
 });
 await organizer('pending3@creavent.test', 'Panabo Craft Circle', 'pending_review', 2, { city: 'Panabo City', about: 'Craft nights for Panabo makers.', ownerName: 'Tina Gonzaga' });
 await organizer('pending4@creavent.test', 'Catalunan Flea Crew', 'pending_review', 6, { about: 'Neighborhood flea market, new this year.', ownerName: 'Ronnel Abad' });
 await organizer('rejected2@creavent.test', 'Quick Cash Sale', 'rejected', 8, { about: 'Big sale events.', ownerName: 'Anon Seller' });
-// Was "Marfori Pop-ups": Pop-up is a vendor's own event now (U20).
-await organizer('suspended@creavent.test', 'Marfori Markets', 'approved', 70, { about: 'Bazaars around Davao.', ownerName: 'Eli Marfori' });
+// Was "Baratilyo Pop-ups": Pop-up is a vendor's own event now (U20).
+await organizer('suspended@creavent.test', 'Baratilyo Markets', 'approved', 70, { about: 'Bazaars around Davao.', ownerName: 'Eli Navales' });
 const adminUser = await prisma.user.findUniqueOrThrow({ where: { email: 'admin@creavent.test' } });
 await prisma.userRole.updateMany({
   where: { user: { email: 'suspended@creavent.test' }, role: 'organizer', suspendedAt: null },
@@ -717,7 +815,7 @@ const shops: Array<[string, string, string, string, string[], { description: str
 ];
 const v: Record<string, Awaited<ReturnType<typeof seedVendor>>> = {};
 for (const [n, [key, name, shop, slug, cats, bio]] of shops.entries()) {
-  const phone = `+63918${String(5550200 + n).padStart(7, '0')}`;
+  const phone = `+63900${String(200 + n).padStart(7, '0')}`;
   v[key] = await seedVendor(`vendor${10 + n}@creavent.test`, name, shop, slug, cats, { ...bio, phone, socialLinks: n % 3 === 0 ? ig(slug) : fb(slug) });
 }
 await prisma.userRole.updateMany({
@@ -778,25 +876,25 @@ await event('organizer6@creavent.test', 'buhangin-green-market-october', {
   startsAt: at(sunday(-2), '08:00'),
   endsAt: at(sunday(-2), '14:00'),
   completedAt: at(sunday(-2), '14:00'),
-  ...venue('Buhangin Plaza', 'Buhangin Proper'),
-  vendorContactInfo: 'Ian Pelayo · 0917 555 0104',
+  ...venue('Lubi Plaza', 'Buhangin Proper'),
+  vendorContactInfo: 'Ian Pelayo · 0900 000 0104',
   policyText: policy,
   defaultSlotPrice: 450,
   categories: { create: [{ categoryId: plants, maxVendors: 8 }, { categoryId: crafts, maxVendors: 4 }, { categoryId: food, maxVendors: 3 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0917 555 0104', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0900 000 0104', sortOrder: 0 }] },
   slots: { create: row('G', 10, 'Plaza', '2 × 2 m', 0) },
 });
 await book('buhangin-green-market-october', 'G', 1, 12, [[v.cactus, plants, 1], [v.herbs, plants, 1], [v.bloom, plants, 2], [tanim, plants, 1], [v.mugs, crafts, 1]]);
 
 await event('organizer2@creavent.test', 'ukay-sunday-october', {
-  name: "Ukay Sunday sa People's Park, October",
-  description: 'Sunday morning ukay-ukay under the trees at People\'s Park.',
+  name: 'Ukay Sunday sa Lilom Park, October',
+  description: 'Sunday morning ukay-ukay under the trees at Lilom Park.',
   ...finished,
   startsAt: at(sunday(-3), '07:00'),
   endsAt: at(sunday(-3), '13:00'),
   completedAt: at(sunday(-3), '13:00'),
-  ...venue("People's Park", 'Palma Gil Street, Poblacion'),
-  vendorContactInfo: 'Text 0917 555 0142',
+  ...venue('Lilom Park', 'Palma Gil Street, Poblacion'),
+  vendorContactInfo: 'Text 0900 000 0142',
   policyText: policy,
   defaultSlotPrice: 500,
   categories: { create: [{ categoryId: preloved.id, maxVendors: null }] },
@@ -807,15 +905,15 @@ await book('ukay-sunday-october', 'P', 1, 20, [[thrift, preloved.id, 1], [v.marc
 
 await event('organizer4@creavent.test', 'digos-night-bazaar-october', {
   name: 'Digos Night Bazaar, October',
-  description: 'Food, ukay and crafts around the Digos plaza, with an acoustic stage.',
+  description: 'Food, ukay and crafts around Bitoon Plaza, with an acoustic stage.',
   ...finished,
   ...past(saturday(-4)),
-  ...venue('Digos City Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
-  vendorContactInfo: 'Randy Monteza · 0917 555 0102',
+  ...venue('Bitoon Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
+  vendorContactInfo: 'Randy Monteza · 0900 000 0102',
   policyText: policy,
   defaultSlotPrice: 600,
   categories: { create: [{ categoryId: food, maxVendors: 8 }, { categoryId: preloved.id, maxVendors: 6 }, { categoryId: plants, maxVendors: 3 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0917 555 0102', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0900 000 0102', sortOrder: 0 }] },
   slots: { create: row('D', 14, 'Plaza ring', '2 × 2 m', 0) },
 });
 await book('digos-night-bazaar-october', 'D', 1, 26, [[v.kape, food, 1], [v.puto, food, 1], [v.tablea, food, 1], [v.baked, food, 1], [v.durian, food, 1], [v.marco, preloved.id, 1], [v.liza, preloved.id, 1], [v.denim, preloved.id, 1], [v.sneaker, preloved.id, 1], [v.cactus, plants, 1], [v.herbs, plants, 1]]);
@@ -827,29 +925,29 @@ await event('organizer3@creavent.test', 'davao-makers-market-october', {
   ...past(saturday(-5), '10:00'),
   endsAt: at(saturday(-5), '19:00'),
   completedAt: at(saturday(-5), '19:00'),
-  ...venue('Ecoland Trade Hall', 'Ecoland Drive, Matina'),
-  vendorContactInfo: 'Bea Cortes · 0917 555 0101',
+  ...venue('Kahoy Trade Hall', 'Ecoland Drive, Matina'),
+  vendorContactInfo: 'Bea Cortes · 0900 000 0101',
   policyText: policy,
   defaultSlotPrice: 900,
   categories: { create: [{ categoryId: crafts, maxVendors: 20 }, { categoryId: food, maxVendors: 6 }, { categoryId: plants, maxVendors: 4 }, { categoryId: other, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 0 }, { channel: 'maya', label: 'Maya, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 1 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 0 }, { channel: 'maya', label: 'Maya, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 1 }] },
   slots: { create: row('M', 16, 'Hall floor', '2 × 2 m', 0) },
 });
 await book('davao-makers-market-october', 'M', 1, 33, [[habi, crafts, 1], [paper, crafts, 1], [tahi, crafts, 1], [v.hablon, crafts, 1], [v.mugs, crafts, 1], [v.kandila, crafts, 1], [v.beads, crafts, 1], [v.bakal, crafts, 1], [v.sticker, other, 1], [v.bloom, plants, 1], [bulak, crafts, 1], [v.laruan, crafts, 1]]);
 
 await event('organizer5@creavent.test', 'tagum-weekend-market-opening', {
   name: 'Tagum Weekend Market, Opening',
-  description: 'The first Tagum Weekend Market: farmers, makers and food stalls at the city hall grounds.',
+  description: 'The first Tagum Weekend Market: farmers, makers and food stalls at Kalamansi Open Grounds.',
   ...finished,
   startsAt: at(saturday(-6), '08:00'),
   endsAt: at(sunday(-6), '18:00'),
   completedAt: at(sunday(-6), '18:00'),
-  ...venue('Tagum City Hall Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
-  vendorContactInfo: 'Cheche Valdez · 0917 555 0103',
+  ...venue('Kalamansi Open Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
+  vendorContactInfo: 'Cheche Valdez · 0900 000 0103',
   policyText: policy,
   defaultSlotPrice: 700,
   categories: { create: [{ categoryId: food, maxVendors: null }, { categoryId: crafts, maxVendors: null }, { categoryId: plants, maxVendors: null }, { categoryId: books, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0917 555 0103', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0900 000 0103', sortOrder: 0 }] },
   slots: { create: row('T', 12, 'Grounds', '2 × 2 m', 0) },
 });
 await book('tagum-weekend-market-opening', 'T', 1, 38, [[v.kape, food, 1], [v.puto, food, 1], [v.pages, books, 1], [v.laruan, books, 1], [v.hablon, crafts, 1], [v.kandila, crafts, 1], [v.herbs, plants, 1], [v.cactus, plants, 1]]);
@@ -861,7 +959,7 @@ await event('organizer@creavent.test', 'matina-night-flea-september', {
   ...past(saturday(-8)),
   endsAt: at(saturday(-8), '23:00'),
   completedAt: at(saturday(-8), '23:00'),
-  ...venue('Matina Town Square', 'MacArthur Highway, Matina'),
+  ...venue('Sampaguita Event Grounds', 'MacArthur Highway, Matina'),
   vendorContactInfo: contact,
   policyText: policy,
   defaultSlotPrice: 800,
@@ -879,30 +977,30 @@ await event('organizer3@creavent.test', 'kadayawan-makers-fair', {
   startsAt: at(saturday(-12), '10:00'),
   endsAt: at(plus(saturday(-12), 1), '20:00'),
   completedAt: at(plus(saturday(-12), 1), '20:00'),
-  ...venue('Rizal Park', 'San Pedro Street, Poblacion'),
-  vendorContactInfo: 'Bea Cortes · 0917 555 0101',
+  ...venue('Tagpo Fair Grounds', 'San Pedro Street, Poblacion'),
+  vendorContactInfo: 'Bea Cortes · 0900 000 0101',
   policyText: policy,
   defaultSlotPrice: 1200,
   categories: { create: [{ categoryId: crafts, maxVendors: null }, { categoryId: food, maxVendors: 8 }, { categoryId: plants, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 0 }] },
   slots: { create: row('C', 20, 'Fair grounds', '3 × 3 m', 0) },
 }, 'bazaar');
 await book('kadayawan-makers-fair', 'C', 1, 80, [[v.hablon, crafts, 2], [v.bakal, crafts, 1], [v.beads, crafts, 1], [v.mugs, crafts, 1], [v.kandila, crafts, 1], [habi, crafts, 2], [paper, crafts, 1], [tahi, crafts, 1], [v.bloom, plants, 1], [v.sticker, crafts, 1], [v.tablea, food, 1], [v.durian, food, 1], [v.puto, food, 1], [v.baked, food, 1]]);
 
-await event('suspended@creavent.test', 'marfori-pop-up-september', {
-  name: 'Marfori Bazaar, September',
+await event('suspended@creavent.test', 'baratilyo-pop-up-september', {
+  name: 'Baratilyo Bazaar, September',
   description: 'A one-day pop-up shop.',
   ...finished,
   ...past(saturday(-9), '10:00'),
-  ...venue('Gaisano Mall Annex', 'J.P. Laurel Avenue, Bajada'),
-  vendorContactInfo: 'Text 0917 555 0188',
+  ...venue('Kawayan Arcade Annex', 'J.P. Laurel Avenue, Bajada'),
+  vendorContactInfo: 'Text 0900 000 0188',
   policyText: policy,
   defaultSlotPrice: 700,
   categories: { create: [{ categoryId: vintage, maxVendors: null }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Eli M.', accountName: 'Eli M.', accountNumber: '0917 555 0188', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Eli N.', accountName: 'Eli N.', accountNumber: '0900 000 0188', sortOrder: 0 }] },
   slots: { create: row('Z', 6, 'Annex', '2 × 2 m', 0) },
 }, 'bazaar');
-await book('marfori-pop-up-september', 'Z', 1, 63, [[v.sulyap, vintage, 1], [v.vinyl, vintage, 1]]);
+await book('baratilyo-pop-up-september', 'Z', 1, 63, [[v.sulyap, vintage, 1], [v.vinyl, vintage, 1]]);
 
 // This week and the next three: announced, partly or mostly filled.
 await event('organizer3@creavent.test', 'davao-makers-market-november', {
@@ -911,13 +1009,13 @@ await event('organizer3@creavent.test', 'davao-makers-market-november', {
   ...announced,
   startsAt: at(saturday(1), '10:00'),
   endsAt: at(saturday(1), '19:00'),
-  ...venue('Ecoland Trade Hall', 'Ecoland Drive, Matina'),
-  vendorContactInfo: 'Bea Cortes · 0917 555 0101',
+  ...venue('Kahoy Trade Hall', 'Ecoland Drive, Matina'),
+  vendorContactInfo: 'Bea Cortes · 0900 000 0101',
   ingressInfo: 'From 7 AM, loading dock at the back',
   policyText: policy,
   defaultSlotPrice: 900,
   categories: { create: [{ categoryId: crafts, maxVendors: 20 }, { categoryId: food, maxVendors: 6 }, { categoryId: plants, maxVendors: 4 }, { categoryId: other, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 0 }, { channel: 'maya', label: 'Maya, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 1 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 0 }, { channel: 'maya', label: 'Maya, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 1 }] },
   slots: { create: row('M', 24, 'Hall floor', '2 × 2 m', 0) },
 });
 await book('davao-makers-market-november', 'M', 1, 9, [
@@ -932,12 +1030,12 @@ await event('organizer4@creavent.test', 'digos-night-bazaar-november', {
   ...announced,
   startsAt: at(saturday(2), '16:00'),
   endsAt: at(saturday(2), '22:00'),
-  ...venue('Digos City Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
-  vendorContactInfo: 'Randy Monteza · 0917 555 0102',
+  ...venue('Bitoon Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
+  vendorContactInfo: 'Randy Monteza · 0900 000 0102',
   policyText: policy,
   defaultSlotPrice: 600,
   categories: { create: [{ categoryId: food, maxVendors: 8 }, { categoryId: preloved.id, maxVendors: 6 }, { categoryId: plants, maxVendors: 3 }, { categoryId: crafts, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0917 555 0102', sortOrder: 0 }, { channel: 'bank', label: 'Bank transfer, Randy Monteza', accountName: 'Randy Monteza', accountNumber: '0098 4412 77', notes: 'BDO savings', sortOrder: 1 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0900 000 0102', sortOrder: 0 }, { channel: 'bank', label: 'Bank transfer, Randy Monteza', accountName: 'Randy Monteza', accountNumber: '0000 0000 02', notes: 'BDO savings', sortOrder: 1 }] },
   slots: { create: row('D', 18, 'Plaza ring', '2 × 2 m', 0) },
 });
 await book('digos-night-bazaar-november', 'D', 1, 7, [
@@ -947,16 +1045,16 @@ await book('digos-night-bazaar-november', 'D', 1, 7, [
 
 await event('organizer5@creavent.test', 'tagum-weekend-market-november', {
   name: 'Tagum Weekend Market, November',
-  description: 'Two days of farm produce, handmade goods and street food at the city hall grounds.',
+  description: 'Two days of farm produce, handmade goods and street food at Kalamansi Open Grounds.',
   ...announced,
   startsAt: at(saturday(1), '08:00'),
   endsAt: at(sunday(1), '18:00'),
-  ...venue('Tagum City Hall Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
-  vendorContactInfo: 'Cheche Valdez · 0917 555 0103',
+  ...venue('Kalamansi Open Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
+  vendorContactInfo: 'Cheche Valdez · 0900 000 0103',
   policyText: policy,
   defaultSlotPrice: 700,
   categories: { create: [{ categoryId: food, maxVendors: null }, { categoryId: crafts, maxVendors: null }, { categoryId: plants, maxVendors: null }, { categoryId: books, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0917 555 0103', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0900 000 0103', sortOrder: 0 }] },
   slots: { create: row('T', 20, 'Grounds', '2 × 2 m', 0) },
 });
 await book('tagum-weekend-market-november', 'T', 1, 8, [
@@ -970,12 +1068,12 @@ await event('organizer6@creavent.test', 'buhangin-green-market-november', {
   ...announced,
   startsAt: at(sunday(2), '08:00'),
   endsAt: at(sunday(2), '14:00'),
-  ...venue('Buhangin Plaza', 'Buhangin Proper'),
-  vendorContactInfo: 'Ian Pelayo · 0917 555 0104',
+  ...venue('Lubi Plaza', 'Buhangin Proper'),
+  vendorContactInfo: 'Ian Pelayo · 0900 000 0104',
   policyText: policy,
   defaultSlotPrice: 450,
   categories: { create: [{ categoryId: plants, maxVendors: 8 }, { categoryId: crafts, maxVendors: 4 }, { categoryId: food, maxVendors: 3 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0917 555 0104', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0900 000 0104', sortOrder: 0 }] },
   slots: { create: row('G', 14, 'Plaza', '2 × 2 m', 0) },
 });
 await book('buhangin-green-market-november', 'G', 1, 6, [[v.cactus, plants, 1], [v.herbs, plants, 1], [v.bloom, plants, 2], [tanim, plants, 1], [v.mugs, crafts, 1], [v.kandila, crafts, 1], [v.kape, food, 1], [v.hablon, crafts, 1, 'waiting']]);
@@ -986,8 +1084,8 @@ await book('matina-night-flea', 'A', 1, 6, [[v.marco, preloved.id, 2]]);
 await book('matina-night-flea', 'A', 4, 6, [[v.denim, preloved.id, 1]]);
 await book('matina-night-flea', 'A', 6, 6, [[v.sulyap, vintage, 1]]);
 await book('matina-night-flea', 'A', 8, 6, [[v.liza, preloved.id, 1], [v.sneaker, preloved.id, 1, 'waiting']]);
-await book('ukay-sunday-peoples-park', 'P', 1, 6, [[v.liza, preloved.id, 1]]);
-await book('ukay-sunday-peoples-park', 'P', 3, 6, [[v.marco, preloved.id, 1], [v.denim, preloved.id, 1], [v.sneaker, preloved.id, 1], [profile, preloved.id, 1]]);
+await book('ukay-sunday-lilom-park', 'P', 1, 6, [[v.liza, preloved.id, 1]]);
+await book('ukay-sunday-lilom-park', 'P', 3, 6, [[v.marco, preloved.id, 1], [v.denim, preloved.id, 1], [v.sneaker, preloved.id, 1], [profile, preloved.id, 1]]);
 await book('pasalubong-and-handmade-fair', 'C', 1, 5, [[v.hablon, crafts, 2], [v.beads, crafts, 1], [v.kandila, crafts, 1], [v.mugs, crafts, 1], [v.bakal, crafts, 1]]);
 await book('pasalubong-and-handmade-fair', 'C', 8, 5, [[v.tablea, food, 1], [v.baked, food, 1], [v.puto, food, 1], [v.durian, food, 1], [paper, crafts, 1, 'waiting']]);
 await book('plantita-pop-up', 'G', 1, 4, [[v.cactus, plants, 1], [v.herbs, plants, 1], [v.bloom, plants, 2], [tanim, plants, 1]]);
@@ -998,8 +1096,8 @@ await event('organizer2@creavent.test', 'tiangge-christmas-bazaar', {
   description: 'The biggest Christmas bazaar in Poblacion: three nights of gifts, ukay, crafts and food. Vendors pick the slots they prefer and the organizer assigns them.',
   startsAt: at(plus(saturday(5), -1), '15:00'),
   endsAt: at(plus(saturday(5), 1), '23:00'),
-  ...venue('Rizal Park', 'San Pedro Street, Poblacion'),
-  vendorContactInfo: 'Text 0917 555 0142',
+  ...venue('Tagpo Fair Grounds', 'San Pedro Street, Poblacion'),
+  vendorContactInfo: 'Text 0900 000 0142',
   applicationsCloseAt: at(plus(saturday(3), 5), '23:59'),
   policyText: policy,
   status: 'open_to_vendors',
@@ -1042,8 +1140,8 @@ await event('organizer3@creavent.test', 'makers-christmas-pop-up', {
   description: 'A one-day pop-up of gift-ready crafts, ten days before Christmas.',
   startsAt: at(saturday(4), '10:00'),
   endsAt: at(saturday(4), '20:00'),
-  ...venue('Abreeza Mall', 'J.P. Laurel Avenue, Bajada'),
-  vendorContactInfo: 'Bea Cortes · 0917 555 0101',
+  ...venue('Kalachuchi Arcade', 'J.P. Laurel Avenue, Bajada'),
+  vendorContactInfo: 'Bea Cortes · 0900 000 0101',
   applicationsCloseAt: at(plus(saturday(3), 3), '23:59'),
   policyText: policy,
   status: 'open_to_vendors',
@@ -1052,7 +1150,7 @@ await event('organizer3@creavent.test', 'makers-christmas-pop-up', {
   defaultSlotPrice: 1000,
   categories: { create: [{ categoryId: crafts, maxVendors: 10 }, { categoryId: other, maxVendors: 2 }] },
   documents: { create: [{ name: 'Valid ID', sortOrder: 0 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0917 555 0101', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Davao Makers', accountName: 'Bea C.', accountNumber: '0900 000 0101', sortOrder: 0 }] },
   slots: { create: row('K', 12, 'Garden court', '2 × 2 m', 0) },
 }, 'bazaar');
 await book('makers-christmas-pop-up', 'K', 1, 2, [[habi, crafts, 1], [v.mugs, crafts, 1], [v.kandila, crafts, 1], [v.hablon, crafts, 1, 'waiting']]);
@@ -1070,11 +1168,11 @@ await applications('makers-christmas-pop-up', [
 
 await event('organizer5@creavent.test', 'tagum-pasko-market', {
   name: 'Tagum Pasko Market',
-  description: 'Christmas market with parol makers, farm gifts and food, at the city hall grounds.',
+  description: 'Christmas market with parol makers, farm gifts and food, at Kalamansi Open Grounds.',
   startsAt: at(saturday(3), '09:00'),
   endsAt: at(sunday(3), '20:00'),
-  ...venue('Tagum City Hall Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
-  vendorContactInfo: 'Cheche Valdez · 0917 555 0103',
+  ...venue('Kalamansi Open Grounds', 'Mabini Street', 'Tagum City', 'Davao del Norte'),
+  vendorContactInfo: 'Cheche Valdez · 0900 000 0103',
   applicationsCloseAt: at(plus(saturday(2), 4), '23:59'),
   policyText: policy,
   status: 'open_to_vendors',
@@ -1083,7 +1181,7 @@ await event('organizer5@creavent.test', 'tagum-pasko-market', {
   defaultSlotPrice: 800,
   categories: { create: [{ categoryId: food, maxVendors: 10 }, { categoryId: crafts, maxVendors: 10 }, { categoryId: plants, maxVendors: 4 }, { categoryId: books, maxVendors: 3 }] },
   documents: { create: [{ name: 'Barangay business clearance', sortOrder: 0 }, { name: 'Sanitary permit', categoryId: food, sortOrder: 1 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0917 555 0103', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Cheche V.', accountName: 'Cheche V.', accountNumber: '0900 000 0103', sortOrder: 0 }] },
   slots: { create: row('N', 16, 'Grounds', '2 × 2 m', 0) },
 });
 await book('tagum-pasko-market', 'N', 1, 4, [[v.durian, food, 1], [v.bloom, plants, 1, 'waiting']]);
@@ -1106,8 +1204,8 @@ await event('organizer4@creavent.test', 'digos-new-year-countdown', {
   description: 'Food, party goods and a midnight countdown at the plaza.',
   startsAt: at('2026-12-31', '16:00'),
   endsAt: at('2026-12-31', '23:59'),
-  ...venue('Digos City Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
-  vendorContactInfo: 'Randy Monteza · 0917 555 0102',
+  ...venue('Bitoon Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
+  vendorContactInfo: 'Randy Monteza · 0900 000 0102',
   applicationsCloseAt: at('2026-12-20', '23:59'),
   policyText: policy,
   status: 'open_to_vendors',
@@ -1115,7 +1213,7 @@ await event('organizer4@creavent.test', 'digos-new-year-countdown', {
   applicationsOpen: true,
   defaultSlotPrice: 900,
   categories: { create: [{ categoryId: food, maxVendors: 10 }, { categoryId: preloved.id, maxVendors: 6 }, { categoryId: other, maxVendors: 4 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0917 555 0102', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0900 000 0102', sortOrder: 0 }] },
   slots: { create: row('D', 20, 'Plaza ring', '2 × 2 m', 0) },
 });
 await book('digos-new-year-countdown', 'D', 1, 1, [[v.sulyap, vintage, 1]]);
@@ -1157,8 +1255,8 @@ await event('organizer5@creavent.test', 'tagum-toy-swap', {
   description: 'Bring a toy, take a toy, buy secondhand books.',
   startsAt: at('2027-01-23', '09:00'),
   endsAt: at('2027-01-23', '15:00'),
-  ...venue('Tagum City Library', 'Rizal Street', 'Tagum City', 'Davao del Norte'),
-  vendorContactInfo: 'Cheche Valdez · 0917 555 0103',
+  ...venue('Libro Reading Hall', 'Rizal Street', 'Tagum City', 'Davao del Norte'),
+  vendorContactInfo: 'Cheche Valdez · 0900 000 0103',
   defaultSlotPrice: 300,
   categories: { create: [{ categoryId: books, maxVendors: null }] },
 });
@@ -1167,26 +1265,26 @@ await event('organizer6@creavent.test', 'buhangin-summer-plant-sale', {
   description: 'Seedlings, pots and soil mixes before the dry season.',
   startsAt: at('2027-03-07', '08:00'),
   endsAt: at('2027-03-07', '14:00'),
-  ...venue('Buhangin Plaza', 'Buhangin Proper'),
-  vendorContactInfo: 'Ian Pelayo · 0917 555 0104',
+  ...venue('Lubi Plaza', 'Buhangin Proper'),
+  vendorContactInfo: 'Ian Pelayo · 0900 000 0104',
   policyText: policy,
   defaultSlotPrice: 450,
   categories: { create: [{ categoryId: plants, maxVendors: 10 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0917 555 0104', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ian P.', accountName: 'Ian P.', accountNumber: '0900 000 0104', sortOrder: 0 }] },
   slots: { create: row('G', 12, 'Plaza', '2 × 2 m', 0) },
 });
 await event('pending4@creavent.test', 'catalunan-weekend-flea', {
   name: 'Catalunan Weekend Flea',
-  description: 'A neighborhood flea market at the barangay hall, new this year.',
+  description: 'A neighborhood flea market at the community hall, new this year.',
   startsAt: at('2027-02-20', '08:00'),
   endsAt: at('2027-02-21', '17:00'),
-  ...venue('Catalunan Grande Barangay Hall', 'Catalunan Grande'),
-  vendorContactInfo: 'Text 0917 555 0166',
+  ...venue('Dapdap Community Hall', 'Catalunan Grande'),
+  vendorContactInfo: 'Text 0900 000 0166',
   policyText: policy,
   defaultSlotPrice: 400,
   categories: { create: [{ categoryId: preloved.id, maxVendors: null }, { categoryId: food, maxVendors: 6 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ronnel A.', accountName: 'Ronnel A.', accountNumber: '0917 555 0166', sortOrder: 0 }] },
-  slots: { create: row('F', 14, 'Barangay hall', '2 × 2 m', 0) },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Ronnel A.', accountName: 'Ronnel A.', accountNumber: '0900 000 0166', sortOrder: 0 }] },
+  slots: { create: row('F', 14, 'Community hall', '2 × 2 m', 0) },
 });
 
 // Canceled after announcing: paid vendors are refunded, others were let go.
@@ -1197,27 +1295,27 @@ await event('organizer4@creavent.test', 'digos-rainy-night-market', {
   status: 'canceled',
   startsAt: at(plus(saturday(0), -1), '16:00'),
   endsAt: at(plus(saturday(0), -1), '22:00'),
-  ...venue('Digos City Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
-  vendorContactInfo: 'Randy Monteza · 0917 555 0102',
+  ...venue('Bitoon Plaza', 'Rizal Avenue, Zone 2', 'Digos City', 'Davao del Sur'),
+  vendorContactInfo: 'Randy Monteza · 0900 000 0102',
   policyText: policy,
   canceledAt: new Date(Date.now() - 2 * day),
   cancelReason: 'The city issued a flood warning for the plaza this week.',
   defaultSlotPrice: 600,
   categories: { create: [{ categoryId: food, maxVendors: 8 }, { categoryId: preloved.id, maxVendors: 6 }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0917 555 0102', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Randy M.', accountName: 'Randy M.', accountNumber: '0900 000 0102', sortOrder: 0 }] },
   slots: { create: row('R', 10, 'Plaza ring', '2 × 2 m', 0) },
 });
 await book('digos-rainy-night-market', 'R', 1, 6, [[v.kape, food, 1, 'canceled'], [v.puto, food, 1, 'canceled'], [v.marco, preloved.id, 1, 'canceled'], [v.baked, food, 1, 'canceled'], [v.tablea, food, 1, 'released'], [v.durian, food, 1, 'removed']]);
 
 // Hidden by the admin, with its organizer suspended: no public page.
-await event('suspended@creavent.test', 'marfori-mega-sale', {
+await event('suspended@creavent.test', 'baratilyo-mega-sale', {
   name: 'Mega Sale: Branded Everything',
   description: 'Branded bags and shoes at 90% off.',
   ...announced,
   startsAt: at(saturday(3), '10:00'),
   endsAt: at(saturday(3), '20:00'),
-  ...venue('Gaisano Mall Annex', 'J.P. Laurel Avenue, Bajada'),
-  vendorContactInfo: 'Text 0917 555 0188',
+  ...venue('Kawayan Arcade Annex', 'J.P. Laurel Avenue, Bajada'),
+  vendorContactInfo: 'Text 0900 000 0188',
   policyText: policy,
   moderationState: 'hidden',
   moderatedAt: new Date(Date.now() - 4 * day),
@@ -1225,14 +1323,14 @@ await event('suspended@creavent.test', 'marfori-mega-sale', {
   moderationReason: 'Listing promises branded goods at prices that suggest counterfeits',
   defaultSlotPrice: 700,
   categories: { create: [{ categoryId: preloved.id, maxVendors: null }] },
-  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Eli M.', accountName: 'Eli M.', accountNumber: '0917 555 0188', sortOrder: 0 }] },
+  paymentMethods: { create: [{ channel: 'gcash', label: 'GCash, Eli N.', accountName: 'Eli N.', accountNumber: '0900 000 0188', sortOrder: 0 }] },
   slots: { create: row('Z', 8, 'Annex', '2 × 2 m', 0) },
 }, 'bazaar');
-await book('marfori-mega-sale', 'Z', 1, 9, [[v.replika, preloved.id, 2, 'reserved']]);
+await book('baratilyo-mega-sale', 'Z', 1, 9, [[v.replika, preloved.id, 2, 'reserved']]);
 
 // ─── Phase 5: reports and moderation ───────────────────────────────────────
 // Open, grouped by target, oldest first:
-//   Ukay Sunday sa People's Park  2 reports: the report button (vendor@) and a
+//   Ukay Sunday sa Lilom Park     2 reports: the report button (vendor@) and a
 //                                 support email added by the admin
 //   Kalye Kicks (vendor7@)        1 user report from organizer2@
 //   Kadayawan Rain Market         1 report from the support inbox
@@ -1243,10 +1341,10 @@ if ((await prisma.report.count()) === 0) {
   const eventId = async (slug: string) => (await prisma.event.findUniqueOrThrow({ where: { slug } })).id;
   const userId = async (email: string) => (await prisma.user.findUniqueOrThrow({ where: { email } })).id;
   const ago = (days: number, hours = 0) => new Date(Date.now() - days * day - hours * 3_600_000);
-  const ukay = await eventId('ukay-sunday-peoples-park');
+  const ukay = await eventId('ukay-sunday-lilom-park');
   const rain = await eventId('kadayawan-rain-market');
   const matina = await eventId('matina-night-flea');
-  const mega = await eventId('marfori-mega-sale');
+  const mega = await eventId('baratilyo-mega-sale');
   const reports: Prisma.ReportCreateManyInput[] = [
     { source: 'report_button', reporterUserId: vendor.id, targetType: 'event', targetEventId: ukay, reason: 'scam', details: 'They asked for a ₱500 reservation through a personal GCash before I could apply.', createdAt: ago(3, 4) },
     { source: 'support_email', reporterEmail: 'buyer.toril@example.com', createdById: adminUser.id, targetType: 'event', targetEventId: ukay, reason: 'fake_account', details: 'The photos on this page are from a different market last year.', createdAt: ago(2, 6) },
@@ -1323,15 +1421,15 @@ await popup(v.kape, 'kape-kalinaw-sunday-brew', {
   ...popupAnnounced,
   startsAt: at(plus(saturday(), 1), '07:00'),
   endsAt: at(plus(saturday(), 1), '12:00'),
-  ...venue('Rizal Park corner', 'San Pedro Street, Poblacion'),
+  ...venue('Tagpo Fair Grounds corner', 'San Pedro Street, Poblacion'),
 });
-await popup(v.kape, 'kape-kalinaw-at-ecoland-garden', {
-  name: 'Kape Kalinaw at the Ecoland Garden',
+await popup(v.kape, 'kape-kalinaw-at-kahoy-garden', {
+  name: 'Kape Kalinaw at the Kahoy Garden',
   description: 'A weekend coffee stall in the garden, with tablea hot chocolate for the kids.',
   ...popupAnnounced,
   startsAt: at(saturday(2), '08:00'),
   endsAt: at(plus(saturday(2), 1), '14:00'),
-  ...venue('Ecoland Garden', 'Ecoland Drive, Matina'),
+  ...venue('Kahoy Garden', 'Ecoland Drive, Matina'),
 });
 await popup(v.kape, 'kape-kalinaw-october-brew', {
   name: 'Kape Kalinaw October Brew',
@@ -1361,7 +1459,7 @@ const denimPopup = await popup(v.denim, 'denim-diaries-rework-sale', {
   ...popupAnnounced,
   startsAt: at(saturday(1), '14:00'),
   endsAt: at(saturday(1), '20:00'),
-  ...venue('Habi Café', 'Quirino Avenue, Obrero'),
+  ...venue('Pandan Lane Café', 'Quirino Avenue, Obrero'),
 });
 
 await hostApproval(v.hablon, 'pending_review', { daysAgo: 1 });
@@ -1370,7 +1468,7 @@ await popup(v.hablon, 'hablon-house-weekend-sale', {
   description: 'Hand-woven hablon scarves and runners, straight from the looms. GCash and cash.',
   startsAt: at(saturday(2), '10:00'),
   endsAt: at(plus(saturday(2), 1), '18:00'),
-  ...venue('People\'s Park entrance', 'Palma Gil Street, Poblacion'),
+  ...venue('Lilom Park entrance', 'Palma Gil Street, Poblacion'),
 });
 
 await hostApproval(v.sticker, 'rejected', { daysAgo: 2, reason: 'Your Facebook page has no posts yet. Add a page that shows your products or a past stall, then resubmit.' });
@@ -1386,7 +1484,7 @@ await popup(v.bloom, 'bloom-and-bark-garden-sale', {
   ...popupAnnounced,
   startsAt: at(saturday(), '09:00'),
   endsAt: at(saturday(), '15:00'),
-  ...venue('Buhangin court', 'Buhangin Road'),
+  ...venue('Lubi Plaza court', 'Buhangin Road'),
   moderationState: 'hidden',
   moderationReason: "Two visitors reported the pop-up didn't take place at the address given.",
   moderatedAt: new Date(Date.now() - 2 * day),
@@ -1401,13 +1499,326 @@ if ((await prisma.report.count({ where: { targetEventId: denimPopup.id } })) ===
       targetType: 'event',
       targetEventId: denimPopup.id,
       reason: 'fake_or_misleading_event',
-      details: 'Last week the same pop-up was listed at Habi Café, but nobody was there.',
+      details: 'Last week the same pop-up was listed at Pandan Lane Café, but nobody was there.',
       createdAt: new Date(Date.now() - day),
     },
   });
 }
 
+// A rival organizer who also sells: their vendor role must not show them
+// Lanang Holiday Flea's prices (prototype F1). After the other vendors, so
+// the demo avatars handed out in turn stay with the same vendors as before.
+const tiangge = await seedVendor('organizer2@creavent.test', 'Tiangge Davao Owner', 'Tiangge Finds', 'tiangge-finds', [preloved.id]);
+await prisma.vendorProfile.updateMany({
+  where: { id: tiangge.id, description: null },
+  data: { description: 'Preloved bags, hats and accessories from Davao tiangges.', products: 'Bags, hats, bracelets', city: 'Davao City' },
+});
+
+// ─── Prototype B3a: consumers, delivery addresses and venue pins ──────────
+// (docs/prototype/01-data-and-api.md §10). Pins are rounded to two decimals
+// (about 1 km), so none points at a real house or venue. The barangay, its
+// code and the Plus Code come from the lookup, as for any save.
+
+function pinAt(latitude: number, longitude: number) {
+  const found = barangayAt(latitude, longitude);
+  if (!found) throw new Error(`The seed pin ${latitude}, ${longitude} is outside every Davao City barangay`);
+  return { barangay: found.barangay, barangayPsgcCode: found.barangayPsgcCode, latitude, longitude, plusCode: plusCode(latitude, longitude) };
+}
+
+const consumer = await user('consumer@creavent.test', 'Rina Villanueva', { phone: '+639000000201' });
+await user('consumer2@creavent.test', 'Marco Tan');
+if ((await prisma.deliveryAddress.count({ where: { userId: consumer.id } })) === 0) {
+  const rina = { userId: consumer.id, recipientName: 'Rina Villanueva', phone: '+639000000201', city: 'Davao City', pinSource: 'drag' as const, pinConfirmedAt: new Date() };
+  await prisma.deliveryAddress.create({
+    data: { ...rina, ...pinAt(7.06, 125.59), label: 'Home', addressLine: '12 Example St', landmark: 'Beside the green gate, near Purok 5 chapel', notes: 'Call when you are at the gate', isDefault: true },
+  });
+  await prisma.deliveryAddress.create({
+    data: { ...rina, ...pinAt(7.1, 125.63), label: 'Office', addressLine: '3F Example Building, 8 Sample Ave', landmark: 'Across the blue bakery' },
+  });
+}
+
+// Only events without a pin yet, so a pin an organizer moved stays.
+const venuePins: [slug: string, latitude: number, longitude: number, landmark: string][] = [
+  ['matina-night-flea', 7.06, 125.6, "Beside the event grounds' main gate"],
+  ['lanang-holiday-flea', 7.1, 125.64, 'Behind the covered court, by the basketball ring'],
+  ['bajada-christmas-flea', 7.09, 125.61, 'Gate facing J.P. Laurel Avenue'],
+];
+for (const [slug, latitude, longitude, landmark] of venuePins) {
+  await prisma.event.updateMany({ where: { slug, latitude: null }, data: { ...pinAt(latitude, longitude), landmark } });
+}
+
+// ─── Products (prototype B2) ─────────────────────────────────────────────────
+// docs/prototype/01-data-and-api.md §10. Each catalog is made once. Lola's Ukay
+// has 6 (Corduroy pants sold out today, set again on every run, Floral midi
+// dress not listed, Knit cardigan deleted), Kalye Kicks 4, Habi Mindanao 5,
+// Paper Bayani 3, and vendor33@ Kape Dabaw, who sells Food and drinks only,
+// 3 that show "Buy at the booth". The demo seed (B7) adds Tahi-Tahi PH 3,
+// Thrift Kingdom 2, Tanim Plant Co. 3 and Tiangge Finds 4, and a photo
+// (prisma/seed-images/products) on every live product named with one.
+async function catalog(
+  vendorProfileId: string,
+  categoryId: string,
+  items: { name: string; price: number; description?: string; isActive?: boolean; deleted?: boolean; photo?: string }[],
+) {
+  if ((await prisma.product.count({ where: { vendorProfileId } })) === 0) {
+    await prisma.product.createMany({
+      data: items.map((p, sortOrder) => ({
+        vendorProfileId,
+        categoryId,
+        name: p.name,
+        price: p.price,
+        description: p.description ?? null,
+        isActive: p.isActive ?? true,
+        deletedAt: p.deleted ? new Date() : null,
+        sortOrder,
+      })),
+    });
+  }
+  // Also on a catalog seeded before photos. A product with any photo keeps it.
+  const { userId } = await prisma.vendorProfile.findUniqueOrThrow({ where: { id: vendorProfileId } });
+  for (const item of items.filter((p) => p.photo)) {
+    const product = await prisma.product.findFirst({ where: { vendorProfileId, name: item.name, deletedAt: null, photos: { none: {} } } });
+    if (!product) continue;
+    const fileId = await demoFile('product', 'product_photo', product.id, photo(productPhotos, item.photo!), userId);
+    if (fileId) await prisma.productPhoto.create({ data: { productId: product.id, fileId, sortOrder: 0 } });
+  }
+}
+
+await catalog(profile.id, preloved.id, [
+  { name: 'Denim jacket', price: 450, description: 'Light wash, size M. No stains or tears.', photo: 'denim-jacket' },
+  { name: 'Vintage tote', price: 800, description: 'Canvas with leather handles, from the 90s.', photo: 'vintage-tote' },
+  { name: 'Corduroy pants', price: 350, description: 'Brown, waist 30.', photo: 'corduroy-pants' },
+  { name: 'Floral midi dress', price: 520, isActive: false, photo: 'floral-midi-dress' },
+  { name: 'Knit cardigan', price: 380, deleted: true },
+  { name: 'Linen button-down', price: 300, photo: 'linen-button-down' },
+]);
+await prisma.product.updateMany({ where: { vendorProfileId: profile.id, name: 'Corduroy pants' }, data: { soldOutUntil: at(fromToday(1), '00:00') } });
+await catalog(kalye.id, preloved.id, [
+  { name: 'Retro runners, size 8', price: 1800, photo: 'retro-runners' },
+  { name: 'White court sneakers, size 7', price: 1500, description: 'Worn twice. Comes with the box.', photo: 'white-court-sneakers' },
+  { name: 'High-top canvas, size 9', price: 950, photo: 'high-top-canvas' },
+  { name: 'Trail shoes, size 10', price: 2200, photo: 'trail-shoes' },
+]);
+await catalog(habi.id, crafts, [
+  { name: "T'nalak table runner", price: 1200, description: 'Abaca, 180 cm.' },
+  { name: 'Woven coin purse', price: 250, photo: 'woven-coin-purse' },
+  { name: 'Inabel throw', price: 2500, photo: 'inabel-throw' },
+  { name: 'Banig placemats, set of 4', price: 600, photo: 'banig-placemats' },
+  { name: 'Abaca tote', price: 900, photo: 'abaca-tote' },
+]);
+await catalog(paper.id, crafts, [
+  { name: 'Hand-bound journal', price: 420, description: '120 pages, dot grid.', photo: 'hand-bound-journal' },
+  { name: 'Letterpress cards, set of 5', price: 280, photo: 'letterpress-cards' },
+  { name: 'Washi tape trio', price: 180, photo: 'washi-tape-trio' },
+]);
+const kape = await seedVendor('vendor33@creavent.test', 'Tess Morales', 'Kape Dabaw', 'kape-dabaw', [food], { description: 'Davao robusta, brewed at the booth.' });
+await catalog(kape.id, food, [
+  { name: 'Cold brew, 350 ml', price: 120, photo: 'cold-brew' },
+  { name: 'Robusta beans, 250 g', price: 380, photo: 'robusta-beans' },
+  { name: 'Cacao tablea, 200 g', price: 220, photo: 'cacao-tablea' },
+]);
+await catalog(tahi.id, crafts, [
+  { name: 'Gumamela embroidered tote', price: 650, description: 'Hand-embroidered hibiscus on natural canvas. Fits a laptop.', photo: 'embroidered-tote' },
+  { name: 'Philippine eagle hoop art, 8 in', price: 900, description: 'Hand-stitched on cotton in a wooden hoop, ready to hang.', photo: 'embroidery-hoop-art' },
+  { name: 'Crochet coin purse', price: 180, description: 'Mustard cotton yarn with a wooden button.', photo: 'crochet-coin-purse' },
+]);
+await catalog(thrift.id, vintage, [
+  { name: 'Vintage 35mm film camera', price: 4500, description: 'Fully manual. Shutter tested at every speed. Film not included.', photo: 'vintage-film-camera' },
+  { name: 'Vinyl crate, 12 records', price: 3800, description: '70s to 90s pressings with their sleeves, in a wooden crate.', photo: 'vinyl-records' },
+]);
+await catalog(tanim.id, plants, [
+  { name: 'Snake plant in clay pot', price: 350, description: 'About 40 cm tall. Low light, water every two weeks.', photo: 'snake-plant' },
+  { name: 'Golden pothos, hanging basket', price: 280, description: 'Trailing vines in a woven basket with its hanger.', photo: 'golden-pothos' },
+  { name: 'Succulent trio', price: 250, description: 'Three echeverias in white ceramic pots.', photo: 'succulent-trio' },
+]);
+await catalog(tiangge.id, preloved.id, [
+  { name: 'Round rattan bag', price: 550, description: 'Handwoven, with a leather strap. Lightly used.', photo: 'rattan-bag' },
+  { name: 'Tan leather tote', price: 1200, description: 'Preloved, soft leather, no scuffs on the corners.', photo: 'leather-handbag' },
+  { name: 'Wooden bead bracelets, set of 4', price: 150, description: 'Stretch fit, one size.', photo: 'beaded-bracelets' },
+  { name: 'Wide-brim straw hat', price: 320, description: 'With a cream ribbon. One size.', photo: 'sun-hat' },
+]);
+
+// ─── The live market (prototype B3b) ─────────────────────────────────────────
+// docs/prototype/01-data-and-api.md §10. Kalachuchi Weekday Market (an invented
+// venue), organizer@, announced, from today to 6 days from now (7 days, the
+// most events_schedule_check allows), 6 AM to 11:30 PM, with a venue pin.
+// Reserved booths: Lola's Ukay K-01, Kalye Kicks K-02, Habi Mindanao K-03,
+// Paper Bayani K-04, Kape Dabaw K-05 (food only, so its products show "Buy at
+// the booth"), and (B7) Tahi-Tahi PH K-06, Thrift Kingdom K-07, Tanim Plant
+// Co. K-08 and Tiangge Finds K-09. Its dates, status and the organizer's
+// ordering switch are set again on every run, so a seed before a demo leaves
+// it taking orders for 7 days. B4 adds ordering_enabled and orders_enabled_at.
+const liveDays = { startsAt: at(fromToday(0), '06:00'), endsAt: at(fromToday(6), '23:30') };
+await event('organizer@creavent.test', 'kalachuchi-weekday-market', {
+  name: 'Kalachuchi Weekday Market',
+  description: 'A week of preloved finds, woven goods and local coffee under one roof, from early morning until late.',
+  ...liveDays,
+  ...venue('Kalachuchi Covered Court', '14 Example Road'),
+  ...pinAt(7.07, 125.61),
+  landmark: "Beside the covered court's main gate",
+  vendorContactInfo: contact,
+  policyText: policy,
+  ...announced,
+  defaultSlotPrice: 500,
+  categories: { create: [{ categoryId: preloved.id, maxVendors: null }, { categoryId: crafts, maxVendors: null }, { categoryId: food, maxVendors: 4 }] },
+  paymentMethods: gcash,
+  slots: { create: row('K', 12, 'Covered court', '2 × 2 m', 0) },
+});
+const kalachuchi = await prisma.event.update({
+  where: { slug: 'kalachuchi-weekday-market' },
+  data: { ...liveDays, status: 'announced', completedAt: null, orderingEnabled: true },
+});
+// Thrift Kingdom's and Tanim Plant Co.'s categories (B7), also on a market seeded before them.
+await prisma.eventCategory.createMany({ data: [vintage, plants].map((categoryId) => ({ eventId: kalachuchi.id, categoryId })), skipDuplicates: true });
+for (const [vendorProfileId, categoryId, label] of [
+  [profile.id, preloved.id, 'K-01'],
+  [kalye.id, preloved.id, 'K-02'],
+  [habi.id, crafts, 'K-03'],
+  [paper.id, crafts, 'K-04'],
+  [kape.id, food, 'K-05'],
+  [tahi.id, crafts, 'K-06'],
+  [thrift.id, vintage, 'K-07'],
+  [tanim.id, plants, 'K-08'],
+  [tiangge.id, preloved.id, 'K-09'],
+] as const) {
+  await seedAssignment(vendorProfileId, categoryId, [label], 'reserved', 'kalachuchi-weekday-market');
+}
+// The B7 shops take orders too ("Take orders online" on), like the four in B4 below.
+await prisma.vendorProfile.updateMany({ where: { id: { in: [tahi.id, thrift.id, tanim.id, tiangge.id] }, ordersEnabledAt: null }, data: { ordersEnabledAt: new Date() } });
+
+// ─── Orders at the live market (prototype B4) ───────────────────────────────
+// docs/prototype/01-data-and-api.md §10. The live market above takes orders
+// from 6 AM to 10:30 PM Manila (ORDER_CUTOFF_MINUTES 60). Lola's Ukay, Kalye
+// Kicks, Habi Mindanao and Paper Bayani take orders there; Kape Dabaw doesn't
+// (food, and "Take orders online" off), so its products show "Buy at the booth".
+// consumer@ has orders in every state B4 and B5 build: placed, accepted, declined
+// (out of stock, and "other" with a note), expired, canceled by the customer,
+// by the vendor and by the system, paid (its delivery waiting for staff in
+// /admin/deliveries, B6), and not paid in time. The placed and
+// accepted ones end within minutes when the worker runs, so each run adds a
+// fresh one of each when there is none.
+const liveMarket = await prisma.event.findUniqueOrThrow({ where: { slug: 'kalachuchi-weekday-market' } });
+await prisma.vendorProfile.updateMany({ where: { id: { in: [profile.id, kalye.id, habi.id, paper.id] }, ordersEnabledAt: null }, data: { ordersEnabledAt: new Date() } });
+
+const fees = deliveryFeeConfig();
+if (!fees.available) throw new Error(`The seed needs the delivery fee config: ${fees.reasons.join('; ')}`);
+const feeConfig = fees.config;
+const config = appConfig();
+const addresses = await prisma.deliveryAddress.findMany({ where: { userId: consumer.id, deletedAt: null }, orderBy: { createdAt: 'asc' } });
+
+// An order as placing one stores it, with the fee and money worked out the
+// same way (01 §5.8), in the given state, placed `minutesAgo`.
+async function seedOrder(vendorProfileId: string, productNames: string[], state: Partial<Prisma.OrderUncheckedCreateInput> & { minutesAgo: number; office?: boolean }) {
+  const { minutesAgo, office, ...data } = state;
+  const vendorRow = await prisma.vendorProfile.findUniqueOrThrow({ where: { id: vendorProfileId }, include: { user: true } });
+  const assignment = await prisma.slotAssignment.findFirstOrThrow({ where: { eventId: liveMarket.id, vendorProfileId, status: 'reserved' }, include: { slots: { include: { slot: true } } } });
+  const products = await prisma.product.findMany({ where: { vendorProfileId, name: { in: productNames }, deletedAt: null } });
+  const address = addresses[office ? 1 : 0]!;
+  const venuePin = { latitude: Number(liveMarket.latitude), longitude: Number(liveMarket.longitude) };
+  const dropPin = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
+  const fee = computeDeliveryFee(venuePin, dropPin, feeConfig);
+  if (!fee.inRange) throw new Error(`The seed address ${address.label} is too far from the live market`);
+  const rate = new Prisma.Decimal(config.orderCommissionRate);
+  const money = orderMoney(products.map((p) => ({ unitPrice: p.price, quantity: 1 })), fee.fee, rate);
+  const placedAt = new Date(Date.now() - minutesAgo * 60_000);
+  // An accepted order has its pay_by and its payment record (01 §2.7, §2.9), as accept makes them.
+  const acceptedAt = data.acceptedAt ? new Date(data.acceptedAt) : null;
+  const paymentStatus = ({ accepted: 'pending', paid: 'paid', payment_expired: 'expired', canceled: 'expired' } as Record<string, 'pending' | 'paid' | 'expired'>)[data.status ?? ''];
+  await prisma.order.create({
+    data: {
+      eventId: liveMarket.id,
+      slotAssignmentId: assignment.id,
+      vendorProfileId,
+      consumerUserId: consumer.id,
+      subtotal: money.subtotal,
+      deliveryFee: fee.fee,
+      deliveryDistanceKm: fee.distanceKm,
+      deliveryFeeBasis: 'formula',
+      commissionRate: rate,
+      commissionAmount: money.commissionAmount,
+      total: money.total,
+      pickupSnapshot: {
+        shopName: vendorRow.shopName,
+        vendorName: vendorRow.user.fullName,
+        vendorPhone: vendorRow.user.phone,
+        slotLabel: `${assignment.slots.map((s) => s.slot.label).join(', ')} (Covered court)`,
+        eventName: liveMarket.name,
+        venueName: liveMarket.venueName,
+        addressLine: liveMarket.addressLine,
+        barangay: liveMarket.barangay,
+        city: liveMarket.city,
+        province: liveMarket.province,
+        landmark: liveMarket.landmark,
+        plusCode: liveMarket.plusCode,
+        ...venuePin,
+        mapsUrl: googleMapsUrl(venuePin.latitude, venuePin.longitude),
+        entryNotes: liveMarket.ingressInfo,
+      },
+      dropoffSnapshot: {
+        label: address.label,
+        recipientName: address.recipientName,
+        phone: address.phone,
+        addressLine: address.addressLine,
+        landmark: address.landmark,
+        barangay: address.barangay,
+        city: address.city,
+        ...dropPin,
+        plusCode: address.plusCode,
+        mapsUrl: googleMapsUrl(dropPin.latitude, dropPin.longitude),
+        notes: address.notes,
+      },
+      courierConsentAt: placedAt,
+      placedAt,
+      acceptBy: new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000),
+      ...(acceptedAt ? { payBy: new Date(acceptedAt.getTime() + config.orderPayMinutes * 60_000) } : {}),
+      ...data,
+      ...(acceptedAt && paymentStatus
+        ? { payment: { create: { amount: money.total, status: paymentStatus, ...(paymentStatus === 'paid' ? { paidAt: data.paidAt, method: 'paymaya' } : {}), ...(paymentStatus === 'expired' ? { expiredAt: data.paymentExpiredAt ?? data.canceledAt } : {}) } } }
+        : {}),
+      items: { create: products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: 1, lineTotal: money.lines[i]! })) },
+      // A paid order's delivery waits for staff to book it in Maxim, as paying makes it (01 §3.2, B6).
+      ...(data.status === 'paid'
+        ? {
+            deliveries: {
+              create: {
+                provider: 'staff_maxim',
+                status: 'needs_staff',
+                quoteAmount: fee.fee,
+                events: { create: [{ kind: 'job', toStatus: 'pending', note: 'Created on payment' }, { kind: 'job', fromStatus: 'pending', toStatus: 'needs_staff' }] },
+              },
+            },
+          }
+        : {}),
+    },
+  });
+}
+
+const minutes = (n: number) => new Date(Date.now() - n * 60_000);
+if ((await prisma.order.count({ where: { eventId: liveMarket.id } })) === 0) {
+  await seedOrder(habi.id, ["T'nalak table runner"], { minutesAgo: 240, status: 'declined', declinedAt: minutes(238), declineReason: 'out_of_stock' });
+  await seedOrder(paper.id, ['Hand-bound journal', 'Washi tape trio'], {
+    minutesAgo: 220,
+    office: true,
+    status: 'declined',
+    declinedAt: minutes(217),
+    declineReason: 'other',
+    declineNote: 'Only the dot grid journal is left. Order it again if that works for you.',
+  });
+  await seedOrder(habi.id, ['Woven coin purse'], { minutesAgo: 200, status: 'expired', expiredAt: minutes(195) });
+  await seedOrder(profile.id, ['Vintage tote'], { minutesAgo: 180, status: 'canceled', canceledAt: minutes(178), canceledBy: 'consumer' });
+  await seedOrder(paper.id, ['Letterpress cards, set of 5'], { minutesAgo: 160, status: 'canceled', acceptedAt: minutes(158), canceledAt: minutes(155), canceledBy: 'vendor', cancelReason: 'Accepted by mistake' });
+  await seedOrder(habi.id, ['Abaca tote'], { minutesAgo: 140, office: true, status: 'canceled', canceledAt: minutes(139), canceledBy: 'system', cancelReason: 'The vendor is unavailable' });
+}
+// B5's states, added once to a database seeded before payments existed.
+if ((await prisma.order.count({ where: { eventId: liveMarket.id, status: { in: ['paid', 'payment_expired'] } } })) === 0) {
+  await seedOrder(profile.id, ['Vintage tote'], { minutesAgo: 120, status: 'paid', acceptedAt: minutes(118), paidAt: minutes(112) });
+  await seedOrder(kalye.id, ['High-top canvas, size 9'], { minutesAgo: 100, status: 'payment_expired', acceptedAt: minutes(98), paymentExpiredAt: minutes(86) });
+}
+const live = (status: 'placed' | 'accepted') => prisma.order.count({ where: { eventId: liveMarket.id, consumerUserId: consumer.id, status } });
+if ((await live('placed')) === 0) await seedOrder(profile.id, ['Denim jacket', 'Linen button-down'], { minutesAgo: 1 });
+if ((await live('accepted')) === 0) await seedOrder(kalye.id, ['High-top canvas, size 9'], { minutesAgo: 3, office: true, status: 'accepted', acceptedAt: minutes(2) });
+
 await prisma.$disconnect();
 console.log(
-  'Seeded. Accounts use SEED_PASSWORD: admin@, vendor@ to vendor32@, organizer@ to organizer6@, pending@ to pending4@, rejected@, rejected2@, later@, suspended@creavent.test',
+  'Seeded. Accounts use SEED_PASSWORD: admin@, vendor@ to vendor33@, organizer@ to organizer6@, pending@ to pending4@, rejected@, rejected2@, later@, suspended@, consumer@, consumer2@creavent.test',
 );

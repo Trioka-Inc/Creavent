@@ -17,7 +17,7 @@ const row = (overrides: Partial<OrganizerEventRow>): OrganizerEventRow => ({
   status: "draft",
   startDate: "2027-01-16",
   endDate: "2027-01-16",
-  venueName: "Matina Town Square",
+  venueName: "Sampaguita Event Grounds",
   slotCount: 28,
   nextStep: "Add payment details",
   fill: null,
@@ -45,7 +45,7 @@ describe("OrganizerEventsList (spec §3.8)", () => {
 
     const draft = await screen.findByRole("article", { name: "Matina Night Flea, January" })
     expect(within(draft).getByText("Draft")).toBeInTheDocument()
-    expect(within(draft).getByText("Flea market · Matina Town Square")).toBeInTheDocument()
+    expect(within(draft).getByText("Flea market · Sampaguita Event Grounds")).toBeInTheDocument()
     expect(within(draft).getByText("28 slots · not open to vendors yet")).toBeInTheDocument()
     expect(within(draft).getByText("Add payment details")).toBeInTheDocument()
     expect(within(draft).getByRole("link", { name: "Edit Matina Night Flea, January" })).toHaveAttribute(

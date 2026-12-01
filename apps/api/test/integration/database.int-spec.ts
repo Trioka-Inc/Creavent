@@ -20,6 +20,18 @@ describe('integration database', () => {
     expect(row.server_version).toMatch(/^17\./);
   });
 
+  // Supabase's Data API reads and writes public as anon and authenticated, which RLS with no policies
+  // shuts out. A new table without it fails here (docs/deploy-free.md §4).
+  it('has row level security on every table in public, after the migrations', async () => {
+    const off = await prisma.$queryRaw<{ relname: string }[]>`
+      SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity
+      ORDER BY c.relname
+    `;
+
+    expect(off).toEqual([]);
+  });
+
   it('resets data between tests', async () => {
     await prisma.$executeRaw`CREATE TABLE reset_check (id int PRIMARY KEY)`;
     try {

@@ -65,11 +65,11 @@ describe('event drafts and details', () => {
     endDate: '2027-01-17',
     opensAt: '17:00',
     closesAt: '23:00',
-    venueName: 'Matina Town Square',
+    venueName: 'Sampaguita Event Grounds',
     addressLine: 'MacArthur Highway, Matina',
     city: 'Davao City',
     coverFileId: null,
-    vendorContactInfo: 'Joanna Lim · 0928 115 7720',
+    vendorContactInfo: 'Joanna Lim · 0900 000 7720',
     applicationsCloseAt: '2027-01-07T23:59',
     ingressInfo: 'From 3 PM, Gate 2',
     ...overrides,
@@ -176,7 +176,7 @@ describe('event drafts and details', () => {
         endDate: '2027-01-17',
         opensAt: '17:00',
         closesAt: '23:00',
-        venueName: 'Matina Town Square',
+        venueName: 'Sampaguita Event Grounds',
         city: 'Davao City',
         applicationsCloseAt: '2027-01-07T23:59',
         ingressInfo: 'From 3 PM, Gate 2',
@@ -193,10 +193,10 @@ describe('event drafts and details', () => {
 
       const res = await browser
         .put(`/api/organizer/events/${id}/details`)
-        .send(details({ description: 'Ukay-ukay.\n\nStreet food.', vendorContactInfo: 'Joanna\n0928 115 7720' }));
+        .send(details({ description: 'Ukay-ukay.\n\nStreet food.', vendorContactInfo: 'Joanna\n0900 000 7720' }));
 
       expect(res.status).toBe(200);
-      expect(res.body.details).toMatchObject({ description: 'Ukay-ukay.\n\nStreet food.', vendorContactInfo: 'Joanna\n0928 115 7720' });
+      expect(res.body.details).toMatchObject({ description: 'Ukay-ukay.\n\nStreet food.', vendorContactInfo: 'Joanna\n0900 000 7720' });
     });
 
     it('lets a draft keep every detail but the name empty', async () => {

@@ -32,7 +32,7 @@ describe("ApplicationsReview (/organizer/events/[id]/applications)", () => {
 
     const card = await screen.findByRole("article", { name: "Lola's Ukay" })
     expect(within(card).getByRole("link", { name: "Lola's Ukay" })).toHaveAttribute("href", "/organizer/applications/a0000000-0000-4000-8000-000000000001")
-    expect(within(card).getByText("+639174821093")).toBeInTheDocument()
+    expect(within(card).getByText("+639000001093")).toBeInTheDocument()
     expect(within(card).getByRole("link", { name: /Barangay business clearance/ })).toHaveAttribute("href", "/api/files/f1")
     expect(within(card).getByText("B-03")).toBeInTheDocument()
     expect(within(card).getByText("Near other clothing stalls, please.")).toBeInTheDocument()

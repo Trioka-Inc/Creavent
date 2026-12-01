@@ -196,7 +196,7 @@ Decisions are written into the [Feature specification](feature-specification.md)
 | L3 | Organizers add one or more payment options (GCash, bank transfer, QR, and so on). When uploading proof, the vendor selects the option they paid with, and the organizer sees it when reviewing (`payment_proofs.payment_method_id`). | 2026-11-12 |
 | L4 | The mockup fixes are made in the mockup: "Vintage" as the category name, the payment option on the proof upload and review, and screen-reader labels on the badge seals (the badges were already there). Two Friday to Sunday markets are added to the mockup as multi-day examples. | 2026-11-12 |
 
-**Preferred slots on 2026-11-14 (M1 to M5).** Prompted by a Davao organizer's registration form ("Holiday Rush"), where vendors tap a spot on a floor plan, see taken spots, and see prices per zone. A clickable floor plan with instant booking was judged too large for the MVP (it needs a map editor and slot holds), so this keeps the useful parts.
+**Preferred slots on 2026-11-14 (M1 to M5).** Prompted by a local organizer's registration form, where vendors tap a spot on a floor plan, see taken spots, and see prices per zone. A clickable floor plan with instant booking was judged too large for the MVP (it needs a map editor and slot holds), so this keeps the useful parts.
 
 | # | Decision | Date |
 |---|---|---|
@@ -279,7 +279,7 @@ Decisions are written into the [Feature specification](feature-specification.md)
 | U17 | Pages: `/vendor/popups` (Upcoming and Past), `/vendor/popups/new` and `/vendor/popups/[id]` (one form), and `/vendor/host-approval`. "Pop-ups" in the vendor menu and phone tab bar. The public link stays `/events/[slug]`. | 2026-11-17 |
 | U18 | The form has name, description, cover, dates and hours, and venue, all required to announce, with approved host status and the vendor basics. Categories come from the vendor profile. | 2026-11-17 |
 | U19 | No check against a vendor's reserved slots at the same time as their pop-up. | 2026-11-17 |
-| U20 | `event_types` gets `host_kind` (`organizer` or `vendor`), so the type list stays in seed data. The organizer form drops Pop-up. The seed renames "Marfori Pop-ups" and adds hosts in each approval state and pop-ups in every status. Tests that used Pop-up as an organizer type are updated. | 2026-11-17 |
+| U20 | `event_types` gets `host_kind` (`organizer` or `vendor`), so the type list stays in seed data. The organizer form drops Pop-up. The seed renames "Baratilyo Pop-ups" and adds hosts in each approval state and pop-ups in every status. Tests that used Pop-up as an organizer type are updated. | 2026-11-17 |
 | U21 | Emails: host approved, host rejected, host approval revoked, and event hidden (to the host, when an admin hides a pop-up directly). No email for an earned approval, for pop-ups hidden automatically by a suspension or revoke, or to attendees. Showing a pop-up again sends no email, as R4 says for every event. | 2026-11-17 |
 | U22 | Account deletion is refused while the vendor hosts an announced pop-up that hasn't ended. Legal questions L17 and L18 are added. Pop-up metrics are added to the revenue model. | 2026-11-17 |
 | U23 | Listing search matches a pop-up host's shop name, and pop-up cards show the shop name with the badge. `/admin/events` lists pop-ups with their host and a Pop-ups filter. Suspending a vendor's organizer role doesn't touch their pop-ups: hosting belongs to the vendor role. | 2026-11-17 |

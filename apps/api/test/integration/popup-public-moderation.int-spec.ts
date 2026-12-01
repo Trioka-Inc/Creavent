@@ -60,18 +60,18 @@ describe('pop-ups in public and in moderation', () => {
       data: {
         hostVendorProfileId,
         eventTypeId: type.id,
-        name: overrides.name ?? `Lola's Ukay at Habi Café ${counter}`,
+        name: overrides.name ?? `Lola's Ukay at Pandan Lane Café ${counter}`,
         slug: `lolas-ukay-${counter}-${crypto.randomUUID().slice(0, 6)}`,
         description: 'Two racks of preloved tops and denim.',
         ...on(overrides.days ?? 4),
-        venueName: 'Habi Café',
+        venueName: 'Pandan Lane Café',
         addressLine: 'Quirino Avenue, Obrero',
         city: 'Davao City',
         status,
         applicationsOpen: false,
         announcedAt: status === 'draft' ? null : new Date(),
         canceledAt: status === 'canceled' ? new Date() : null,
-        cancelReason: status === 'canceled' ? 'Habi Café is closed for a private event.' : null,
+        cancelReason: status === 'canceled' ? 'Pandan Lane Café is closed for a private event.' : null,
         moderationState: overrides.hidden ? 'hidden' : 'visible',
       },
     });
@@ -117,7 +117,7 @@ describe('pop-ups in public and in moderation', () => {
   describe('the pop-up page (6.4)', () => {
     it('shows the host block instead of the organizer, with no vendor list', async () => {
       const { profile } = await host();
-      await prisma.vendorProfile.update({ where: { id: profile.id }, data: { products: 'Tops, denim', socialLinks: ['https://instagram.com/lolasukay'] } });
+      await prisma.vendorProfile.update({ where: { id: profile.id }, data: { products: 'Tops, denim', socialLinks: ['https://instagram.example.test/lolas-ukay'] } });
       const event = await popup(profile.id);
 
       const res = await pub(`events/${event.slug}`);
@@ -127,7 +127,7 @@ describe('pop-ups in public and in moderation', () => {
       expect(res.body.page.event).toMatchObject({
         organizer: null,
         vendors: [],
-        host: { shopName: "Lola's Ukay", slug: profile.slug, approved: true, categories: ['Preloved clothing'], products: 'Tops, denim', socialLinks: ['https://instagram.com/lolasukay'], eventsSoldAt: 1 },
+        host: { shopName: "Lola's Ukay", slug: profile.slug, approved: true, categories: ['Preloved clothing'], products: 'Tops, denim', socialLinks: ['https://instagram.example.test/lolas-ukay'], eventsSoldAt: 1 },
       });
       expect(res.body.tags).toEqual(expect.arrayContaining([`event:${event.id}`, `vendor:${profile.id}`]));
     });
@@ -151,7 +151,7 @@ describe('pop-ups in public and in moderation', () => {
       const res = await pub(`events/${event.slug}`);
 
       expect(res.body.page.view).toBe('public');
-      expect(res.body.page.event.canceled).toMatchObject({ reason: 'Habi Café is closed for a private event.' });
+      expect(res.body.page.event.canceled).toMatchObject({ reason: 'Pandan Lane Café is closed for a private event.' });
     });
   });
 

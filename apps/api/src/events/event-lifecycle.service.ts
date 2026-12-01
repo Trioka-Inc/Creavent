@@ -6,6 +6,7 @@ import { writeAuditLog } from '../audit/audit-log.js';
 import { appConfig } from '../config.js';
 import type { Event } from '../generated/prisma/client.js';
 import { OutboxService } from '../notifications/outbox.service.js';
+import { cancelOpenOrders } from '../orders/order-status.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { changeEventStatus } from './event-status.js';
 import { ownEvent } from './organizer-events.service.js';
@@ -90,6 +91,7 @@ export class EventLifecycleService {
         await tx.slotAssignmentSlot.updateMany({ where: { slotAssignmentId: a.id }, data: { active: false } });
         await archivePayment(tx, a.id, now);
       }
+      await cancelOpenOrders(tx, this.outbox, { eventId: event.id }, 'The event was canceled', userId);
       if (assignments.length) {
         await writeAuditLog(tx, {
           actorUserId: userId,

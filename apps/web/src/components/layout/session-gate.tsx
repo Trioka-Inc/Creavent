@@ -4,13 +4,13 @@ import type { MeResponse } from "@creavent/shared"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
-import { homePath, useMe } from "@/lib/queries"
+import { homePath, legalPath, useMe } from "@/lib/queries"
 
 type GateArea = "vendor" | "organizer" | "admin"
 
 // Where a signed-in user must go instead of this page, or null to stay.
-function redirectFor(me: MeResponse, pathname: string, area?: GateArea): string | null {
-  if (me.needsLegal) return pathname === "/account/legal" ? null : "/account/legal"
+function redirectFor(me: MeResponse, pathname: string, area?: GateArea, search = ""): string | null {
+  if (me.needsLegal) return pathname === "/account/legal" ? null : legalPath(pathname + search)
   if (area === "admin") return me.isAdmin ? null : homePath(me)
   if (area && !me.roles.some((r) => r.role === area)) return `/onboarding?role=${area}`
   return null
@@ -38,7 +38,7 @@ export function SessionGate({
     // The query string is kept, so ?role= survives a trip through log in.
     target = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
   } else if (me) {
-    target = redirectFor(me, window.location.pathname, area)
+    target = redirectFor(me, window.location.pathname, area, window.location.search)
   }
   const ready = Boolean(me) && !target
 

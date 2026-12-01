@@ -60,7 +60,8 @@ describe('event slots and floor plans', () => {
 
     const res = await browser.get(`/api/organizer/events/${id}`);
 
-    expect(res.body.slots).toEqual({ mode: 'organizer_assigns', defaultPrice: null, maxSlotsPerVendor: 1, vendorFloorPlan: null, publicFloorPlan: null, list: [] });
+    // New events keep slot prices to approved vendors (docs/prototype/01 §2.3).
+    expect(res.body.slots).toEqual({ mode: 'organizer_assigns', defaultPrice: null, maxSlotsPerVendor: 1, priceVisibility: 'approved_vendors', vendorFloorPlan: null, publicFloorPlan: null, list: [] });
   });
 
   it('adds a slot with a section, size, note, and price', async () => {
@@ -165,7 +166,7 @@ describe('event slots and floor plans', () => {
 
     const res = await browser
       .put(`/api/organizer/events/${id}/slot-settings`)
-      .send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: plan.id });
+      .send({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlanFileId: plan.id, priceVisibility: 'approved_vendors' });
 
     expect(res.status).toBe(200);
     expect(res.body.slots).toMatchObject({ mode: 'vendor_preference', defaultPrice: 800, vendorFloorPlan: { id: plan.id, url: plan.url } });
@@ -189,7 +190,7 @@ describe('event slots and floor plans', () => {
     const id = await draft(browser);
     const plan = await floorPlan(browser, 'public_floor_plan');
 
-    const res = await browser.put(`/api/organizer/events/${id}/slot-settings`).send({ mode: 'organizer_assigns', defaultPrice: null, vendorFloorPlanFileId: plan.id });
+    const res = await browser.put(`/api/organizer/events/${id}/slot-settings`).send({ mode: 'organizer_assigns', defaultPrice: null, vendorFloorPlanFileId: plan.id, priceVisibility: 'approved_vendors' });
 
     expect(res.status).toBe(400);
   });

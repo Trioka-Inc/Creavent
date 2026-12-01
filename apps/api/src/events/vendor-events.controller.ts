@@ -13,7 +13,7 @@ export class VendorEventsController {
   @UseGuards(AuthGuard)
   @ResponseSchema(vendorEventsResponseSchema)
   browse(@CurrentUser() user: SessionUser, @Query({ schema: vendorEventsQuerySchema }) query: z.output<typeof vendorEventsQuerySchema>) {
-    return this.events.browse(user.id, query);
+    return this.events.browse(user, query);
   }
 
   // The event page (sitemap §3). Anyone can ask; what they see depends on who

@@ -132,6 +132,7 @@ export function PickSlotPage({ id }: { id: string }) {
             </span>
           </p>
         )}
+        {choice.length > 0 && data.pricesHidden && <p className="text-cap text-muted">Price shared after approval</p>}
         {error && <Alert tone="danger">{error}</Alert>}
         <Button disabled={choice.length === 0 || sending} onClick={save} className="h-12 text-base">
           {choice.length ? (current ? `Release ${!currentMany ? current : current!.split(", ").length === 2 ? "both" : "all"} and pick ${label}` : `Prefer ${label}`) : many ? "Pick open slots" : "Pick an open slot"}
