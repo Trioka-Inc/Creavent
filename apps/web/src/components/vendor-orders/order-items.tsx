@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils"
 
 // The items of an order with their photos and quantities, on the alert, the
 // cards and the order page.
-export function OrderItems({ items, prices = false, className }: { items: VendorOrder["items"]; prices?: boolean; className?: string }) {
+// struck: a booth that left the order (05 §7.2).
+export function OrderItems({ items, prices = false, struck = false, className }: { items: VendorOrder["items"]; prices?: boolean; struck?: boolean; className?: string }) {
   return (
     <ul className={cn("flex flex-col gap-2", className)}>
       {items.map((i) => (
@@ -18,7 +19,7 @@ export function OrderItems({ items, prices = false, className }: { items: Vendor
               <ImageIcon aria-hidden="true" className="size-5" />
             )}
           </div>
-          <span className="min-w-0 flex-1 text-sm break-words">{i.name}</span>
+          <span className={cn("min-w-0 flex-1 text-sm break-words", struck && "text-muted line-through")}>{i.name}</span>
           <span className="flex-none text-sm text-muted tabular-nums">× {i.quantity}</span>
           {prices && <span className="flex-none text-right text-sm whitespace-nowrap tabular-nums">{formatPeso(i.lineTotal)}</span>}
         </li>

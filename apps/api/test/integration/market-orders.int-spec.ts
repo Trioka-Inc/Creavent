@@ -346,6 +346,9 @@ describe('market orders', () => {
       const delivery = (await marketOrder(id)).deliveries[0]!;
       const res = await (await signInAs(app, admin.email)).get(`/api/admin/deliveries/${delivery.id}`);
       expect(res.body.stops.map((s: { shopName: string; slotLabel: string }) => `${s.slotLabel} ${s.shopName}`)).toEqual(["A-01 (Main walkway) Lola's Ukay", 'A-02 (Main walkway) Thrift Tita', "B-01 (Entrance) Kape't Kahoy"]);
+      // Each stop names its booth order, so staff can close that booth as failed from the card (05 §7.4).
+      const booths = (await marketOrder(id)).orders;
+      expect(res.body.stops.map((s: { orderId: string }) => s.orderId).sort()).toEqual(booths.map((o) => o.id).sort());
     });
   });
 

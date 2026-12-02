@@ -101,7 +101,7 @@ export class AdminDeliveriesService {
       pickup: (booths[0]?.pickupSnapshot ?? null) as DeliveryPickup | null,
       stops: booths.map((o) => {
         const p = (o.pickupSnapshot ?? {}) as DeliveryPickup;
-        return { orderNumber: orderNumber(o.number), status: o.status, shopName: o.vendorProfile.shopName, slotLabel: slotOf(o), vendorName: p.vendorName ?? null, vendorPhone: p.vendorPhone ?? null, items: o.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity })) };
+        return { orderId: o.id, orderNumber: orderNumber(o.number), status: o.status, shopName: o.vendorProfile.shopName, slotLabel: slotOf(o), vendorName: p.vendorName ?? null, vendorPhone: p.vendorPhone ?? null, items: o.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity })) };
       }),
       dropoff: mo.dropoffSnapshot as DeliveryDropoff | null,
       events: d.events.map((e) => ({ id: e.id, fromStatus: e.fromStatus, toStatus: e.toStatus, actorName: e.actor?.fullName ?? null, note: e.note, createdAt: e.createdAt.toISOString() })),

@@ -140,4 +140,38 @@ describe("VendorOrderPage (/vendor/orders/[id])", () => {
     expect(within(screen.getByRole("region", { name: "History" })).getByText("Not delivered")).toBeInTheDocument()
     expect(screen.queryByRole("region", { name: "Rider" })).not.toBeInTheDocument()
   })
+
+  // An order from several booths (05 §7.3).
+  it("says the buyer ordered from several booths and pays once all have answered", async () => {
+    const order = vendorOrder({ status: "accepted", waitingForOtherBooths: true, boothCount: 3, paymentOpensBy: "2026-12-19T11:07:00.000Z" })
+    serve(order)
+    renderPage(order.id)
+
+    expect(await screen.findByText("Accepted. The buyer ordered from 3 booths. They can pay once all have answered, by 7:07 PM at the latest.")).toBeInTheDocument()
+  })
+
+  it("says one rider collects from every booth", async () => {
+    const order = vendorOrder({ ...paid, boothCount: 3, delivery: { status: "rider_assigned", ...rider } })
+    serve(order)
+    renderPage(order.id)
+
+    expect(await screen.findByText("One rider collects from 3 booths.")).toBeInTheDocument()
+  })
+
+  it("closes its part as failed with a reason when it can't hand over, before pickup", async () => {
+    const order = vendorOrder({ ...paid, boothCount: 2, canFailHandover: true })
+    serve(order)
+    vi.mocked(api.POST).mockResolvedValue({ data: { ...order, status: "failed", failReason: "Out of stock", canFailHandover: false }, response: { status: 200 } } as never)
+    renderPage(order.id)
+
+    await userEvent.click(await screen.findByRole("button", { name: "Can't hand it over" }))
+    const sheet = await screen.findByRole("dialog", { name: `Can't hand over ${order.number}?` })
+    expect(within(sheet).getByText("The buyer gets ₱1,250 back. The rest of their order still goes out.")).toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Out of stock" }))
+    await userEvent.click(within(sheet).getByRole("button", { name: "Can't hand it over" }))
+
+    expect(api.POST).toHaveBeenCalledWith("/api/vendor/orders/{id}/cannot-hand-over", { params: { path: { id: order.id } }, body: { reason: "Out of stock" } })
+    expect(await screen.findByText("Not delivered: Out of stock")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Can't hand it over" })).not.toBeInTheDocument()
+  })
 })

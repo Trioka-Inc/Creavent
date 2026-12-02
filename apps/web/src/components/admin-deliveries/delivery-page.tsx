@@ -53,6 +53,8 @@ export function DeliveryPage({ id }: { id: string }) {
   })
   const [announcement, setAnnouncement] = React.useState("")
   const [sheet, setSheet] = React.useState<"send_back" | "fail" | null>(null)
+  // The booth staff are closing as failed (05 §7.4).
+  const [failing, setFailing] = React.useState<AdminDelivery["stops"][number] | null>(null)
   // Once booked, the next step moves to the top while staff are still scrolled down at the form they saved:
   // after a step saves, focus goes to the next one, which brings it into view.
   const nextStep = React.useRef<HTMLDivElement>(null)
@@ -98,6 +100,18 @@ export function DeliveryPage({ id }: { id: string }) {
     const refused = await act(body)
     if (!refused) stepped.current = true
     return refused
+  }
+  // One booth closed as failed before pickup: its goods are refunded and the rider still collects from the others.
+  async function failBooth(reason: string) {
+    if (!d || !failing) return null
+    const res = await api
+      .POST("/api/admin/orders/{id}/booths/{orderId}/fail", { params: { path: { id: d.order.id, orderId: failing.orderId } }, body: { reason } })
+      .catch(() => ({ data: undefined, error: UNREACHABLE }))
+    void queryClient.invalidateQueries({ queryKey: ["admin", "deliveries"] })
+    if (!res.data) return saveError(res.error).message
+    setAnnouncement(`${failing.orderNumber} closed as failed. A refund is due.`)
+    setFailing(null)
+    return null
   }
   const withReason = (action: "take_over" | "fail") => async (note: string) => {
     const refused = await act({ action, from, note })
@@ -163,6 +177,7 @@ export function DeliveryPage({ id }: { id: string }) {
         </div>
         <div className="flex flex-col gap-4">
           <Booking d={d} />
+          {d.stops.length > 1 && <Stops d={d} onFail={setFailing} />}
           <Parcel d={d} />
           <Log d={d} />
         </div>
@@ -180,6 +195,18 @@ export function DeliveryPage({ id }: { id: string }) {
         busy="Sending back…"
         maxLength={500}
         variant="primary"
+      />
+      <ReasonSheet
+        open={!!failing}
+        onOpenChange={(open) => !open && setFailing(null)}
+        onSubmit={failBooth}
+        title={`Close ${failing?.orderNumber ?? ""} as failed?`}
+        description="This booth's goods are refunded and both sides are emailed your reason. The rider still collects from the other booths."
+        picks={["Out of stock", "Vendor not at the booth"]}
+        otherLabel="Reason for the customer and the vendor"
+        submit="Close this booth as failed"
+        busy="Closing…"
+        maxLength={300}
       />
       <ReasonSheet
         open={sheet === "fail"}
@@ -458,6 +485,46 @@ function Booking({ d }: { d: AdminDelivery }) {
             : []),
         ]}
       />
+    </section>
+  )
+}
+
+// Every booth the rider collects from, in slot order (05 §7.4). A booth that failed stays listed, struck through.
+// One can be closed as failed until the rider has picked up.
+function Stops({ d, onFail }: { d: AdminDelivery; onFail: (stop: AdminDelivery["stops"][number]) => void }) {
+  const open = !ENDED.has(d.status) && d.status !== "picked_up"
+  return (
+    <section aria-label="Booths to collect from" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
+      <h2 className="text-h3">Booths to collect from</h2>
+      <ul className="flex flex-col divide-y divide-border">
+        {d.stops.map((s) => {
+          const failed = s.status === "failed"
+          const count = s.items.reduce((n, i) => n + i.quantity, 0)
+          return (
+            <li key={s.orderId} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <p className={cn("text-label font-semibold break-words", failed && "text-muted line-through")}>{`${s.slotLabel} · ${s.shopName}`}</p>
+                {failed && <Badge tone="danger">Failed</Badge>}
+              </div>
+              <p className="text-sm text-muted">{[s.vendorName, `${count} ${count === 1 ? "item" : "items"}`].filter(Boolean).join(" · ")}</p>
+              {!failed && (
+                <div className="flex flex-wrap gap-2">
+                  {s.vendorPhone && (
+                    <Button asChild variant="secondary">
+                      <a href={`tel:${s.vendorPhone}`}>{`Call ${s.vendorName ?? s.shopName}`}</a>
+                    </Button>
+                  )}
+                  {open && s.status === "paid" && (
+                    <Button variant="danger-ghost" onClick={() => onFail(s)}>
+                      Close <span className="sr-only">{s.shopName}</span> as failed
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }

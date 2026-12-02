@@ -298,6 +298,10 @@ function OrderSection({ title, items, now, live }: { title: string; items: Shown
 
 // What a card says under its badge (02 P6, P10). It stays on the card, never a toast: a busy vendor reads it later.
 export function vendorNextStep(o: VendorOrder, now: number) {
+  // Other booths of the buyer's order are still answering (05 §7.3).
+  if (o.status === "accepted" && o.waitingForOtherBooths) {
+    return `Accepted. The buyer ordered from ${o.boothCount} booths. They can pay once all have answered, by ${clockTime(o.paymentOpensBy)} at the latest.`
+  }
   if (o.status === "accepted" && o.payBy && Date.parse(o.payBy) > now) {
     return `Waiting for payment. Set the items aside until ${clockTime(o.payBy)}.${o.payExtendedAt ? " The customer added time." : ""}`
   }
@@ -315,6 +319,9 @@ export function vendorNextStep(o: VendorOrder, now: number) {
   if (o.status === "canceled" && o.cancelReason) return o.cancelReason
   return null
 }
+
+// A paid order whose rider also collects from other booths (05 §7.3).
+export const sharedRiderLine = (o: VendorOrder) => (o.status === "paid" && o.boothCount > 1 ? `One rider collects from ${o.boothCount} booths.` : null)
 
 export function OrderCard({ order: o, now, held = false, onAccept, onDecline }: { order: VendorOrder; now: number; held?: boolean; onAccept?: () => void; onDecline?: () => void }) {
   const titleId = React.useId()
@@ -347,6 +354,7 @@ export function OrderCard({ order: o, now, held = false, onAccept, onDecline }: 
         <p className="text-sm text-muted">{recipientLine(o)}</p>
       </div>
       {next && <p className="text-sm font-medium">{next}</p>}
+      {sharedRiderLine(o) && <p className="text-sm text-muted">{sharedRiderLine(o)}</p>}
       {answering && left > 0 && (
         <div className="relative z-10 flex gap-3">
           <Button className="h-12 flex-[2]" onClick={onAccept}>

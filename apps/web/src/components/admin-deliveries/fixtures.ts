@@ -5,6 +5,24 @@ import type { AdminDeliveries, AdminDelivery, AdminDeliveryRow } from "@creavent
 export const SERVER_NOW = "2026-12-19T11:11:00.000Z" // Sat, Dec 19 · 7:11 PM in Manila
 export const DELIVERY_ID = "de100000-0000-4000-8000-000000000042"
 
+// One booth the rider collects from (05 §7.4): Lola's Ukay's ORD-0042 unless told otherwise.
+export function stop(overrides: Partial<AdminDelivery["stops"][number]> = {}): AdminDelivery["stops"][number] {
+  return {
+    orderId: "0b100000-0000-4000-8000-000000000042",
+    orderNumber: "ORD-0042",
+    status: "paid",
+    shopName: "Lola's Ukay",
+    slotLabel: "K-01 (Covered court)",
+    vendorName: "Lola Reyes",
+    vendorPhone: "+639000000001",
+    items: [
+      { name: "Denim jacket", quantity: 1 },
+      { name: "Vintage tote", quantity: 2 },
+    ],
+    ...overrides,
+  }
+}
+
 export function adminDelivery(overrides: Partial<AdminDelivery> = {}): AdminDelivery {
   return {
     id: DELIVERY_ID,
@@ -56,6 +74,7 @@ export function adminDelivery(overrides: Partial<AdminDelivery> = {}): AdminDeli
       mapsUrl: "https://www.google.com/maps/search/?api=1&query=7.07%2C125.61",
       entryNotes: "Riders enter at Gate 2",
     },
+    stops: [stop()],
     dropoff: {
       recipientName: "Rina Villanueva",
       phone: "+639000000003",

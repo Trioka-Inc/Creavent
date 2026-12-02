@@ -16832,6 +16832,8 @@ export interface operations {
                             entryNotes?: string | null;
                         } | null;
                         stops: {
+                            /** Format: uuid */
+                            orderId: string;
                             orderNumber: string;
                             status: string;
                             shopName: string;
@@ -17006,6 +17008,8 @@ export interface operations {
                             entryNotes?: string | null;
                         } | null;
                         stops: {
+                            /** Format: uuid */
+                            orderId: string;
                             orderNumber: string;
                             status: string;
                             shopName: string;

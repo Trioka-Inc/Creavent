@@ -16,10 +16,10 @@ import { api } from "@/lib/api"
 import { orderBadge } from "@/lib/order-labels"
 import { clockTime, formatLeft, useServerNow } from "@/lib/server-clock"
 import { cn } from "@/lib/utils"
-import { vendorNextStep } from "./inbox"
+import { sharedRiderLine, vendorNextStep } from "./inbox"
 import { useLiveOrders } from "./live"
 import { OrderItems, recipientLine } from "./order-items"
-import { CancelSheet } from "./reason-sheet"
+import { CancelSheet, HandOverSheet } from "./reason-sheet"
 
 const historyLabels: Partial<Record<VendorOrder["status"], string>> = {
   placed: "Placed",
@@ -59,6 +59,7 @@ export function VendorOrderPage({ id }: { id: string }) {
   })
   const now = useServerNow(data?.serverTime, data?.receivedAt)
   const [canceling, setCanceling] = React.useState(false)
+  const [failing, setFailing] = React.useState(false)
 
   if (isError && !data) return <Alert tone="danger">We couldn&apos;t load this order. Refresh to try again.</Alert>
   if (!data) return <p role="status" className="text-sm text-muted">Loading…</p>
@@ -76,6 +77,16 @@ export function VendorOrderPage({ id }: { id: string }) {
     void queryClient.invalidateQueries({ queryKey: ["vendor", "orders", "open"] })
     setCanceling(false)
     toast.success(`${o.number} canceled. The customer is emailed.`)
+    return null
+  }
+
+  async function cannotHandOver(reason: string) {
+    const res = await api.POST("/api/vendor/orders/{id}/cannot-hand-over", { params: { path: { id } }, body: { reason } })
+    if (!res.data) return saveError(res.error).message
+    queryClient.setQueryData(key, { ...res.data, receivedAt: Date.now() })
+    void queryClient.invalidateQueries({ queryKey: ["vendor", "orders", "open"] })
+    setFailing(false)
+    toast.success(`${o.number} closed. The buyer is emailed and refunded.`)
     return null
   }
 
@@ -105,6 +116,7 @@ export function VendorOrderPage({ id }: { id: string }) {
                 <p className="text-h3">Time&apos;s up for this order.</p>
               ))}
             {next && <p className="text-h3">{next}</p>}
+            {sharedRiderLine(o) && <p className="text-body">{sharedRiderLine(o)}</p>}
             {o.status === "declined" && (
               <p className="text-body">
                 You declined it: {orderDeclineReasonLabels[o.declineReason!]}.{o.declineNote && ` Note: ${o.declineNote}`}
@@ -194,9 +206,15 @@ export function VendorOrderPage({ id }: { id: string }) {
               Cancel order
             </Button>
           )}
+          {o.canFailHandover && (
+            <Button variant="danger-ghost" className="self-start" onClick={() => setFailing(true)}>
+              Can&apos;t hand it over
+            </Button>
+          )}
         </div>
       </div>
       <CancelSheet number={o.number} open={canceling} onOpenChange={setCanceling} onSubmit={cancel} />
+      <HandOverSheet number={o.number} subtotal={formatPeso(o.subtotal)} open={failing} onOpenChange={setFailing} onSubmit={cannotHandOver} />
     </div>
   )
 }

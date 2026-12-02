@@ -148,7 +148,7 @@ describe("AppShell, admin area", () => {
     expect(within(menu).getByRole("link", { name: "Events" })).toHaveAttribute("href", "/admin/events")
     // The demo day counts sit next to Deliveries (docs/event-shop/04 §2 B7).
     const links = within(menu).getAllByRole("link").map((l) => l.textContent)
-    expect(links.slice(links.indexOf("Deliveries"), links.indexOf("Deliveries") + 2)).toEqual(["Deliveries", "Counts"])
+    expect(links.slice(links.indexOf("Deliveries"), links.indexOf("Deliveries") + 3)).toEqual(["Deliveries", "Counts", "Refunds"])
     expect(within(menu).getByRole("link", { name: "Counts" })).toHaveAttribute("href", "/admin/counts")
   })
 })

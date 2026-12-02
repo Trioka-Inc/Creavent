@@ -101,6 +101,7 @@ export const adminDeliverySchema = z.object({
   // Every booth the rider collects from, in slot label order (05 §8.1). A booth that failed is still listed.
   stops: z.array(
     z.object({
+      orderId: z.uuid(),
       orderNumber: z.string(),
       status: z.string(),
       shopName: z.string(),
