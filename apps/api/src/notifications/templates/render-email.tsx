@@ -436,10 +436,12 @@ const templates = {
       acceptMinutes: z.number(),
       dropoffBarangay: z.string().nullable().optional(),
       total: z.string().optional(),
+      // How many booths the buyer ordered from (05 §8.2).
+      boothCount: z.number().int().optional(),
     }),
     subject: (p: { audience: string; orderNumber: string; acceptBy: string; shopName: string }) =>
       p.audience === 'vendor' ? `New order ${p.orderNumber}: answer by ${p.acceptBy}` : `Order ${p.orderNumber} sent to ${p.shopName}`,
-    body: (p: { audience: string; name: string; orderNumber: string; shopName: string; eventName: string; items: string[]; subtotal: string; acceptBy: string; dropoffBarangay?: string | null; total?: string; url: string }) =>
+    body: (p: { audience: string; name: string; orderNumber: string; shopName: string; eventName: string; items: string[]; subtotal: string; acceptBy: string; dropoffBarangay?: string | null; total?: string; boothCount?: number; url: string }) =>
       p.audience === 'vendor' ? (
         <>
           <Heading>{`New order ${p.orderNumber}`}</Heading>
@@ -447,6 +449,7 @@ const templates = {
           <Paragraph>A customer ordered from your booth at {p.eventName}.</Paragraph>
           <InfoBox label={`Goods ${p.subtotal}`} lines={[...p.items, ...(p.dropoffBarangay ? [`Delivery to ${p.dropoffBarangay}`] : [])]} />
           <Paragraph>Accept or decline it in Orders. Answer by {p.acceptBy}. After that the order is missed and can&apos;t be accepted.</Paragraph>
+          {(p.boothCount ?? 1) > 1 && <Paragraph>{`The buyer also ordered from ${p.boothCount! - 1} other ${p.boothCount === 2 ? 'booth' : 'booths'}. They pay once every booth has answered.`}</Paragraph>}
           <ActionButton href={p.url}>Open the order</ActionButton>
           <Note last>{TEST_MODE}</Note>
         </>
@@ -519,10 +522,12 @@ const templates = {
       reason: z.string().nullable(),
       wasAccepted: z.boolean(),
       items: z.array(z.string()),
+      // One booth of several dropped out after payment opened: what the shopper now pays (05 §5.2).
+      newTotal: z.string().optional(),
     }),
     subject: (p: { canceledBy: string; shopName: string; orderNumber: string }) =>
       p.canceledBy === 'consumer' ? `${p.orderNumber} was canceled by the customer` : p.canceledBy === 'vendor' ? `${p.shopName} canceled ${p.orderNumber}` : `${p.orderNumber} was canceled`,
-    body: (p: { audience: string; canceledBy: string; name: string; shopName: string; orderNumber: string; reason: string | null; wasAccepted: boolean; items: string[]; url: string }) => (
+    body: (p: { audience: string; canceledBy: string; name: string; shopName: string; orderNumber: string; reason: string | null; wasAccepted: boolean; items: string[]; newTotal?: string; url: string }) => (
       <>
         <Heading>{`${p.orderNumber} was canceled`}</Heading>
         <Paragraph>Hi {firstName(p.name)},</Paragraph>
@@ -535,6 +540,8 @@ const templates = {
             <InfoBox label="Items" lines={p.items} />
             {p.wasAccepted && <Paragraph>Put the items back.</Paragraph>}
           </>
+        ) : p.newTotal ? (
+          <Paragraph>{`${p.shopName} canceled their part. The rest of your order still waits for payment: the new total is ${p.newTotal}.`}</Paragraph>
         ) : (
           <Paragraph>Nothing was charged.</Paragraph>
         )}
@@ -553,9 +560,10 @@ const templates = {
       paidAt: z.string().optional(),
       slotLabel: z.string().nullable().optional(),
       vendorAmount: z.string().optional(),
+      boothCount: z.number().int().optional(),
     }),
     subject: (p: { audience: string; orderNumber: string }) => (p.audience === 'vendor' ? `${p.orderNumber} is paid: get it ready` : `Payment received for ${p.orderNumber}`),
-    body: (p: { audience: string; name: string; orderNumber: string; items: string[]; subtotal?: string; deliveryFee?: string; total?: string; method?: string; paidAt?: string; slotLabel?: string | null; vendorAmount?: string; url: string }) =>
+    body: (p: { audience: string; name: string; orderNumber: string; items: string[]; subtotal?: string; deliveryFee?: string; total?: string; method?: string; paidAt?: string; slotLabel?: string | null; vendorAmount?: string; boothCount?: number; url: string }) =>
       p.audience === 'vendor' ? (
         <>
           <Heading>{`${p.orderNumber} is paid`}</Heading>
@@ -564,6 +572,7 @@ const templates = {
           <Paragraph>
             {p.slotLabel ? `A rider will pick it up at ${p.slotLabel}.` : 'A rider will pick it up at your booth.'} We&apos;ll email you their name and plate.
           </Paragraph>
+          {(p.boothCount ?? 1) > 1 && <Paragraph>{`One rider collects from ${p.boothCount} booths.`}</Paragraph>}
           {p.vendorAmount && <Paragraph>{`You'd receive ${p.vendorAmount}. Test mode: nothing is paid out.`}</Paragraph>}
           <ActionButton href={p.url}>Open the order</ActionButton>
           <Note last>{TEST_MODE}</Note>
@@ -675,13 +684,16 @@ const templates = {
     ),
   },
   order_failed: {
-    payload: orderBase.extend({ audience: audience, reason: z.string() }),
-    subject: (p: { orderNumber: string }) => `We couldn't deliver ${p.orderNumber}`,
-    body: (p: { audience: string; name: string; orderNumber: string; reason: string; url: string }) => (
+    // refund: one booth of several couldn't hand over, and its goods are refunded (05 §5.3).
+    payload: orderBase.extend({ audience: audience, reason: z.string(), refund: z.string().optional() }),
+    subject: (p: { orderNumber: string; shopName: string; audience: string; refund?: string }) =>
+      p.audience === 'consumer' && p.refund ? `${p.shopName} couldn't hand over part of ${p.orderNumber}` : `We couldn't deliver ${p.orderNumber}`,
+    body: (p: { audience: string; name: string; orderNumber: string; shopName: string; reason: string; refund?: string; url: string }) => (
       <>
-        <Heading>{`We couldn't deliver ${p.orderNumber}`}</Heading>
+        <Heading>{p.audience === 'consumer' && p.refund ? `${p.shopName} couldn't hand over your items` : `We couldn't deliver ${p.orderNumber}`}</Heading>
         <Paragraph>Hi {firstName(p.name)},</Paragraph>
         <InfoBox label="Reason" lines={[p.reason]} />
+        {p.audience === 'consumer' && p.refund && <Paragraph>{`${p.shopName} couldn't hand over your items. ${p.refund} will be refunded. The rest of your order still goes out.`}</Paragraph>}
         {p.audience === 'consumer' && <Paragraph>This was a test payment, so no money moved.</Paragraph>}
         <ActionButton href={p.url}>See the order</ActionButton>
       </>

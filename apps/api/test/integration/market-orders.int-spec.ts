@@ -254,6 +254,10 @@ describe('market orders', () => {
       expect(row.payment!.refunds.map((r) => [r.kind, Number(r.amount), r.status, r.orderId])).toEqual([['booth_failed', 600, 'due', order.id]]);
       const body = await view(id);
       expect(body.booths.find((b: { shopName: string }) => b.shopName === 'Thrift Tita')).toMatchObject({ status: 'failed', refund: { amount: 600, status: 'due' } });
+      // The shopper's email names the order they know: the market order's number (05 §8.2).
+      const sent = await prisma.emailNotification.findMany({ where: { type: 'order_failed', relatedEntityId: order.id } });
+      const toShopper = sent.find((e) => (e.payload as { audience: string }).audience === 'consumer')!;
+      expect(toShopper.payload).toMatchObject({ orderNumber: body.number, refund: '₱600' });
     });
 
     it("shows the rider only to the booths the rider collects from, never to one that declined or dropped out", async () => {

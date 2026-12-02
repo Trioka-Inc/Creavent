@@ -143,7 +143,7 @@ async function queueEmails(tx: Tx, outbox: OutboxService, orderId: string, actio
   const base = { orderNumber: orderNumber(order.number), shopName: order.vendorProfile.shopName, eventName: order.event.name, supportEmail: config.supportEmail };
   const items = order.items.map((i) => `${i.nameSnapshot} x ${i.quantity}`);
   const send = (to: typeof consumer, type: Parameters<OutboxService['queue']>[1]['type'], payload: Prisma.InputJsonObject) =>
-    outbox.queue(tx, { userId: to.userId, toEmail: to.toEmail, type, payload: { ...base, name: to.name, url: to.url, ...payload }, relatedEntityType: 'order', relatedEntityId: order.id });
+    outbox.queue(tx, { userId: to.userId, toEmail: to.toEmail, type, payload: { ...base, ...(to === consumer ? { orderNumber: marketOrderNumber(order.marketOrder.number) } : {}), name: to.name, url: to.url, ...payload }, relatedEntityType: 'order', relatedEntityId: order.id });
 
   if (action === 'expire') await send(vendor, 'order_expired', { audience: 'vendor', acceptBy: clock(order.acceptBy) });
   if (action === 'cancel') {
