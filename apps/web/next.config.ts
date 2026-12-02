@@ -30,6 +30,18 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // The checkout was one booth's before baskets held several (05 §7.2). Links
+  // from then, in emails and bookmarks, land on the market's checkout; the
+  // query (the basket's items) goes along.
+  async redirects() {
+    return [
+      {
+        source: "/events/:slug/shop/:vendorSlug/checkout",
+        destination: "/events/:slug/shop/checkout",
+        permanent: false,
+      },
+    ]
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiUrl}/api/:path*` }]
   },
