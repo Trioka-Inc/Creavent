@@ -6,7 +6,7 @@ import { agent, createTestApp, signInAs } from './app.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { readyEvent } from './events.js';
 import { createProduct, createUser, createVendor } from './factories.js';
-import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
+import { addBooth, createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 import { VIEW_CAPS } from '../../src/public/public-market.service.js';
 
 // B7: H1's daily view counter and the admin counts page (docs/event-shop/00-overview.md §1;
@@ -155,6 +155,7 @@ describe('counts (B7)', () => {
         answers: { accepted: 0, declined: 0, expired: 0, acceptanceRate: null, expiredShare: null, medianAnswerSeconds: null },
         delivery: { booked: 0, bookedWithoutStaff: 0, withoutStaffShare: null, medianPaidToRiderSeconds: null, ended: 0, failed: 0, failedShare: null },
         slotPrices: { events: 1, approvedVendors: 0, share: 0 },
+        baskets: { placed: 0, multiBooth: 0, multiBoothShare: null, averageBooths: null, paid: 0, paidMultiBooth: 0, paidMultiBoothShare: null, paidAverageBooths: null },
         fees: { deliveries: [], bands: bandLabels.map((label) => ({ label, ...noFees })), total: noFees },
       });
     });
@@ -248,6 +249,21 @@ describe('counts (B7)', () => {
         ...bandLabels.slice(2).map((label) => ({ label, ...noFees })),
       ]);
       expect(res.body.fees.total).toEqual({ deliveries: 2, averageFee: 57.5, averageFare: 63.75, averageDifference: 6.25 });
+    });
+
+    // H6 (05 §1): market orders with two or more booths, of all placed and of the paid ones.
+    it('works out H6, the baskets across booths', async () => {
+      await marketDay();
+      // The declined booth joins the paid order g's basket: 7 market orders, one with 2 booths, and it is paid.
+      const paid = await prisma.order.findFirstOrThrow({ where: { status: 'paid' } });
+      const declined = await prisma.order.findFirstOrThrow({ where: { status: 'declined' } });
+      const tita = await addBooth(prisma, market, { slot: 1, shopName: 'Thrift Tita', product: { name: 'Rattan bag', price: 300 } });
+      await prisma.order.update({ where: { id: declined.id }, data: { marketOrderId: paid.marketOrderId, vendorProfileId: tita.vendor.profile.id, slotAssignmentId: tita.assignment.id } });
+      await prisma.marketOrder.delete({ where: { id: declined.marketOrderId } });
+
+      const res = await counts();
+
+      expect(res.body.baskets).toEqual({ placed: 7, multiBooth: 1, multiBoothShare: 1 / 7, averageBooths: 1.14, paid: 4, paidMultiBooth: 1, paidMultiBoothShare: 0.25, paidAverageBooths: 1.25 });
     });
 
     it('narrows everything but H5 to one event', async () => {

@@ -18019,6 +18019,16 @@ export interface operations {
                             approvedVendors: number;
                             share: number | null;
                         };
+                        baskets: {
+                            placed: number;
+                            multiBooth: number;
+                            multiBoothShare: number | null;
+                            averageBooths: number | null;
+                            paid: number;
+                            paidMultiBooth: number;
+                            paidMultiBoothShare: number | null;
+                            paidAverageBooths: number | null;
+                        };
                         fees: {
                             deliveries: {
                                 orderNumber: string;

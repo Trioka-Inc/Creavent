@@ -67,7 +67,7 @@ const Note = ({ children }: { children: React.ReactNode }) => <p className="text
 const share = (s: number | null) => (s === null ? null : percent.format(s))
 const money = (n: number | null) => (n === null ? none : formatPeso(n))
 
-// /admin/counts (docs/event-shop/00-overview.md §1, 04 §2 B7): what the demo counted for H1 to H5, and the
+// /admin/counts (docs/event-shop/00-overview.md §1, 04 §2 B7): what the demo counted for H1 to H6 (H6 from 05 §1), and the
 // delivery fee against the fare by distance, to calibrate the fee config. Each number's meaning is in
 // docs/event-shop/01-data-and-api.md §5.10. Read once when opened; no live refresh.
 export function CountsPage() {
@@ -117,7 +117,7 @@ export function CountsPage() {
 }
 
 // While another event's counts load, the last ones stay, dimmed and marked busy.
-function Counts({ data: { views, vendorOrders, answers, delivery, slotPrices, fees }, loading }: { data: AdminCounts; loading: boolean }) {
+function Counts({ data: { views, vendorOrders, answers, delivery, slotPrices, baskets, fees }, loading }: { data: AdminCounts; loading: boolean }) {
   const answered = answers.accepted + answers.declined + answers.expired
   return (
     <div aria-busy={loading} className={cn("flex flex-col gap-8 transition-opacity duration-150 md:gap-6", loading && "opacity-60")}>
@@ -219,6 +219,26 @@ function Counts({ data: { views, vendorOrders, answers, delivery, slotPrices, fe
           </div>
         )}
         <Note>Organizer events past draft, across all events whatever the filter.</Note>
+      </Section>
+
+      <Section label="H6" title="Shoppers buy from more than one booth when one basket covers the market">
+        {baskets.placed === 0 ? (
+          <Empty>No baskets yet.</Empty>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <Metric
+              label="Orders from 2 or more booths"
+              value={share(baskets.multiBoothShare)}
+              detail={`${whole(baskets.multiBooth)} of ${whole(baskets.placed)} orders · ${baskets.averageBooths ?? "None"} booths on average`}
+            />
+            <Metric
+              label="Paid orders from 2 or more booths"
+              value={share(baskets.paidMultiBoothShare)}
+              detail={baskets.paid ? `${whole(baskets.paidMultiBooth)} of ${whole(baskets.paid)} paid orders · ${baskets.paidAverageBooths ?? "None"} booths on average` : "No paid orders yet"}
+            />
+          </div>
+        )}
+        <Note>One order is one checkout, whatever the number of booths in it.</Note>
       </Section>
 
       <Section title="Delivery fee against the fare">

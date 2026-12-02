@@ -25,6 +25,17 @@ export const adminCountsSchema = z.object({
   answers: z.object({ accepted: count, declined: count, expired: count, acceptanceRate: share, expiredShare: share, medianAnswerSeconds: seconds }),
   delivery: z.object({ booked: count, bookedWithoutStaff: count, withoutStaffShare: share, medianPaidToRiderSeconds: seconds, ended: count, failed: count, failedShare: share }),
   slotPrices: z.object({ events: count, approvedVendors: count, share }),
+  // H6 (05 §1): market orders, and the share and average booths of those with more than one; the same for paid ones.
+  baskets: z.object({
+    placed: count,
+    multiBooth: count,
+    multiBoothShare: share,
+    averageBooths: z.number().nullable(),
+    paid: count,
+    paidMultiBooth: count,
+    paidMultiBoothShare: share,
+    paidAverageBooths: z.number().nullable(),
+  }),
   fees: z.object({
     // The latest 100 delivered.
     deliveries: z.array(z.object({ orderNumber: z.string(), eventName: z.string(), distanceKm: z.number(), fee: z.number(), fare: z.number() })),

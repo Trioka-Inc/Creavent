@@ -58996,6 +58996,58 @@
                       ],
                       "additionalProperties": false
                     },
+                    "baskets": {
+                      "type": "object",
+                      "properties": {
+                        "placed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "multiBooth": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "multiBoothShare": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "averageBooths": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "paidMultiBooth": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "paidMultiBoothShare": {
+                          "nullable": true,
+                          "type": "number"
+                        },
+                        "paidAverageBooths": {
+                          "nullable": true,
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "placed",
+                        "multiBooth",
+                        "multiBoothShare",
+                        "averageBooths",
+                        "paid",
+                        "paidMultiBooth",
+                        "paidMultiBoothShare",
+                        "paidAverageBooths"
+                      ],
+                      "additionalProperties": false
+                    },
                     "fees": {
                       "type": "object",
                       "properties": {
@@ -59111,6 +59163,7 @@
                     "answers",
                     "delivery",
                     "slotPrices",
+                    "baskets",
                     "fees"
                   ],
                   "additionalProperties": false

@@ -15,7 +15,7 @@ const fees = (n: number, fee: number, fare: number) => ({
   averageDifference: n ? cents((fare - fee) / n) : null,
 });
 
-// /admin/counts (00 §1, H1 to H5; 01 §5.10, where each definition is written out). Admins only (AdminGuard).
+// /admin/counts (00 §1, H1 to H5, and H6 from 05 §1; 01 §5.10, where each definition is written out). Admins only (AdminGuard).
 // eventId narrows everything to one event, except H5, which is a share of events.
 @Injectable()
 export class AdminCountsService {
@@ -23,7 +23,7 @@ export class AdminCountsService {
 
   async counts(eventId: string | null): Promise<AdminCounts> {
     const at = (column: string) => Prisma.sql`(${eventId}::uuid IS NULL OR ${Prisma.raw(column)} = ${eventId}::uuid)`;
-    const [events, views, vendorOrders, [answers], [delivery], [slotPrices], deliveries, bands] = await Promise.all([
+    const [events, views, vendorOrders, [answers], [delivery], [slotPrices], deliveries, bands, [baskets]] = await Promise.all([
       this.prisma.$queryRaw<AdminCounts['events']>`
         SELECT e.id, e.name FROM events e
         WHERE EXISTS (SELECT 1 FROM orders o WHERE o.event_id = e.id) OR EXISTS (SELECT 1 FROM market_view_counts v WHERE v.event_id = e.id)
@@ -83,6 +83,13 @@ export class AdminCountsService {
         FROM deliveries d JOIN market_orders o ON o.id = d.market_order_id
         WHERE d.status = 'delivered' AND d.quote_amount IS NOT NULL AND d.fare_amount IS NOT NULL AND ${at('o.event_id')}
         GROUP BY band`,
+      // H6: market orders by how many booths they hold. Paid: paid_at set.
+      this.prisma.$queryRaw<{ placed: number; multiBooth: number; averageBooths: number | null; paid: number; paidMultiBooth: number; paidAverageBooths: number | null }[]>`
+        SELECT count(*)::int AS placed, (count(*) FILTER (WHERE b.n > 1))::int AS "multiBooth", round(avg(b.n), 2)::float8 AS "averageBooths",
+          (count(*) FILTER (WHERE b.paid_at IS NOT NULL))::int AS paid,
+          (count(*) FILTER (WHERE b.paid_at IS NOT NULL AND b.n > 1))::int AS "paidMultiBooth",
+          round(avg(b.n) FILTER (WHERE b.paid_at IS NOT NULL), 2)::float8 AS "paidAverageBooths"
+        FROM (SELECT mo.paid_at, (SELECT count(*) FROM orders o WHERE o.market_order_id = mo.id) AS n FROM market_orders mo WHERE ${at('mo.event_id')}) b`,
     ]);
     const answered = answers!.accepted + answers!.declined + answers!.expired;
     const byBand = BANDS.map((_, i) => bands.find((b) => b.band === i) ?? { n: 0, fee: 0, fare: 0 });
@@ -94,6 +101,7 @@ export class AdminCountsService {
       answers: { ...answers!, acceptanceRate: share(answers!.accepted, answered), expiredShare: share(answers!.expired, answered) },
       delivery: { ...delivery!, withoutStaffShare: share(delivery!.bookedWithoutStaff, delivery!.booked), failedShare: share(delivery!.failed, delivery!.ended) },
       slotPrices: { ...slotPrices!, share: share(slotPrices!.approvedVendors, slotPrices!.events) },
+      baskets: { ...baskets!, multiBoothShare: share(baskets!.multiBooth, baskets!.placed), paidMultiBoothShare: share(baskets!.paidMultiBooth, baskets!.paid) },
       fees: {
         deliveries: deliveries.map(({ number, ...d }) => ({ orderNumber: marketOrderNumber(number), ...d })),
         bands: byBand.map((b, i) => ({ label: BANDS[i]!, ...fees(b.n, b.fee, b.fare) })),
