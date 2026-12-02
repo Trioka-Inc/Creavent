@@ -222,7 +222,7 @@ Reads the market order and its booth orders and makes at most one move:
 | POST | `/api/events/:slug/orders/quote` | `vendorProfileId` is gone. Request `{ addressId?, items? }`, items from any booths at this market. Response adds `booths: { vendorProfileId, shopName, slotLabel, items, subtotal }[]`; `subtotal` and `total` cover every booth. A booth that doesn't take orders, or an item that can't be ordered, is 409 naming the booth or the item, as today. Without items, it answers the delivery fee only, so the market page's basket bar can show it |
 | POST | `/api/events/:slug/orders` | `vendorProfileId` is gone. Request `{ items: { productId, quantity, unitPrice }[], addressId, deliveryFee }`. Places one market order and one booth order per booth, in one transaction, with the checks of 01 §5.4 per booth (window, orderable, price, not your own booth). Any booth failing refuses the whole placement, naming it, so the shopper can remove it and try again. 409 "You already have an order waiting at Lola's Ukay" (P2002 on `orders_one_placed_per_booth_key`). Returns `consumerMarketOrderSchema` (201) |
 | GET | `/api/orders` | Lists the shopper's market orders, newest first |
-| GET | `/api/orders/:id` | `:id` is a market order. A booth order's id answers 301 to its market order, so links in older emails still work |
+| GET | `/api/orders/:id` | `:id` is a market order. A booth order's id answers with its market order (the same body, no redirect), so links in older emails still work |
 | POST | `/api/orders/:id/cancel` | Cancels the whole market order (5.4) |
 | POST | `/api/orders/:id/pay`, `/extend-payment`, `/payment/check` | Same rules as today, on the market order and its payment. The Maya checkout lists every accepted booth's lines and one delivery fee line (03 §2.2) |
 
@@ -235,10 +235,11 @@ Reads the market order and its booth orders and makes at most one move:
 
 ### 6.3 Staff (01 §5.7 changes)
 
-- `GET /api/admin/orders` lists market orders; `needsRefund` becomes "has an `order_refunds` row that is `due`".
-- New `POST /api/admin/orders/:id/booths/:orderId/fail` `{ reason }`: 5.3 `fail` (b).
-- `POST /api/admin/order-payments/:id/refund` becomes `POST /api/admin/refunds/:id/record` `{ note }`: sets one refund `refunded` (a record only).
-- The delivery card (03 §4.2) shows every booth to collect from (8.1).
+- New `POST /api/admin/orders/:id/booths/:orderId/fail` `{ reason }` (`:id` the market order, `:orderId` the booth order): 5.3 `fail` (b). Answers `{ ok: true }`.
+- New `GET /api/admin/refunds?view=due|refunded`: due ones oldest first, recorded ones newest first, at most 100. Each with its kind, amount, reason, market order and booth order numbers, shop, event, shopper and payment method, and who recorded it, when, with their note.
+- New `POST /api/admin/refunds/:id/record` `{ note }`: sets one refund `refunded` (a record only). Answers `{ ok: true }`.
+- The delivery card (03 §4.2) shows every booth to collect from (8.1): `stops[]` with each booth order's `orderId`, number, status, shop, slot label, vendor name and phone, and items.
+- Not built: a staff list of market orders. Staff reach a basket from its delivery, and refunds from the Refunds page.
 
 ## 7. Pages and flows
 
@@ -246,11 +247,11 @@ Reads the market order and its booth orders and makes at most one move:
 
 - **One basket per market**, in this browser (`apps/web/src/lib/basket.ts`): `{ eventSlug, booths: { vendorSlug, vendorProfileId, shopName, slotLabel, items }[] }`. Adding from another booth at the same market adds to it. Adding from **another market** keeps 02 P5's dialog, worded for markets: "Start a new basket? Your basket from Lanang Holiday Flea will be cleared."
 - **The basket bar** shows on the market page and every booth page: "5 items from 3 booths · ₱2,400 + ₱80 delivery · 6.2 km", or "+ delivery from ₱[base fee]" before there is an address. **Review order**. On desktop, the sticky basket card groups the items by booth.
-- **Removing** an item or a whole booth from the basket bar's sheet or the checkout. A booth with no items left leaves the basket.
+- **Removing** a whole booth happens at the checkout (**Remove from basket** on a booth that refuses); the basket bar has no sheet. A booth with no items left leaves the basket.
 
 ### 7.2 Checkout and the order page
 
-- **Checkout** moves to `/events/[slug]/shop/checkout?items=...` (items from any booth). The old `/events/[slug]/shop/[vendorSlug]/checkout` redirects there with its query. Items are grouped by booth with each booth's subtotal, then one delivery fee line and the total. Above **Place order**: "Each booth accepts its part. You pay only for what they accept, and one rider brings everything."
+- **Checkout** moves to `/events/[slug]/shop/checkout?items=...` (items from any booth). The old `/events/[slug]/shop/[vendorSlug]/checkout` redirects there with its query. `checkout` is a reserved vendor slug, so no booth page can take that address. Items are grouped by booth with each booth's subtotal, then one delivery fee line and the total. Above **Place order**: "Each booth accepts its part. You pay only for what they accept, and one rider brings everything."
 - **A booth refuses at Place order** (closed, an item sold out, a price changed): the error names the booth and item, and the checkout offers **Remove from basket** for it.
 - **Waiting** (`/orders/[id]`, market order `waiting`): one row per booth with its state (Waiting, Accepted, Declined with the reason) and one countdown to `accept_by`: "Booths have until 2:35 PM to answer. You can pay as soon as they all have."
 - **Ready to pay** (`awaiting_payment`): the booths that accepted, with their lines; the ones that declined or didn't answer, struck through with the reason ("Didn't answer in time"); the new total; **Pay ₱1,330** and **Cancel order**. The payment countdown and extension are 02 P7's.
@@ -266,7 +267,8 @@ Reads the market order and its booth orders and makes at most one move:
 ### 7.4 Staff (02 P9 changes)
 
 - The delivery card lists every booth to collect from: shop, slot label, vendor name and phone, item count. A booth that failed is struck through.
-- The order page shows the market order with its booth orders, each with **Close this booth as failed**, and a **Refunds** list with **Record refund** per `due` row.
+- The delivery card has **Close as failed** on each booth still `paid`, until the rider picks up: a reason sheet ("Close ORD-0044 as failed?"), then the booth is struck through.
+- **Refunds** (`/admin/refunds`, in the admin menu after Counts): tabs **Due** and **Refunded**. Each due refund has **Record refund**, which asks how it was refunded (required). The page says test mode: no money moves.
 
 ## 8. Delivery, emails, jobs and metrics
 
@@ -298,7 +300,7 @@ Reads the market order and its booth orders and makes at most one move:
 ### 8.4 Metrics (01 §5.10 changes)
 
 - H2 stays per booth order. H3 stays per booth order (the shared `accept_by` changes nothing).
-- New H6 `baskets`: market orders placed, the share with 2 or more booths, and the average booths per market order; the same for paid ones.
+- New H6 `baskets`: market orders placed, the share with 2 or more booths, and the average booths per market order (2 decimals); the same for paid ones (`paid_at` set). Narrowed by event like H1 to H4.
 - H4 counts deliveries per market order.
 
 ## 9. Open questions

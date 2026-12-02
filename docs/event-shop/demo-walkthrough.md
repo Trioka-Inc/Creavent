@@ -1,6 +1,6 @@
 # Demo day walkthrough (B7, delivery updated for B8)
 
-A scripted run through every state of the prototype, for the founders. It takes about 30 minutes. Each step says what to do and what you should see. The last step reads what you just did back on the counts page (H1 to H5, `00-overview.md` §1).
+A scripted run through every state of the prototype, for the founders. It takes about 30 minutes. Each step says what to do and what you should see. The last step reads what you just did back on the counts page (H1 to H5, `00-overview.md` §1, and H6, `05-multi-booth-basket.md` §1).
 
 Payments are Maya's sandbox, and deliveries book themselves with the test courier, an invented rider that moves a step about every minute (`03-payments-and-delivery.md` §3.8). Only a delivery the courier hands to staff is typed in by hand. No real money moves, and nobody books a real Maxim ride.
 
@@ -34,6 +34,15 @@ Each market page opened and each product sheet opened adds one to today's counts
 2. Tap **Place order**. The order page waits for the vendor, with a 5-minute countdown.
 3. Vendor: a full-screen **New order** alert arrives with a sound. Tap **Accept**. A confirmation shows with a 10-second **Undo**; let it pass.
 4. Shopper: the order page now says to pay, with a 10-minute countdown and the test-mode notice.
+
+## 2b. One basket across booths (H6)
+
+One basket holds items from any booth at the market, and one rider collects from each booth (`05-multi-booth-basket.md`).
+1. Shopper: add **Denim jacket** at Lola's Ukay, then go back to the market and add an item at **Paper Bayani** and one at **Kalye Kicks**. The basket bar says "3 items from 3 booths". Tap **Review order**: the checkout groups the items by booth, with one delivery fee.
+2. Tap **Place order**. The order page says **Waiting for 3 booths**, with one countdown and each booth's answer.
+3. Vendor (Lola's Ukay): accept. The card says the buyer ordered from 3 booths and can pay once all have answered. Nobody answers for the other two.
+4. After 5 minutes the shopper's page says **1 of 3 booths accepted**, the two others struck through with **Didn't answer in time**, and **Pay** for Lola's Ukay's part plus one delivery fee.
+5. The seed also has a basket ready to pay: Lola's Ukay and Paper Bayani accepted, Habi Mindanao declined. It is in the shopper's **Orders**.
 
 ## 3. Decline and expire
 
@@ -86,6 +95,7 @@ Staff: open **Counts** (in the admin menu, next to Deliveries), and pick **Kalac
 - **H3:** the share accepted, the median time to answer, and the share that expired, out of the orders answered or expired.
 - **H4:** **Booked without staff** counts step 5's delivery (the test courier booked it) and not step 6's (staff booked it by hand after the courier handed it over). Then the median time from payment to a rider, and the share failed (step 6's failure against the delivered ones).
 - **H5:** the share of organizer events with slot prices for approved vendors only (all events, whatever the filter).
+- **H6:** the share of orders with 2 or more booths, and the average booths per order, for all orders and for the paid ones (step 2b and the seed's basket).
 - **Delivery fee against the fare:** each delivered order, its fee against the fare by distance: step 5's simulated fare (the formula fee before it is rounded up, so a little under the fee) and step 6's `82.50`. A plus is what Troika paid on top.
 
 The seed's own orders (one in each state) are in the counts too. Exactly what each number counts is in `01-data-and-api.md` §5.10.
