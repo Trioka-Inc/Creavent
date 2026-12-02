@@ -60,7 +60,7 @@ export function BoothView({ event: e, vendor: v }: { event: Pick<PublicEvent, "s
 
   const booth = { eventSlug: e.slug, vendorSlug: v.slug, vendorProfileId: v.vendorProfileId, shopName: v.shopName }
   // With a basket here, the products share the row with the basket card from 760 px (02 §3.2).
-  const basketHere = basket?.eventSlug === e.slug && basket.vendorSlug === v.slug
+  const basketHere = basket?.eventSlug === e.slug
   return (
     <MarketOrdering slug={e.slug}>
     <article className={cn("flex flex-col gap-6 md:gap-8", basketHere && "max-md:pb-24")}>
@@ -123,7 +123,7 @@ export function BoothView({ event: e, vendor: v }: { event: Pick<PublicEvent, "s
           </ul>
         </section>
       )}
-      <BasketBar booth={booth} />
+      <BasketBar eventSlug={e.slug} />
       </div>
 
       <ProductSheet product={open} booth={booth} onClose={() => show(null)} returnFocus={() => grid.current?.querySelector<HTMLElement>(`[data-product-id="${shown.current}"]`)?.focus()} />

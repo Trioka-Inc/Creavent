@@ -10,8 +10,9 @@ import { renderWithQuery, signedInMe } from "@/test-utils"
 import { Checkout } from "./checkout"
 
 const push = vi.fn()
+const replace = vi.fn()
 let search = new URLSearchParams()
-vi.mock("next/navigation", () => ({ useSearchParams: () => search, useRouter: () => ({ push, replace: vi.fn() }) }))
+vi.mock("next/navigation", () => ({ useSearchParams: () => search, useRouter: () => ({ push, replace }) }))
 vi.mock("@/lib/api", () => ({ api: { GET: vi.fn(), POST: vi.fn(), PATCH: vi.fn() } }))
 vi.mock("@/components/vendor-orders/sound", () => ({ turnOnSound: vi.fn(async () => true) }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -21,6 +22,11 @@ const VENDOR = "f1000000-0000-4000-8000-000000000001"
 const JACKET = "e1000000-0000-4000-8000-000000000001"
 const TOTE = "e1000000-0000-4000-8000-000000000002"
 const HOME = "a1000000-0000-4000-8000-000000000001"
+const TITA = "f1000000-0000-4000-8000-000000000002"
+const BAG = "e1000000-0000-4000-8000-000000000003"
+const market = { eventSlug: "lanang-holiday-flea", eventName: "Lanang Holiday Flea" }
+const lola = { vendorSlug: "lolas-ukay", vendorProfileId: VENDOR, shopName: "Lola's Ukay" }
+const tita = { vendorSlug: "thrift-tita", vendorProfileId: TITA, shopName: "Thrift Tita" }
 
 const status: OrderingStatus = {
   serverTime: new Date().toISOString(),
@@ -33,17 +39,31 @@ const status: OrderingStatus = {
   deliveryCities: ["Davao City"],
   eventName: "Lanang Holiday Flea",
   venueName: "Sampaguita Event Grounds",
-  booths: [{ vendorProfileId: VENDOR, slug: "lolas-ukay", shopName: "Lola's Ukay", slotLabel: "B-04", takingOrders: true }],
+  booths: [
+    { vendorProfileId: VENDOR, slug: "lolas-ukay", shopName: "Lola's Ukay", slotLabel: "B-04", takingOrders: true },
+    { vendorProfileId: TITA, slug: "thrift-tita", shopName: "Thrift Tita", slotLabel: "B-05", takingOrders: true },
+  ],
 }
 const home = { id: HOME, label: "Home", recipientName: "Rina Villanueva", phone: "+639000000003", addressLine: "12 Example St", landmark: "Beside the green gate", barangay: "Matina Crossing", city: "Davao City", isDefault: true }
+const lines = [
+  { productId: JACKET, name: "Denim jacket", photoUrl: null, unitPrice: 450, quantity: 1, lineTotal: 450 },
+  { productId: TOTE, name: "Vintage tote", photoUrl: null, unitPrice: 800, quantity: 1, lineTotal: 800 },
+]
 const quoted = {
   delivery: { inRange: true, fee: 65, distanceKm: 3.46, basis: "formula" },
-  items: [
-    { productId: JACKET, name: "Denim jacket", photoUrl: null, unitPrice: 450, quantity: 1, lineTotal: 450 },
-    { productId: TOTE, name: "Vintage tote", photoUrl: null, unitPrice: 800, quantity: 1, lineTotal: 800 },
-  ],
+  items: lines,
+  booths: [{ vendorProfileId: VENDOR, shopName: "Lola's Ukay", slotLabel: "B-04", items: lines, subtotal: 1250 }],
   subtotal: 1250,
   total: 1315,
+}
+const bag = { productId: BAG, name: "Rattan bag", photoUrl: null, unitPrice: 300, quantity: 2, lineTotal: 600 }
+// Two booths: one delivery fee for both (05 §7.2).
+const twoBooths = {
+  ...quoted,
+  items: [...lines, bag],
+  booths: [...quoted.booths, { vendorProfileId: TITA, shopName: "Thrift Tita", slotLabel: "B-05", items: [bag], subtotal: 600 }],
+  subtotal: 1850,
+  total: 1915,
 }
 const me = { ...signedInMe, fullName: "Rina Villanueva", phone: "+639000000003" }
 
@@ -61,7 +81,7 @@ function serve(options: { me?: unknown; addresses?: unknown[]; quote?: unknown }
   }) as never)
 }
 
-const renderCheckout = () => renderWithQuery(<Checkout slug="lanang-holiday-flea" vendorSlug="lolas-ukay" />)
+const renderCheckout = () => renderWithQuery(<Checkout slug="lanang-holiday-flea" />)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -69,7 +89,7 @@ beforeEach(() => {
   search = new URLSearchParams(`items=${JACKET}.1,${TOTE}.1`)
 })
 
-// /events/[slug]/shop/[vendorSlug]/checkout (docs/event-shop/02-flows-and-pages.md P5, §3.2).
+// /events/[slug]/shop/checkout (docs/event-shop/02-flows-and-pages.md P5, §3.2; 05 §7.2).
 describe("Checkout", () => {
   it("asks a signed-out visitor to log in or sign up, keeping the basket in next", async () => {
     serve({ me: null })
@@ -77,7 +97,7 @@ describe("Checkout", () => {
 
     expect(await screen.findByRole("heading", { name: "Log in or create an account to order" })).toBeInTheDocument()
     expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeInTheDocument()
-    const next = encodeURIComponent(`/events/lanang-holiday-flea/shop/lolas-ukay/checkout?items=${JACKET}.1,${TOTE}.1`)
+    const next = encodeURIComponent(`/events/lanang-holiday-flea/shop/checkout?items=${JACKET}.1,${TOTE}.1`)
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", `/login?next=${next}`)
     expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute("href", `/signup?for=shop&next=${next}`)
   })
@@ -86,8 +106,10 @@ describe("Checkout", () => {
     serve()
     renderCheckout()
 
-    expect(await screen.findByText("Lola's Ukay · B-04 · Lanang Holiday Flea, Sampaguita Event Grounds")).toBeInTheDocument()
-    expect(await screen.findByText("Vintage tote")).toBeInTheDocument()
+    expect(await screen.findByText("Lanang Holiday Flea, Sampaguita Event Grounds")).toBeInTheDocument()
+    const booth = await screen.findByRole("region", { name: "Lola's Ukay" })
+    expect(within(booth).getByText("B-04")).toBeInTheDocument()
+    expect(within(booth).getByText("Vintage tote")).toBeInTheDocument()
     expect(screen.getByText("Delivery ₱65 · 3.46 km")).toBeInTheDocument()
     expect(screen.getByText("Based on the distance from the market to your address. You pay us, and we book and pay the rider.")).toBeInTheDocument()
     const totals = screen.getByRole("region", { name: "Totals" })
@@ -100,7 +122,7 @@ describe("Checkout", () => {
 
   it("places the order with the prices and fee it showed, turns on sound, clears the basket and opens the order", async () => {
     serve()
-    addToBasket({ eventSlug: "lanang-holiday-flea", vendorSlug: "lolas-ukay", vendorProfileId: VENDOR, shopName: "Lola's Ukay" }, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
+    addToBasket(market, lola, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
     renderCheckout()
 
     await userEvent.click(await screen.findByRole("button", { name: "Place order · ₱1,315" }))
@@ -108,7 +130,7 @@ describe("Checkout", () => {
     expect(turnOnSound).toHaveBeenCalled()
     expect(api.POST).toHaveBeenCalledWith("/api/events/{slug}/orders", {
       params: { path: { slug: "lanang-holiday-flea" } },
-      body: { vendorProfileId: VENDOR, addressId: HOME, items: [{ productId: JACKET, quantity: 1, unitPrice: 450 }, { productId: TOTE, quantity: 1, unitPrice: 800 }], deliveryFee: 65 },
+      body: { addressId: HOME, items: [{ productId: JACKET, quantity: 1, unitPrice: 450 }, { productId: TOTE, quantity: 1, unitPrice: 800 }], deliveryFee: 65 },
     })
     expect(push).toHaveBeenCalledWith("/orders/o1000000-0000-4000-8000-000000000001")
     expect(readBasket()).toBeNull()
@@ -161,9 +183,10 @@ describe("Checkout", () => {
   })
 
   it("says when a price changed since the item went in the basket, and shows the new one", async () => {
-    serve({ quote: { data: { ...quoted, items: [{ ...quoted.items[0], unitPrice: 500, lineTotal: 500 }, quoted.items[1]], subtotal: 1300, total: 1365 }, response: { status: 200 } } })
-    addToBasket({ eventSlug: "lanang-holiday-flea", vendorSlug: "lolas-ukay", vendorProfileId: VENDOR, shopName: "Lola's Ukay" }, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
-    addToBasket({ eventSlug: "lanang-holiday-flea", vendorSlug: "lolas-ukay", vendorProfileId: VENDOR, shopName: "Lola's Ukay" }, { productId: TOTE, name: "Vintage tote", price: 800 }, 1)
+    const repriced = [{ ...lines[0]!, unitPrice: 500, lineTotal: 500 }, lines[1]!]
+    serve({ quote: { data: { ...quoted, items: repriced, booths: [{ ...quoted.booths[0]!, items: repriced, subtotal: 1300 }], subtotal: 1300, total: 1365 }, response: { status: 200 } } })
+    addToBasket(market, lola, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
+    addToBasket(market, lola, { productId: TOTE, name: "Vintage tote", price: 800 }, 1)
     renderCheckout()
 
     expect(await screen.findByText("The price of Denim jacket changed from ₱450 to ₱500. Check your basket and place the order again.")).toBeInTheDocument()
@@ -173,7 +196,7 @@ describe("Checkout", () => {
 
   it("marks an item that can't be ordered anymore, with Remove", async () => {
     serve({ quote: { error: { message: "Denim jacket isn't available anymore.", details: [{ path: JACKET, message: "Not available anymore" }] }, response: { status: 409 } } })
-    addToBasket({ eventSlug: "lanang-holiday-flea", vendorSlug: "lolas-ukay", vendorProfileId: VENDOR, shopName: "Lola's Ukay" }, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
+    addToBasket(market, lola, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
     renderCheckout()
 
     const item = (await screen.findByText("Denim jacket")).closest("li")!
@@ -191,7 +214,7 @@ describe("Checkout", () => {
   })
 
   it("asks for an address when there is none, showing the items and their subtotal meanwhile", async () => {
-    serve({ addresses: [], quote: { data: { items: quoted.items, subtotal: 1250, total: null }, response: { status: 200 } } })
+    serve({ addresses: [], quote: { data: { items: quoted.items, booths: quoted.booths, subtotal: 1250, total: null }, response: { status: 200 } } })
     renderCheckout()
 
     const link = await screen.findByRole("link", { name: "Add an address" })
@@ -200,7 +223,7 @@ describe("Checkout", () => {
     expect(screen.queryByText("Checking your basket…")).not.toBeInTheDocument()
     expect(api.POST).toHaveBeenCalledWith("/api/events/{slug}/orders/quote", {
       params: { path: { slug: "lanang-holiday-flea" } },
-      body: { vendorProfileId: VENDOR, items: [{ productId: JACKET, quantity: 1 }, { productId: TOTE, quantity: 1 }] },
+      body: { items: [{ productId: JACKET, quantity: 1 }, { productId: TOTE, quantity: 1 }] },
     })
     const totals = screen.getByRole("region", { name: "Totals" })
     expect(within(totals).getByText("₱1,250")).toBeInTheDocument()
@@ -216,6 +239,47 @@ describe("Checkout", () => {
     renderCheckout()
 
     expect(await screen.findByText("Your basket is empty.")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Back to Lola's Ukay" })).toHaveAttribute("href", "/events/lanang-holiday-flea/shop/lolas-ukay")
+    expect(screen.getByRole("link", { name: "Back to Lanang Holiday Flea" })).toHaveAttribute("href", "/events/lanang-holiday-flea/shop")
+  })
+
+  it("groups the items by booth with each booth's subtotal, then one delivery fee and the total", async () => {
+    search = new URLSearchParams(`items=${JACKET}.1,${TOTE}.1,${BAG}.2`)
+    serve({ quote: { data: twoBooths, response: { status: 200 } } })
+    renderCheckout()
+
+    const lolaGroup = await screen.findByRole("region", { name: "Lola's Ukay" })
+    const titaGroup = screen.getByRole("region", { name: "Thrift Tita" })
+    expect(within(lolaGroup).getByText("Subtotal ₱1,250")).toBeInTheDocument()
+    expect(within(titaGroup).getByText("Rattan bag")).toBeInTheDocument()
+    expect(within(titaGroup).getByText("Subtotal ₱600")).toBeInTheDocument()
+    const totals = screen.getByRole("region", { name: "Totals" })
+    expect(within(totals).getByText("₱1,850")).toBeInTheDocument()
+    expect(within(totals).getByText("₱65")).toBeInTheDocument()
+    expect(within(totals).getByText("₱1,915")).toBeInTheDocument()
+    expect(screen.getByText("Each booth accepts its part. You pay only for what they accept, and one rider brings everything.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Place order · ₱1,915" }))
+    expect(api.POST).toHaveBeenCalledWith("/api/events/{slug}/orders", {
+      params: { path: { slug: "lanang-holiday-flea" } },
+      body: { addressId: HOME, items: [{ productId: JACKET, quantity: 1, unitPrice: 450 }, { productId: TOTE, quantity: 1, unitPrice: 800 }, { productId: BAG, quantity: 2, unitPrice: 300 }], deliveryFee: 65 },
+    })
+  })
+
+  it("names the booth that refused at Place order and offers Remove from basket for it", async () => {
+    search = new URLSearchParams(`items=${JACKET}.1,${TOTE}.1,${BAG}.2`)
+    serve({ quote: { data: twoBooths, response: { status: 200 } } })
+    addToBasket(market, lola, { productId: JACKET, name: "Denim jacket", price: 450 }, 1)
+    addToBasket(market, lola, { productId: TOTE, name: "Vintage tote", price: 800 }, 1)
+    addToBasket(market, tita, { productId: BAG, name: "Rattan bag", price: 300 }, 2)
+    renderCheckout()
+    vi.mocked(api.POST).mockImplementation((async (path: string) =>
+      path === "/api/events/{slug}/orders" ? { error: { message: "Thrift Tita isn't taking orders right now." }, response: { status: 409 } } : { data: twoBooths, response: { status: 200 } }) as never)
+
+    await userEvent.click(await screen.findByRole("button", { name: "Place order · ₱1,915" }))
+
+    const titaGroup = screen.getByRole("region", { name: "Thrift Tita" })
+    expect(await within(titaGroup).findByText("Thrift Tita isn't taking orders right now.")).toBeInTheDocument()
+    await userEvent.click(within(titaGroup).getByRole("button", { name: "Remove from basket" }))
+    expect(replace).toHaveBeenCalledWith(`/events/lanang-holiday-flea/shop/checkout?items=${JACKET}.1,${TOTE}.1`)
+    expect(readBasket()!.booths.map((b) => b.shopName)).toEqual(["Lola's Ukay"])
   })
 })

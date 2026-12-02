@@ -47768,11 +47768,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "vendorProfileId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
                   "addressId": {
                     "type": "string",
                     "format": "uuid",
@@ -47780,7 +47775,6 @@
                   },
                   "items": {
                     "minItems": 1,
-                    "maxItems": 20,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -47802,10 +47796,7 @@
                       ]
                     }
                   }
-                },
-                "required": [
-                  "vendorProfileId"
-                ]
+                }
               }
             }
           }
@@ -47883,6 +47874,76 @@
                           "unitPrice",
                           "quantity",
                           "lineTotal"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "booths": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "vendorProfileId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "vendorProfileId",
+                          "shopName",
+                          "slotLabel",
+                          "items",
+                          "subtotal"
                         ],
                         "additionalProperties": false
                       }
@@ -47974,11 +48035,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "vendorProfileId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
                   "addressId": {
                     "type": "string",
                     "format": "uuid",
@@ -47986,7 +48042,6 @@
                   },
                   "items": {
                     "minItems": 1,
-                    "maxItems": 20,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -48020,7 +48075,6 @@
                   }
                 },
                 "required": [
-                  "vendorProfileId",
                   "addressId",
                   "items",
                   "deliveryFee"
@@ -48048,15 +48102,14 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "placed",
-                        "accepted",
-                        "declined",
-                        "expired",
-                        "canceled",
+                        "waiting",
+                        "awaiting_payment",
                         "paid",
-                        "payment_expired",
                         "completed",
-                        "failed"
+                        "failed",
+                        "unfulfilled",
+                        "canceled",
+                        "payment_expired"
                       ]
                     },
                     "event": {
@@ -48075,68 +48128,161 @@
                       ],
                       "additionalProperties": false
                     },
-                    "shop": {
-                      "type": "object",
-                      "properties": {
-                        "shopName": {
-                          "type": "string"
-                        },
-                        "slug": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "slotLabel": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "shopName",
-                        "slug",
-                        "slotLabel",
-                        "avatarUrl"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "items": {
+                    "booths": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "productId": {
+                          "id": {
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "name": {
+                          "orderNumber": {
                             "type": "string"
                           },
-                          "photoUrl": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slug": {
                             "nullable": true,
                             "type": "string"
                           },
-                          "unitPrice": {
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
                             "type": "number"
                           },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "declineReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "out_of_stock",
+                              "sold_at_booth",
+                              "closing_soon",
+                              "cannot_hand_over",
+                              "other"
+                            ]
                           },
-                          "lineTotal": {
-                            "type": "number"
+                          "declineNote": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "canceledBy": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "consumer",
+                              "vendor",
+                              "staff",
+                              "system"
+                            ]
+                          },
+                          "failReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refund": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "due",
+                                  "refunded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "status"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
-                          "productId",
-                          "name",
-                          "photoUrl",
-                          "unitPrice",
-                          "quantity",
-                          "lineTotal"
+                          "id",
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slug",
+                          "slotLabel",
+                          "avatarUrl",
+                          "items",
+                          "subtotal",
+                          "declineReason",
+                          "declineNote",
+                          "cancelReason",
+                          "canceledBy",
+                          "failReason",
+                          "refund"
                         ],
                         "additionalProperties": false
                       }
@@ -48199,21 +48345,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "declineReason": {
-                      "nullable": true,
-                      "type": "string",
-                      "enum": [
-                        "out_of_stock",
-                        "sold_at_booth",
-                        "closing_soon",
-                        "cannot_hand_over",
-                        "other"
-                      ]
-                    },
-                    "declineNote": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "cancelReason": {
                       "nullable": true,
                       "type": "string"
@@ -48236,6 +48367,10 @@
                       "type": "string"
                     },
                     "acceptBy": {
+                      "type": "string"
+                    },
+                    "paymentOpenedAt": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "payBy": {
@@ -48302,6 +48437,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "number"
+                        },
+                        "refunded": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "refunded"
+                      ],
+                      "additionalProperties": false
+                    },
                     "delivery": {
                       "nullable": true,
                       "type": "object",
@@ -48362,21 +48513,19 @@
                     "number",
                     "status",
                     "event",
-                    "shop",
-                    "items",
+                    "booths",
                     "subtotal",
                     "deliveryFee",
                     "deliveryDistanceKm",
                     "total",
                     "currency",
                     "dropoff",
-                    "declineReason",
-                    "declineNote",
                     "cancelReason",
                     "canceledBy",
                     "failReason",
                     "placedAt",
                     "acceptBy",
+                    "paymentOpenedAt",
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
@@ -48385,6 +48534,7 @@
                     "canCancel",
                     "canPay",
                     "payment",
+                    "refunds",
                     "delivery"
                   ],
                   "additionalProperties": false
@@ -48477,15 +48627,14 @@
                           "status": {
                             "type": "string",
                             "enum": [
-                              "placed",
-                              "accepted",
-                              "declined",
-                              "expired",
-                              "canceled",
+                              "waiting",
+                              "awaiting_payment",
                               "paid",
-                              "payment_expired",
                               "completed",
-                              "failed"
+                              "failed",
+                              "unfulfilled",
+                              "canceled",
+                              "payment_expired"
                             ]
                           },
                           "event": {
@@ -48504,68 +48653,161 @@
                             ],
                             "additionalProperties": false
                           },
-                          "shop": {
-                            "type": "object",
-                            "properties": {
-                              "shopName": {
-                                "type": "string"
-                              },
-                              "slug": {
-                                "nullable": true,
-                                "type": "string"
-                              },
-                              "slotLabel": {
-                                "type": "string"
-                              },
-                              "avatarUrl": {
-                                "nullable": true,
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "shopName",
-                              "slug",
-                              "slotLabel",
-                              "avatarUrl"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "items": {
+                          "booths": {
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
-                                "productId": {
+                                "id": {
                                   "type": "string",
                                   "format": "uuid",
                                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                 },
-                                "name": {
+                                "orderNumber": {
                                   "type": "string"
                                 },
-                                "photoUrl": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "placed",
+                                    "accepted",
+                                    "declined",
+                                    "expired",
+                                    "canceled",
+                                    "paid",
+                                    "payment_expired",
+                                    "completed",
+                                    "failed"
+                                  ]
+                                },
+                                "shopName": {
+                                  "type": "string"
+                                },
+                                "slug": {
                                   "nullable": true,
                                   "type": "string"
                                 },
-                                "unitPrice": {
+                                "slotLabel": {
+                                  "type": "string"
+                                },
+                                "avatarUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "productId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "photoUrl": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "unitPrice": {
+                                        "type": "number"
+                                      },
+                                      "quantity": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "lineTotal": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "productId",
+                                      "name",
+                                      "photoUrl",
+                                      "unitPrice",
+                                      "quantity",
+                                      "lineTotal"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "subtotal": {
                                   "type": "number"
                                 },
-                                "quantity": {
-                                  "type": "integer",
-                                  "minimum": -9007199254740991,
-                                  "maximum": 9007199254740991
+                                "declineReason": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "out_of_stock",
+                                    "sold_at_booth",
+                                    "closing_soon",
+                                    "cannot_hand_over",
+                                    "other"
+                                  ]
                                 },
-                                "lineTotal": {
-                                  "type": "number"
+                                "declineNote": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "cancelReason": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "canceledBy": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "consumer",
+                                    "vendor",
+                                    "staff",
+                                    "system"
+                                  ]
+                                },
+                                "failReason": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "refund": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "number"
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": [
+                                        "due",
+                                        "refunded"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "status"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
-                                "productId",
-                                "name",
-                                "photoUrl",
-                                "unitPrice",
-                                "quantity",
-                                "lineTotal"
+                                "id",
+                                "orderNumber",
+                                "status",
+                                "shopName",
+                                "slug",
+                                "slotLabel",
+                                "avatarUrl",
+                                "items",
+                                "subtotal",
+                                "declineReason",
+                                "declineNote",
+                                "cancelReason",
+                                "canceledBy",
+                                "failReason",
+                                "refund"
                               ],
                               "additionalProperties": false
                             }
@@ -48628,21 +48870,6 @@
                             ],
                             "additionalProperties": false
                           },
-                          "declineReason": {
-                            "nullable": true,
-                            "type": "string",
-                            "enum": [
-                              "out_of_stock",
-                              "sold_at_booth",
-                              "closing_soon",
-                              "cannot_hand_over",
-                              "other"
-                            ]
-                          },
-                          "declineNote": {
-                            "nullable": true,
-                            "type": "string"
-                          },
                           "cancelReason": {
                             "nullable": true,
                             "type": "string"
@@ -48665,6 +48892,10 @@
                             "type": "string"
                           },
                           "acceptBy": {
+                            "type": "string"
+                          },
+                          "paymentOpenedAt": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "payBy": {
@@ -48731,6 +48962,22 @@
                             ],
                             "additionalProperties": false
                           },
+                          "refunds": {
+                            "type": "object",
+                            "properties": {
+                              "due": {
+                                "type": "number"
+                              },
+                              "refunded": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "due",
+                              "refunded"
+                            ],
+                            "additionalProperties": false
+                          },
                           "delivery": {
                             "nullable": true,
                             "type": "object",
@@ -48791,21 +49038,19 @@
                           "number",
                           "status",
                           "event",
-                          "shop",
-                          "items",
+                          "booths",
                           "subtotal",
                           "deliveryFee",
                           "deliveryDistanceKm",
                           "total",
                           "currency",
                           "dropoff",
-                          "declineReason",
-                          "declineNote",
                           "cancelReason",
                           "canceledBy",
                           "failReason",
                           "placedAt",
                           "acceptBy",
+                          "paymentOpenedAt",
                           "payBy",
                           "payExtendedAt",
                           "paidAt",
@@ -48814,6 +49059,7 @@
                           "canCancel",
                           "canPay",
                           "payment",
+                          "refunds",
                           "delivery"
                         ],
                         "additionalProperties": false
@@ -48915,15 +49161,14 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "placed",
-                        "accepted",
-                        "declined",
-                        "expired",
-                        "canceled",
+                        "waiting",
+                        "awaiting_payment",
                         "paid",
-                        "payment_expired",
                         "completed",
-                        "failed"
+                        "failed",
+                        "unfulfilled",
+                        "canceled",
+                        "payment_expired"
                       ]
                     },
                     "event": {
@@ -48942,68 +49187,161 @@
                       ],
                       "additionalProperties": false
                     },
-                    "shop": {
-                      "type": "object",
-                      "properties": {
-                        "shopName": {
-                          "type": "string"
-                        },
-                        "slug": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "slotLabel": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "shopName",
-                        "slug",
-                        "slotLabel",
-                        "avatarUrl"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "items": {
+                    "booths": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "productId": {
+                          "id": {
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "name": {
+                          "orderNumber": {
                             "type": "string"
                           },
-                          "photoUrl": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slug": {
                             "nullable": true,
                             "type": "string"
                           },
-                          "unitPrice": {
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
                             "type": "number"
                           },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "declineReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "out_of_stock",
+                              "sold_at_booth",
+                              "closing_soon",
+                              "cannot_hand_over",
+                              "other"
+                            ]
                           },
-                          "lineTotal": {
-                            "type": "number"
+                          "declineNote": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "canceledBy": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "consumer",
+                              "vendor",
+                              "staff",
+                              "system"
+                            ]
+                          },
+                          "failReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refund": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "due",
+                                  "refunded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "status"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
-                          "productId",
-                          "name",
-                          "photoUrl",
-                          "unitPrice",
-                          "quantity",
-                          "lineTotal"
+                          "id",
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slug",
+                          "slotLabel",
+                          "avatarUrl",
+                          "items",
+                          "subtotal",
+                          "declineReason",
+                          "declineNote",
+                          "cancelReason",
+                          "canceledBy",
+                          "failReason",
+                          "refund"
                         ],
                         "additionalProperties": false
                       }
@@ -49066,21 +49404,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "declineReason": {
-                      "nullable": true,
-                      "type": "string",
-                      "enum": [
-                        "out_of_stock",
-                        "sold_at_booth",
-                        "closing_soon",
-                        "cannot_hand_over",
-                        "other"
-                      ]
-                    },
-                    "declineNote": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "cancelReason": {
                       "nullable": true,
                       "type": "string"
@@ -49103,6 +49426,10 @@
                       "type": "string"
                     },
                     "acceptBy": {
+                      "type": "string"
+                    },
+                    "paymentOpenedAt": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "payBy": {
@@ -49169,6 +49496,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "number"
+                        },
+                        "refunded": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "refunded"
+                      ],
+                      "additionalProperties": false
+                    },
                     "delivery": {
                       "nullable": true,
                       "type": "object",
@@ -49229,21 +49572,19 @@
                     "number",
                     "status",
                     "event",
-                    "shop",
-                    "items",
+                    "booths",
                     "subtotal",
                     "deliveryFee",
                     "deliveryDistanceKm",
                     "total",
                     "currency",
                     "dropoff",
-                    "declineReason",
-                    "declineNote",
                     "cancelReason",
                     "canceledBy",
                     "failReason",
                     "placedAt",
                     "acceptBy",
+                    "paymentOpenedAt",
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
@@ -49252,6 +49593,7 @@
                     "canCancel",
                     "canPay",
                     "payment",
+                    "refunds",
                     "delivery"
                   ],
                   "additionalProperties": false
@@ -49345,15 +49687,14 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "placed",
-                        "accepted",
-                        "declined",
-                        "expired",
-                        "canceled",
+                        "waiting",
+                        "awaiting_payment",
                         "paid",
-                        "payment_expired",
                         "completed",
-                        "failed"
+                        "failed",
+                        "unfulfilled",
+                        "canceled",
+                        "payment_expired"
                       ]
                     },
                     "event": {
@@ -49372,68 +49713,161 @@
                       ],
                       "additionalProperties": false
                     },
-                    "shop": {
-                      "type": "object",
-                      "properties": {
-                        "shopName": {
-                          "type": "string"
-                        },
-                        "slug": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "slotLabel": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "shopName",
-                        "slug",
-                        "slotLabel",
-                        "avatarUrl"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "items": {
+                    "booths": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "productId": {
+                          "id": {
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "name": {
+                          "orderNumber": {
                             "type": "string"
                           },
-                          "photoUrl": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slug": {
                             "nullable": true,
                             "type": "string"
                           },
-                          "unitPrice": {
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
                             "type": "number"
                           },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "declineReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "out_of_stock",
+                              "sold_at_booth",
+                              "closing_soon",
+                              "cannot_hand_over",
+                              "other"
+                            ]
                           },
-                          "lineTotal": {
-                            "type": "number"
+                          "declineNote": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "canceledBy": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "consumer",
+                              "vendor",
+                              "staff",
+                              "system"
+                            ]
+                          },
+                          "failReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refund": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "due",
+                                  "refunded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "status"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
-                          "productId",
-                          "name",
-                          "photoUrl",
-                          "unitPrice",
-                          "quantity",
-                          "lineTotal"
+                          "id",
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slug",
+                          "slotLabel",
+                          "avatarUrl",
+                          "items",
+                          "subtotal",
+                          "declineReason",
+                          "declineNote",
+                          "cancelReason",
+                          "canceledBy",
+                          "failReason",
+                          "refund"
                         ],
                         "additionalProperties": false
                       }
@@ -49496,21 +49930,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "declineReason": {
-                      "nullable": true,
-                      "type": "string",
-                      "enum": [
-                        "out_of_stock",
-                        "sold_at_booth",
-                        "closing_soon",
-                        "cannot_hand_over",
-                        "other"
-                      ]
-                    },
-                    "declineNote": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "cancelReason": {
                       "nullable": true,
                       "type": "string"
@@ -49533,6 +49952,10 @@
                       "type": "string"
                     },
                     "acceptBy": {
+                      "type": "string"
+                    },
+                    "paymentOpenedAt": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "payBy": {
@@ -49599,6 +50022,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "number"
+                        },
+                        "refunded": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "refunded"
+                      ],
+                      "additionalProperties": false
+                    },
                     "delivery": {
                       "nullable": true,
                       "type": "object",
@@ -49659,21 +50098,19 @@
                     "number",
                     "status",
                     "event",
-                    "shop",
-                    "items",
+                    "booths",
                     "subtotal",
                     "deliveryFee",
                     "deliveryDistanceKm",
                     "total",
                     "currency",
                     "dropoff",
-                    "declineReason",
-                    "declineNote",
                     "cancelReason",
                     "canceledBy",
                     "failReason",
                     "placedAt",
                     "acceptBy",
+                    "paymentOpenedAt",
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
@@ -49682,6 +50119,7 @@
                     "canCancel",
                     "canPay",
                     "payment",
+                    "refunds",
                     "delivery"
                   ],
                   "additionalProperties": false
@@ -49862,15 +50300,14 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "placed",
-                        "accepted",
-                        "declined",
-                        "expired",
-                        "canceled",
+                        "waiting",
+                        "awaiting_payment",
                         "paid",
-                        "payment_expired",
                         "completed",
-                        "failed"
+                        "failed",
+                        "unfulfilled",
+                        "canceled",
+                        "payment_expired"
                       ]
                     },
                     "event": {
@@ -49889,68 +50326,161 @@
                       ],
                       "additionalProperties": false
                     },
-                    "shop": {
-                      "type": "object",
-                      "properties": {
-                        "shopName": {
-                          "type": "string"
-                        },
-                        "slug": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "slotLabel": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "shopName",
-                        "slug",
-                        "slotLabel",
-                        "avatarUrl"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "items": {
+                    "booths": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "productId": {
+                          "id": {
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "name": {
+                          "orderNumber": {
                             "type": "string"
                           },
-                          "photoUrl": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slug": {
                             "nullable": true,
                             "type": "string"
                           },
-                          "unitPrice": {
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
                             "type": "number"
                           },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "declineReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "out_of_stock",
+                              "sold_at_booth",
+                              "closing_soon",
+                              "cannot_hand_over",
+                              "other"
+                            ]
                           },
-                          "lineTotal": {
-                            "type": "number"
+                          "declineNote": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "canceledBy": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "consumer",
+                              "vendor",
+                              "staff",
+                              "system"
+                            ]
+                          },
+                          "failReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refund": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "due",
+                                  "refunded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "status"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
-                          "productId",
-                          "name",
-                          "photoUrl",
-                          "unitPrice",
-                          "quantity",
-                          "lineTotal"
+                          "id",
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slug",
+                          "slotLabel",
+                          "avatarUrl",
+                          "items",
+                          "subtotal",
+                          "declineReason",
+                          "declineNote",
+                          "cancelReason",
+                          "canceledBy",
+                          "failReason",
+                          "refund"
                         ],
                         "additionalProperties": false
                       }
@@ -50013,21 +50543,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "declineReason": {
-                      "nullable": true,
-                      "type": "string",
-                      "enum": [
-                        "out_of_stock",
-                        "sold_at_booth",
-                        "closing_soon",
-                        "cannot_hand_over",
-                        "other"
-                      ]
-                    },
-                    "declineNote": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "cancelReason": {
                       "nullable": true,
                       "type": "string"
@@ -50050,6 +50565,10 @@
                       "type": "string"
                     },
                     "acceptBy": {
+                      "type": "string"
+                    },
+                    "paymentOpenedAt": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "payBy": {
@@ -50116,6 +50635,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "number"
+                        },
+                        "refunded": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "refunded"
+                      ],
+                      "additionalProperties": false
+                    },
                     "delivery": {
                       "nullable": true,
                       "type": "object",
@@ -50176,21 +50711,19 @@
                     "number",
                     "status",
                     "event",
-                    "shop",
-                    "items",
+                    "booths",
                     "subtotal",
                     "deliveryFee",
                     "deliveryDistanceKm",
                     "total",
                     "currency",
                     "dropoff",
-                    "declineReason",
-                    "declineNote",
                     "cancelReason",
                     "canceledBy",
                     "failReason",
                     "placedAt",
                     "acceptBy",
+                    "paymentOpenedAt",
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
@@ -50199,6 +50732,7 @@
                     "canCancel",
                     "canPay",
                     "payment",
+                    "refunds",
                     "delivery"
                   ],
                   "additionalProperties": false
@@ -50292,15 +50826,14 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "placed",
-                        "accepted",
-                        "declined",
-                        "expired",
-                        "canceled",
+                        "waiting",
+                        "awaiting_payment",
                         "paid",
-                        "payment_expired",
                         "completed",
-                        "failed"
+                        "failed",
+                        "unfulfilled",
+                        "canceled",
+                        "payment_expired"
                       ]
                     },
                     "event": {
@@ -50319,68 +50852,161 @@
                       ],
                       "additionalProperties": false
                     },
-                    "shop": {
-                      "type": "object",
-                      "properties": {
-                        "shopName": {
-                          "type": "string"
-                        },
-                        "slug": {
-                          "nullable": true,
-                          "type": "string"
-                        },
-                        "slotLabel": {
-                          "type": "string"
-                        },
-                        "avatarUrl": {
-                          "nullable": true,
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "shopName",
-                        "slug",
-                        "slotLabel",
-                        "avatarUrl"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "items": {
+                    "booths": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "productId": {
+                          "id": {
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
-                          "name": {
+                          "orderNumber": {
                             "type": "string"
                           },
-                          "photoUrl": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slug": {
                             "nullable": true,
                             "type": "string"
                           },
-                          "unitPrice": {
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "avatarUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "photoUrl": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "unitPrice": {
+                                  "type": "number"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "lineTotal": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "productId",
+                                "name",
+                                "photoUrl",
+                                "unitPrice",
+                                "quantity",
+                                "lineTotal"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotal": {
                             "type": "number"
                           },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                          "declineReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "out_of_stock",
+                              "sold_at_booth",
+                              "closing_soon",
+                              "cannot_hand_over",
+                              "other"
+                            ]
                           },
-                          "lineTotal": {
-                            "type": "number"
+                          "declineNote": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "cancelReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "canceledBy": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "consumer",
+                              "vendor",
+                              "staff",
+                              "system"
+                            ]
+                          },
+                          "failReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refund": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "amount": {
+                                "type": "number"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "due",
+                                  "refunded"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "amount",
+                              "status"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
-                          "productId",
-                          "name",
-                          "photoUrl",
-                          "unitPrice",
-                          "quantity",
-                          "lineTotal"
+                          "id",
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slug",
+                          "slotLabel",
+                          "avatarUrl",
+                          "items",
+                          "subtotal",
+                          "declineReason",
+                          "declineNote",
+                          "cancelReason",
+                          "canceledBy",
+                          "failReason",
+                          "refund"
                         ],
                         "additionalProperties": false
                       }
@@ -50443,21 +51069,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "declineReason": {
-                      "nullable": true,
-                      "type": "string",
-                      "enum": [
-                        "out_of_stock",
-                        "sold_at_booth",
-                        "closing_soon",
-                        "cannot_hand_over",
-                        "other"
-                      ]
-                    },
-                    "declineNote": {
-                      "nullable": true,
-                      "type": "string"
-                    },
                     "cancelReason": {
                       "nullable": true,
                       "type": "string"
@@ -50480,6 +51091,10 @@
                       "type": "string"
                     },
                     "acceptBy": {
+                      "type": "string"
+                    },
+                    "paymentOpenedAt": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "payBy": {
@@ -50546,6 +51161,22 @@
                       ],
                       "additionalProperties": false
                     },
+                    "refunds": {
+                      "type": "object",
+                      "properties": {
+                        "due": {
+                          "type": "number"
+                        },
+                        "refunded": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "due",
+                        "refunded"
+                      ],
+                      "additionalProperties": false
+                    },
                     "delivery": {
                       "nullable": true,
                       "type": "object",
@@ -50606,21 +51237,19 @@
                     "number",
                     "status",
                     "event",
-                    "shop",
-                    "items",
+                    "booths",
                     "subtotal",
                     "deliveryFee",
                     "deliveryDistanceKm",
                     "total",
                     "currency",
                     "dropoff",
-                    "declineReason",
-                    "declineNote",
                     "cancelReason",
                     "canceledBy",
                     "failReason",
                     "placedAt",
                     "acceptBy",
+                    "paymentOpenedAt",
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
@@ -50629,6 +51258,7 @@
                     "canCancel",
                     "canPay",
                     "payment",
+                    "refunds",
                     "delivery"
                   ],
                   "additionalProperties": false
@@ -50928,6 +51558,20 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "waitingForOtherBooths": {
+                            "type": "boolean"
+                          },
+                          "paymentOpensBy": {
+                            "type": "string"
+                          },
+                          "boothCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "canFailHandover": {
+                            "type": "boolean"
+                          },
                           "serverTime": {
                             "type": "string"
                           },
@@ -51032,6 +51676,10 @@
                           "payBy",
                           "payExtendedAt",
                           "paidAt",
+                          "waitingForOtherBooths",
+                          "paymentOpensBy",
+                          "boothCount",
+                          "canFailHandover",
                           "serverTime",
                           "history",
                           "delivery"
@@ -51296,6 +51944,20 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "waitingForOtherBooths": {
+                      "type": "boolean"
+                    },
+                    "paymentOpensBy": {
+                      "type": "string"
+                    },
+                    "boothCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canFailHandover": {
+                      "type": "boolean"
+                    },
                     "serverTime": {
                       "type": "string"
                     },
@@ -51400,6 +52062,10 @@
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
+                    "waitingForOtherBooths",
+                    "paymentOpensBy",
+                    "boothCount",
+                    "canFailHandover",
                     "serverTime",
                     "history",
                     "delivery"
@@ -51653,6 +52319,20 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "waitingForOtherBooths": {
+                      "type": "boolean"
+                    },
+                    "paymentOpensBy": {
+                      "type": "string"
+                    },
+                    "boothCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canFailHandover": {
+                      "type": "boolean"
+                    },
                     "serverTime": {
                       "type": "string"
                     },
@@ -51757,6 +52437,10 @@
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
+                    "waitingForOtherBooths",
+                    "paymentOpensBy",
+                    "boothCount",
+                    "canFailHandover",
                     "serverTime",
                     "history",
                     "delivery"
@@ -52039,6 +52723,20 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "waitingForOtherBooths": {
+                      "type": "boolean"
+                    },
+                    "paymentOpensBy": {
+                      "type": "string"
+                    },
+                    "boothCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canFailHandover": {
+                      "type": "boolean"
+                    },
                     "serverTime": {
                       "type": "string"
                     },
@@ -52143,6 +52841,10 @@
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
+                    "waitingForOtherBooths",
+                    "paymentOpensBy",
+                    "boothCount",
+                    "canFailHandover",
                     "serverTime",
                     "history",
                     "delivery"
@@ -52416,6 +53118,20 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "waitingForOtherBooths": {
+                      "type": "boolean"
+                    },
+                    "paymentOpensBy": {
+                      "type": "string"
+                    },
+                    "boothCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canFailHandover": {
+                      "type": "boolean"
+                    },
                     "serverTime": {
                       "type": "string"
                     },
@@ -52520,6 +53236,405 @@
                     "payBy",
                     "payExtendedAt",
                     "paidAt",
+                    "waitingForOtherBooths",
+                    "paymentOpensBy",
+                    "boothCount",
+                    "canFailHandover",
+                    "serverTime",
+                    "history",
+                    "delivery"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "VendorOrders"
+        ]
+      }
+    },
+    "/api/vendor/orders/{id}/cannot-hand-over": {
+      "post": {
+        "operationId": "VendorOrdersController_cannotHandOver",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "number": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "placed",
+                        "accepted",
+                        "declined",
+                        "expired",
+                        "canceled",
+                        "paid",
+                        "payment_expired",
+                        "completed",
+                        "failed"
+                      ]
+                    },
+                    "event": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "slug",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "slotLabel": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "photoUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "unitPrice": {
+                            "type": "number"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "lineTotal": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "name",
+                          "photoUrl",
+                          "unitPrice",
+                          "quantity",
+                          "lineTotal"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "subtotal": {
+                      "type": "number"
+                    },
+                    "commissionRate": {
+                      "type": "number"
+                    },
+                    "commissionAmount": {
+                      "type": "number"
+                    },
+                    "vendorAmount": {
+                      "type": "number"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "recipientFirstName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "recipientPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "dropoffBarangay": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "dropoffCity": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "declineReason": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "out_of_stock",
+                        "sold_at_booth",
+                        "closing_soon",
+                        "cannot_hand_over",
+                        "other"
+                      ]
+                    },
+                    "declineNote": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "cancelReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "canceledBy": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": [
+                        "consumer",
+                        "vendor",
+                        "staff",
+                        "system"
+                      ]
+                    },
+                    "failReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "placedAt": {
+                      "type": "string"
+                    },
+                    "acceptBy": {
+                      "type": "string"
+                    },
+                    "payBy": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "payExtendedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "paidAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "waitingForOtherBooths": {
+                      "type": "boolean"
+                    },
+                    "paymentOpensBy": {
+                      "type": "string"
+                    },
+                    "boothCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canFailHandover": {
+                      "type": "boolean"
+                    },
+                    "serverTime": {
+                      "type": "string"
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "placed",
+                              "accepted",
+                              "declined",
+                              "expired",
+                              "canceled",
+                              "paid",
+                              "payment_expired",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "delivery": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "booking",
+                            "booked",
+                            "rider_assigned",
+                            "picked_up",
+                            "delivered",
+                            "needs_staff",
+                            "canceled",
+                            "failed"
+                          ]
+                        },
+                        "riderName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "riderPhone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "vehiclePlate": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "riderAssignedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "riderName",
+                        "riderPhone",
+                        "vehiclePlate",
+                        "riderAssignedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "event",
+                    "slotLabel",
+                    "items",
+                    "subtotal",
+                    "commissionRate",
+                    "commissionAmount",
+                    "vendorAmount",
+                    "currency",
+                    "recipientFirstName",
+                    "recipientPhone",
+                    "dropoffBarangay",
+                    "dropoffCity",
+                    "declineReason",
+                    "declineNote",
+                    "cancelReason",
+                    "canceledBy",
+                    "failReason",
+                    "placedAt",
+                    "acceptBy",
+                    "payBy",
+                    "payExtendedAt",
+                    "paidAt",
+                    "waitingForOtherBooths",
+                    "paymentOpensBy",
+                    "boothCount",
+                    "canFailHandover",
                     "serverTime",
                     "history",
                     "delivery"
@@ -52683,6 +53798,417 @@
         },
         "tags": [
           "VendorOrders"
+        ]
+      }
+    },
+    "/api/admin/orders/{id}/booths/{orderId}/fail": {
+      "post": {
+        "operationId": "AdminOrdersController_failBooth",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminOrders"
+        ]
+      }
+    },
+    "/api/admin/refunds": {
+      "get": {
+        "operationId": "AdminOrdersController_refunds",
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "due",
+              "type": "string",
+              "enum": [
+                "due",
+                "refunded"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "refunds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "booth_failed",
+                              "delivery_failed",
+                              "late_payment"
+                            ]
+                          },
+                          "amount": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "due",
+                              "refunded"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "marketOrderId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "marketOrderNumber": {
+                            "type": "string"
+                          },
+                          "orderNumber": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "shopName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "eventName": {
+                            "type": "string"
+                          },
+                          "consumerName": {
+                            "type": "string"
+                          },
+                          "paymentMethod": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "refundedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "refundedByName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "note": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "amount",
+                          "status",
+                          "reason",
+                          "marketOrderId",
+                          "marketOrderNumber",
+                          "orderNumber",
+                          "shopName",
+                          "eventName",
+                          "consumerName",
+                          "paymentMethod",
+                          "createdAt",
+                          "refundedAt",
+                          "refundedByName",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "refunds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminOrders"
+        ]
+      }
+    },
+    "/api/admin/refunds/{id}/record": {
+      "post": {
+        "operationId": "AdminOrdersController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "AdminOrders"
         ]
       }
     },
@@ -53214,6 +54740,65 @@
                       ],
                       "additionalProperties": false
                     },
+                    "stops": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderNumber": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "vendorName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "vendorPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slotLabel",
+                          "vendorName",
+                          "vendorPhone",
+                          "items"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "dropoff": {
                       "nullable": true,
                       "type": "object",
@@ -53350,6 +54935,7 @@
                     "serverTime",
                     "order",
                     "pickup",
+                    "stops",
                     "dropoff",
                     "events"
                   ],
@@ -53908,6 +55494,65 @@
                       ],
                       "additionalProperties": false
                     },
+                    "stops": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderNumber": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "shopName": {
+                            "type": "string"
+                          },
+                          "slotLabel": {
+                            "type": "string"
+                          },
+                          "vendorName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "vendorPhone": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "orderNumber",
+                          "status",
+                          "shopName",
+                          "slotLabel",
+                          "vendorName",
+                          "vendorPhone",
+                          "items"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "dropoff": {
                       "nullable": true,
                       "type": "object",
@@ -54044,6 +55689,7 @@
                     "serverTime",
                     "order",
                     "pickup",
+                    "stops",
                     "dropoff",
                     "events"
                   ],

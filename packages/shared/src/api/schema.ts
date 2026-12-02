@@ -1668,6 +1668,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vendor/orders/{id}/cannot-hand-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VendorOrdersController_cannotHandOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vendor/ordering": {
         parameters: {
             query?: never;
@@ -1678,6 +1694,54 @@ export interface paths {
         get?: never;
         put: operations["VendorOrdersController_ordering"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{id}/booths/{orderId}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminOrdersController_failBooth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminOrdersController_refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/refunds/{id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminOrdersController_record"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14849,8 +14913,6 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: uuid */
-                    vendorProfileId: string;
-                    /** Format: uuid */
                     addressId?: string;
                     items?: {
                         /** Format: uuid */
@@ -14882,6 +14944,22 @@ export interface operations {
                             unitPrice: number;
                             quantity: number;
                             lineTotal: number;
+                        }[];
+                        booths?: {
+                            /** Format: uuid */
+                            vendorProfileId: string;
+                            shopName: string;
+                            slotLabel: string;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
                         }[];
                         subtotal?: number;
                         total?: number | null;
@@ -14920,8 +14998,6 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: uuid */
-                    vendorProfileId: string;
-                    /** Format: uuid */
                     addressId: string;
                     items: {
                         /** Format: uuid */
@@ -14944,25 +15020,43 @@ export interface operations {
                         id: string;
                         number: string;
                         /** @enum {string} */
-                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                         event: {
                             slug: string;
                             name: string;
                         };
-                        shop: {
+                        booths: {
+                            /** Format: uuid */
+                            id: string;
+                            orderNumber: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                             shopName: string;
                             slug: string | null;
                             slotLabel: string;
                             avatarUrl: string | null;
-                        };
-                        items: {
-                            /** Format: uuid */
-                            productId: string;
-                            name: string;
-                            photoUrl: string | null;
-                            unitPrice: number;
-                            quantity: number;
-                            lineTotal: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            refund: {
+                                amount: number;
+                                /** @enum {string} */
+                                status: "due" | "refunded";
+                            } | null;
                         }[];
                         subtotal: number;
                         deliveryFee: number;
@@ -14979,15 +15073,13 @@ export interface operations {
                             city: string;
                             notes: string | null;
                         } | null;
-                        /** @enum {string|null} */
-                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                        declineNote: string | null;
                         cancelReason: string | null;
                         /** @enum {string|null} */
                         canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                         failReason: string | null;
                         placedAt: string;
                         acceptBy: string;
+                        paymentOpenedAt: string | null;
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
@@ -15003,6 +15095,10 @@ export interface operations {
                             method: string | null;
                             paidAt: string | null;
                         } | null;
+                        refunds: {
+                            due: number;
+                            refunded: number;
+                        };
                         delivery: {
                             /** @enum {string} */
                             status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15056,25 +15152,43 @@ export interface operations {
                             id: string;
                             number: string;
                             /** @enum {string} */
-                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                             event: {
                                 slug: string;
                                 name: string;
                             };
-                            shop: {
+                            booths: {
+                                /** Format: uuid */
+                                id: string;
+                                orderNumber: string;
+                                /** @enum {string} */
+                                status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                                 shopName: string;
                                 slug: string | null;
                                 slotLabel: string;
                                 avatarUrl: string | null;
-                            };
-                            items: {
-                                /** Format: uuid */
-                                productId: string;
-                                name: string;
-                                photoUrl: string | null;
-                                unitPrice: number;
-                                quantity: number;
-                                lineTotal: number;
+                                items: {
+                                    /** Format: uuid */
+                                    productId: string;
+                                    name: string;
+                                    photoUrl: string | null;
+                                    unitPrice: number;
+                                    quantity: number;
+                                    lineTotal: number;
+                                }[];
+                                subtotal: number;
+                                /** @enum {string|null} */
+                                declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                                declineNote: string | null;
+                                cancelReason: string | null;
+                                /** @enum {string|null} */
+                                canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                                failReason: string | null;
+                                refund: {
+                                    amount: number;
+                                    /** @enum {string} */
+                                    status: "due" | "refunded";
+                                } | null;
                             }[];
                             subtotal: number;
                             deliveryFee: number;
@@ -15091,15 +15205,13 @@ export interface operations {
                                 city: string;
                                 notes: string | null;
                             } | null;
-                            /** @enum {string|null} */
-                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                            declineNote: string | null;
                             cancelReason: string | null;
                             /** @enum {string|null} */
                             canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                             failReason: string | null;
                             placedAt: string;
                             acceptBy: string;
+                            paymentOpenedAt: string | null;
                             payBy: string | null;
                             payExtendedAt: string | null;
                             paidAt: string | null;
@@ -15115,6 +15227,10 @@ export interface operations {
                                 method: string | null;
                                 paidAt: string | null;
                             } | null;
+                            refunds: {
+                                due: number;
+                                refunded: number;
+                            };
                             delivery: {
                                 /** @enum {string} */
                                 status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15169,25 +15285,43 @@ export interface operations {
                         id: string;
                         number: string;
                         /** @enum {string} */
-                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                         event: {
                             slug: string;
                             name: string;
                         };
-                        shop: {
+                        booths: {
+                            /** Format: uuid */
+                            id: string;
+                            orderNumber: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                             shopName: string;
                             slug: string | null;
                             slotLabel: string;
                             avatarUrl: string | null;
-                        };
-                        items: {
-                            /** Format: uuid */
-                            productId: string;
-                            name: string;
-                            photoUrl: string | null;
-                            unitPrice: number;
-                            quantity: number;
-                            lineTotal: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            refund: {
+                                amount: number;
+                                /** @enum {string} */
+                                status: "due" | "refunded";
+                            } | null;
                         }[];
                         subtotal: number;
                         deliveryFee: number;
@@ -15204,15 +15338,13 @@ export interface operations {
                             city: string;
                             notes: string | null;
                         } | null;
-                        /** @enum {string|null} */
-                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                        declineNote: string | null;
                         cancelReason: string | null;
                         /** @enum {string|null} */
                         canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                         failReason: string | null;
                         placedAt: string;
                         acceptBy: string;
+                        paymentOpenedAt: string | null;
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
@@ -15228,6 +15360,10 @@ export interface operations {
                             method: string | null;
                             paidAt: string | null;
                         } | null;
+                        refunds: {
+                            due: number;
+                            refunded: number;
+                        };
                         delivery: {
                             /** @enum {string} */
                             status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15281,25 +15417,43 @@ export interface operations {
                         id: string;
                         number: string;
                         /** @enum {string} */
-                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                         event: {
                             slug: string;
                             name: string;
                         };
-                        shop: {
+                        booths: {
+                            /** Format: uuid */
+                            id: string;
+                            orderNumber: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                             shopName: string;
                             slug: string | null;
                             slotLabel: string;
                             avatarUrl: string | null;
-                        };
-                        items: {
-                            /** Format: uuid */
-                            productId: string;
-                            name: string;
-                            photoUrl: string | null;
-                            unitPrice: number;
-                            quantity: number;
-                            lineTotal: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            refund: {
+                                amount: number;
+                                /** @enum {string} */
+                                status: "due" | "refunded";
+                            } | null;
                         }[];
                         subtotal: number;
                         deliveryFee: number;
@@ -15316,15 +15470,13 @@ export interface operations {
                             city: string;
                             notes: string | null;
                         } | null;
-                        /** @enum {string|null} */
-                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                        declineNote: string | null;
                         cancelReason: string | null;
                         /** @enum {string|null} */
                         canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                         failReason: string | null;
                         placedAt: string;
                         acceptBy: string;
+                        paymentOpenedAt: string | null;
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
@@ -15340,6 +15492,10 @@ export interface operations {
                             method: string | null;
                             paidAt: string | null;
                         } | null;
+                        refunds: {
+                            due: number;
+                            refunded: number;
+                        };
                         delivery: {
                             /** @enum {string} */
                             status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15433,25 +15589,43 @@ export interface operations {
                         id: string;
                         number: string;
                         /** @enum {string} */
-                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                         event: {
                             slug: string;
                             name: string;
                         };
-                        shop: {
+                        booths: {
+                            /** Format: uuid */
+                            id: string;
+                            orderNumber: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                             shopName: string;
                             slug: string | null;
                             slotLabel: string;
                             avatarUrl: string | null;
-                        };
-                        items: {
-                            /** Format: uuid */
-                            productId: string;
-                            name: string;
-                            photoUrl: string | null;
-                            unitPrice: number;
-                            quantity: number;
-                            lineTotal: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            refund: {
+                                amount: number;
+                                /** @enum {string} */
+                                status: "due" | "refunded";
+                            } | null;
                         }[];
                         subtotal: number;
                         deliveryFee: number;
@@ -15468,15 +15642,13 @@ export interface operations {
                             city: string;
                             notes: string | null;
                         } | null;
-                        /** @enum {string|null} */
-                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                        declineNote: string | null;
                         cancelReason: string | null;
                         /** @enum {string|null} */
                         canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                         failReason: string | null;
                         placedAt: string;
                         acceptBy: string;
+                        paymentOpenedAt: string | null;
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
@@ -15492,6 +15664,10 @@ export interface operations {
                             method: string | null;
                             paidAt: string | null;
                         } | null;
+                        refunds: {
+                            due: number;
+                            refunded: number;
+                        };
                         delivery: {
                             /** @enum {string} */
                             status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15545,25 +15721,43 @@ export interface operations {
                         id: string;
                         number: string;
                         /** @enum {string} */
-                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        status: "waiting" | "awaiting_payment" | "paid" | "completed" | "failed" | "unfulfilled" | "canceled" | "payment_expired";
                         event: {
                             slug: string;
                             name: string;
                         };
-                        shop: {
+                        booths: {
+                            /** Format: uuid */
+                            id: string;
+                            orderNumber: string;
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
                             shopName: string;
                             slug: string | null;
                             slotLabel: string;
                             avatarUrl: string | null;
-                        };
-                        items: {
-                            /** Format: uuid */
-                            productId: string;
-                            name: string;
-                            photoUrl: string | null;
-                            unitPrice: number;
-                            quantity: number;
-                            lineTotal: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                name: string;
+                                photoUrl: string | null;
+                                unitPrice: number;
+                                quantity: number;
+                                lineTotal: number;
+                            }[];
+                            subtotal: number;
+                            /** @enum {string|null} */
+                            declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                            declineNote: string | null;
+                            cancelReason: string | null;
+                            /** @enum {string|null} */
+                            canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                            failReason: string | null;
+                            refund: {
+                                amount: number;
+                                /** @enum {string} */
+                                status: "due" | "refunded";
+                            } | null;
                         }[];
                         subtotal: number;
                         deliveryFee: number;
@@ -15580,15 +15774,13 @@ export interface operations {
                             city: string;
                             notes: string | null;
                         } | null;
-                        /** @enum {string|null} */
-                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
-                        declineNote: string | null;
                         cancelReason: string | null;
                         /** @enum {string|null} */
                         canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
                         failReason: string | null;
                         placedAt: string;
                         acceptBy: string;
+                        paymentOpenedAt: string | null;
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
@@ -15604,6 +15796,10 @@ export interface operations {
                             method: string | null;
                             paidAt: string | null;
                         } | null;
+                        refunds: {
+                            due: number;
+                            refunded: number;
+                        };
                         delivery: {
                             /** @enum {string} */
                             status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
@@ -15705,6 +15901,10 @@ export interface operations {
                             payBy: string | null;
                             payExtendedAt: string | null;
                             paidAt: string | null;
+                            waitingForOtherBooths: boolean;
+                            paymentOpensBy: string;
+                            boothCount: number;
+                            canFailHandover: boolean;
                             serverTime: string;
                             history: {
                                 /** @enum {string} */
@@ -15801,6 +16001,10 @@ export interface operations {
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
+                        waitingForOtherBooths: boolean;
+                        paymentOpensBy: string;
+                        boothCount: number;
+                        canFailHandover: boolean;
                         serverTime: string;
                         history: {
                             /** @enum {string} */
@@ -15896,6 +16100,10 @@ export interface operations {
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
+                        waitingForOtherBooths: boolean;
+                        paymentOpensBy: string;
+                        boothCount: number;
+                        canFailHandover: boolean;
                         serverTime: string;
                         history: {
                             /** @enum {string} */
@@ -15999,6 +16207,10 @@ export interface operations {
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
+                        waitingForOtherBooths: boolean;
+                        paymentOpensBy: string;
+                        boothCount: number;
+                        canFailHandover: boolean;
                         serverTime: string;
                         history: {
                             /** @enum {string} */
@@ -16100,6 +16312,115 @@ export interface operations {
                         payBy: string | null;
                         payExtendedAt: string | null;
                         paidAt: string | null;
+                        waitingForOtherBooths: boolean;
+                        paymentOpensBy: string;
+                        boothCount: number;
+                        canFailHandover: boolean;
+                        serverTime: string;
+                        history: {
+                            /** @enum {string} */
+                            status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                            at: string;
+                        }[];
+                        delivery: {
+                            /** @enum {string} */
+                            status: "pending" | "booking" | "booked" | "rider_assigned" | "picked_up" | "delivered" | "needs_staff" | "canceled" | "failed";
+                            riderName: string | null;
+                            riderPhone: string | null;
+                            vehiclePlate: string | null;
+                            riderAssignedAt: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_cannotHandOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        number: string;
+                        /** @enum {string} */
+                        status: "placed" | "accepted" | "declined" | "expired" | "canceled" | "paid" | "payment_expired" | "completed" | "failed";
+                        event: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            name: string;
+                        };
+                        slotLabel: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            photoUrl: string | null;
+                            unitPrice: number;
+                            quantity: number;
+                            lineTotal: number;
+                        }[];
+                        subtotal: number;
+                        commissionRate: number;
+                        commissionAmount: number;
+                        vendorAmount: number;
+                        currency: string;
+                        recipientFirstName: string | null;
+                        recipientPhone: string | null;
+                        dropoffBarangay: string | null;
+                        dropoffCity: string | null;
+                        /** @enum {string|null} */
+                        declineReason: "out_of_stock" | "sold_at_booth" | "closing_soon" | "cannot_hand_over" | "other" | null;
+                        declineNote: string | null;
+                        cancelReason: string | null;
+                        /** @enum {string|null} */
+                        canceledBy: "consumer" | "vendor" | "staff" | "system" | null;
+                        failReason: string | null;
+                        placedAt: string;
+                        acceptBy: string;
+                        payBy: string | null;
+                        payExtendedAt: string | null;
+                        paidAt: string | null;
+                        waitingForOtherBooths: boolean;
+                        paymentOpensBy: string;
+                        boothCount: number;
+                        canFailHandover: boolean;
                         serverTime: string;
                         history: {
                             /** @enum {string} */
@@ -16160,6 +16481,162 @@ export interface operations {
                 content: {
                     "application/json": {
                         ordersEnabledAt: string | null;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminOrdersController_failBooth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminOrdersController_refunds: {
+        parameters: {
+            query?: {
+                view?: "due" | "refunded";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refunds: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "booth_failed" | "delivery_failed" | "late_payment";
+                            amount: number;
+                            /** @enum {string} */
+                            status: "due" | "refunded";
+                            reason: string;
+                            /** Format: uuid */
+                            marketOrderId: string;
+                            marketOrderNumber: string;
+                            orderNumber: string | null;
+                            shopName: string | null;
+                            eventName: string;
+                            consumerName: string;
+                            paymentMethod: string | null;
+                            createdAt: string;
+                            refundedAt: string | null;
+                            refundedByName: string | null;
+                            note: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminOrdersController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
                     };
                 };
             };
@@ -16354,6 +16831,18 @@ export interface operations {
                             mapsUrl?: string | null;
                             entryNotes?: string | null;
                         } | null;
+                        stops: {
+                            orderNumber: string;
+                            status: string;
+                            shopName: string;
+                            slotLabel: string;
+                            vendorName: string | null;
+                            vendorPhone: string | null;
+                            items: {
+                                name: string;
+                                quantity: number;
+                            }[];
+                        }[];
                         dropoff: {
                             recipientName: string;
                             phone?: string | null;
@@ -16516,6 +17005,18 @@ export interface operations {
                             mapsUrl?: string | null;
                             entryNotes?: string | null;
                         } | null;
+                        stops: {
+                            orderNumber: string;
+                            status: string;
+                            shopName: string;
+                            slotLabel: string;
+                            vendorName: string | null;
+                            vendorPhone: string | null;
+                            items: {
+                                name: string;
+                                quantity: number;
+                            }[];
+                        }[];
                         dropoff: {
                             recipientName: string;
                             phone?: string | null;
