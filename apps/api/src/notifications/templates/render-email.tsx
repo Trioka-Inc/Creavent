@@ -597,6 +597,37 @@ const templates = {
       </>
     ),
   },
+  // Every booth answered, or the time ran out, and at least one accepted (05 §8.2). One email for the whole basket.
+  market_order_payable: {
+    payload: orderBase.extend({ booths: z.array(z.object({ shopName: z.string(), answer: z.string() })), total: z.string(), payBy: z.string() }),
+    subject: (p: { orderNumber: string; payBy: string }) => `${p.orderNumber} is ready to pay: pay by ${p.payBy}`,
+    body: (p: { name: string; orderNumber: string; booths: { shopName: string; answer: string }[]; total: string; payBy: string; url: string }) => (
+      <>
+        <Heading>Your order is ready to pay</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <InfoBox label={p.orderNumber} lines={p.booths.map((b) => `${b.shopName}: ${b.answer}`)} />
+        <Paragraph>
+          You pay only for the booths that accepted, with one delivery fee. Total {p.total}. Pay by {p.payBy}, or the order ends
+          and nothing is charged.
+        </Paragraph>
+        <ActionButton href={p.url}>{`Pay ${p.total}`}</ActionButton>
+        <Note last>{TEST_PAYMENT}</Note>
+      </>
+    ),
+  },
+  market_order_unfulfilled: {
+    payload: orderBase.extend({ booths: z.array(z.object({ shopName: z.string(), answer: z.string() })), shopUrl: z.string() }),
+    subject: (p: { orderNumber: string }) => `None of the booths could take ${p.orderNumber}`,
+    body: (p: { name: string; orderNumber: string; booths: { shopName: string; answer: string }[]; shopUrl: string }) => (
+      <>
+        <Heading>None of the booths could take your order</Heading>
+        <Paragraph>Hi {firstName(p.name)},</Paragraph>
+        <InfoBox label={p.orderNumber} lines={p.booths.map((b) => `${b.shopName}: ${b.answer}`)} />
+        <Paragraph>Nothing was charged. You can order again while ordering is open.</Paragraph>
+        <ActionButton href={p.shopUrl}>Back to the market</ActionButton>
+      </>
+    ),
+  },
   // ─── Delivery (02 §5). No phone number or address in a payload (01 §7): the order page has Call rider. ───
   delivery_rider_assigned: {
     payload: orderBase.extend({ audience: audience, riderName: z.string(), vehiclePlate: z.string().nullable(), slotLabel: z.string().nullable() }),

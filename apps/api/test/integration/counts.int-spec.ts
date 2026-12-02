@@ -171,29 +171,32 @@ describe('counts (B7)', () => {
       await prisma.vendorProfile.update({ where: { id: riverside.vendor.profile.id }, data: { shopName: 'Kalye Kicks' } });
       await readyEvent(prisma, market.organizer.profile.id, { status: 'draft', slotPriceVisibility: 'approved_vendors' });
 
-      const order = async (m: LiveMarket, status: OrderStatus, data: Prisma.OrderUncheckedUpdateInput = {}) => {
+      // The booth order and its market order (05 §4.1): payment, the fee and the distance sit on the market order.
+      const order = async (m: LiveMarket, status: OrderStatus, data: Prisma.OrderUncheckedUpdateInput = {}, shared: Prisma.MarketOrderUncheckedUpdateInput = {}) => {
         const o = await createOrder(prisma, m, consumer.user.id, { status, placedAt: at(0) });
+        await prisma.marketOrder.update({ where: { id: o.marketOrderId }, data: { placedAt: at(0), ...shared } });
         return prisma.order.update({ where: { id: o.id }, data });
       };
-      const paid = (answer: number, pay: number) => ({ acceptedAt: at(answer), payBy: at(answer + 600), paidAt: at(pay) });
-      const delivery = (orderId: string, data: Omit<Prisma.DeliveryUncheckedCreateInput, 'orderId'>) =>
-        prisma.delivery.create({ data: { orderId, quoteAmount: 65, ...data } });
+      const paid = (answer: number, pay: number) => ({ acceptedAt: at(answer), paidAt: at(pay) });
+      const paidMarket = (answer: number, pay: number) => ({ paymentOpenedAt: at(answer), payBy: at(answer + 600), paidAt: at(pay) });
+      const delivery = (marketOrderId: string, data: Omit<Prisma.DeliveryUncheckedCreateInput, 'marketOrderId'>) =>
+        prisma.delivery.create({ data: { marketOrderId, quoteAmount: 65, ...data } });
 
-      const a = await order(market, 'completed', { ...paid(60, 100), completedAt: at(900) });
+      const a = await order(market, 'completed', { ...paid(60, 100), completedAt: at(900) }, paidMarket(60, 100));
       await order(market, 'declined', { declinedAt: at(120) });
       await order(market, 'expired', { expiredAt: at(300) });
       await order(market, 'placed');
       await order(market, 'canceled', { canceledAt: at(200) });
       // Paid first: the database wants the reason with the failed status.
-      const f = await order(market, 'paid', { status: 'failed', ...paid(180, 200), subtotal: 850, total: 915, commissionAmount: 85, failedAt: at(1200), failReason: 'Not delivered' });
-      const g = await order(market, 'paid', paid(30, 40));
-      const h = await order(riverside, 'completed', { ...paid(90, 120), deliveryDistanceKm: 1.5, deliveryFee: 50, total: 1300, completedAt: at(1000) });
+      const f = await order(market, 'paid', { status: 'failed', ...paid(180, 200), subtotal: 850, commissionAmount: 85, failedAt: at(1200), failReason: 'Not delivered' }, paidMarket(180, 200));
+      const g = await order(market, 'paid', paid(30, 40), paidMarket(30, 40));
+      const h = await order(riverside, 'completed', { ...paid(90, 120), completedAt: at(1000) }, { ...paidMarket(90, 120), deliveryDistanceKm: 1.5, deliveryFee: 50 });
 
       const staffBooked = { provider: 'staff_maxim' as const, events: { create: [{ kind: 'job' as const, fromStatus: 'pending' as const, toStatus: 'needs_staff' as const }] } };
-      await delivery(a.id, { ...staffBooked, status: 'delivered', fareAmount: 82.5, bookedAt: at(150), riderAssignedAt: at(400), deliveredAt: at(900) });
-      await delivery(f.id, { ...staffBooked, status: 'failed', fareAmount: 70, bookedAt: at(250), riderAssignedAt: at(800), failedAt: at(1200) });
-      await delivery(g.id, { provider: 'grabexpress', status: 'booked', fareAmount: 60, bookedAt: at(60) });
-      await delivery(h.id, { ...staffBooked, status: 'delivered', quoteAmount: 50, fareAmount: 45, bookedAt: at(200), riderAssignedAt: at(570), deliveredAt: at(1000) });
+      await delivery(a.marketOrderId, { ...staffBooked, status: 'delivered', fareAmount: 82.5, bookedAt: at(150), riderAssignedAt: at(400), deliveredAt: at(900) });
+      await delivery(f.marketOrderId, { ...staffBooked, status: 'failed', fareAmount: 70, bookedAt: at(250), riderAssignedAt: at(800), failedAt: at(1200) });
+      await delivery(g.marketOrderId, { provider: 'grabexpress', status: 'booked', fareAmount: 60, bookedAt: at(60) });
+      await delivery(h.marketOrderId, { ...staffBooked, status: 'delivered', quoteAmount: 50, fareAmount: 45, bookedAt: at(200), riderAssignedAt: at(570), deliveredAt: at(1000) });
 
       const yesterday = new Date(`${manilaParts(new Date(Date.now() - 86_400_000)).date}T00:00:00Z`);
       const today = new Date(`${manilaParts(new Date()).date}T00:00:00Z`);
@@ -236,8 +239,8 @@ describe('counts (B7)', () => {
       expect(res.body.slotPrices).toEqual({ events: 2, approvedVendors: 1, share: 0.5 });
       // Delivered only, the latest first. The difference is the fare minus the fee: what Troika absorbs.
       expect(res.body.fees.deliveries).toEqual([
-        { orderNumber: 'ORD-0008', eventName: 'Riverside Night Market', distanceKm: 1.5, fee: 50, fare: 45 },
-        { orderNumber: 'ORD-0001', eventName: 'Kalachuchi Weekday Market', distanceKm: 3.46, fee: 65, fare: 82.5 },
+        { orderNumber: 'MKT-0008', eventName: 'Riverside Night Market', distanceKm: 1.5, fee: 50, fare: 45 },
+        { orderNumber: 'MKT-0001', eventName: 'Kalachuchi Weekday Market', distanceKm: 3.46, fee: 65, fare: 82.5 },
       ]);
       expect(res.body.fees.bands).toEqual([
         { label: 'Up to 2 km', deliveries: 1, averageFee: 50, averageFare: 45, averageDifference: -5 },

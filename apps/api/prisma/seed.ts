@@ -1723,19 +1723,70 @@ async function seedOrder(vendorProfileId: string, productNames: string[], state:
   // An accepted order has its pay_by and its payment record (01 §2.7, §2.9), as accept makes them.
   const acceptedAt = data.acceptedAt ? new Date(data.acceptedAt) : null;
   const paymentStatus = ({ accepted: 'pending', paid: 'paid', payment_expired: 'expired', canceled: 'expired' } as Record<string, 'pending' | 'paid' | 'expired'>)[data.status ?? ''];
+  const status = data.status ?? 'placed';
+  const marketStatus = ({ placed: 'waiting', accepted: 'awaiting_payment', declined: 'unfulfilled', expired: 'unfulfilled', canceled: 'canceled', paid: 'paid', payment_expired: 'payment_expired', completed: 'completed', failed: 'failed' } as const)[status];
+  const payBy = acceptedAt ? new Date(acceptedAt.getTime() + config.orderPayMinutes * 60_000) : null;
+  const acceptBy = new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000);
+  // One booth's market order (05 §4.1): what the booths share sits on it.
+  const marketOrder = await prisma.marketOrder.create({
+    data: {
+      eventId: liveMarket.id,
+      consumerUserId: consumer.id,
+      status: marketStatus,
+      deliveryFee: fee.fee,
+      deliveryDistanceKm: fee.distanceKm,
+      deliveryFeeBasis: 'formula',
+      dropoffSnapshot: {
+        label: address.label,
+        recipientName: address.recipientName,
+        phone: address.phone,
+        addressLine: address.addressLine,
+        landmark: address.landmark,
+        barangay: address.barangay,
+        city: address.city,
+        ...dropPin,
+        plusCode: address.plusCode,
+        mapsUrl: googleMapsUrl(dropPin.latitude, dropPin.longitude),
+        notes: address.notes,
+      },
+      courierConsentAt: placedAt,
+      placedAt,
+      acceptBy,
+      ...(acceptedAt ? { paymentOpenedAt: acceptedAt, payBy } : {}),
+      paidAt: data.paidAt ?? null,
+      canceledAt: data.canceledAt ?? null,
+      canceledBy: data.canceledBy ?? null,
+      cancelReason: data.cancelReason ?? null,
+      paymentExpiredAt: data.paymentExpiredAt ?? null,
+      unfulfilledAt: marketStatus === 'unfulfilled' ? (data.declinedAt ?? data.expiredAt ?? null) : null,
+      ...(acceptedAt && paymentStatus
+        ? { payment: { create: { amount: money.total, status: paymentStatus, ...(paymentStatus === 'paid' ? { paidAt: data.paidAt, method: 'paymaya' } : {}), ...(paymentStatus === 'expired' ? { expiredAt: data.paymentExpiredAt ?? data.canceledAt } : {}) } } }
+        : {}),
+      // A paid order's delivery waits for staff to book it in Maxim, as paying makes it (01 §3.2, B6).
+      ...(status === 'paid'
+        ? {
+            deliveries: {
+              create: {
+                provider: 'staff_maxim',
+                status: 'needs_staff',
+                quoteAmount: fee.fee,
+                events: { create: [{ kind: 'job', toStatus: 'pending', note: 'Created on payment' }, { kind: 'job', fromStatus: 'pending', toStatus: 'needs_staff' }] },
+              },
+            },
+          }
+        : {}),
+    },
+  });
   await prisma.order.create({
     data: {
+      marketOrderId: marketOrder.id,
       eventId: liveMarket.id,
       slotAssignmentId: assignment.id,
       vendorProfileId,
       consumerUserId: consumer.id,
       subtotal: money.subtotal,
-      deliveryFee: fee.fee,
-      deliveryDistanceKm: fee.distanceKm,
-      deliveryFeeBasis: 'formula',
       commissionRate: rate,
       commissionAmount: money.commissionAmount,
-      total: money.total,
       pickupSnapshot: {
         shopName: vendorRow.shopName,
         vendorName: vendorRow.user.fullName,
@@ -1753,41 +1804,10 @@ async function seedOrder(vendorProfileId: string, productNames: string[], state:
         mapsUrl: googleMapsUrl(venuePin.latitude, venuePin.longitude),
         entryNotes: liveMarket.ingressInfo,
       },
-      dropoffSnapshot: {
-        label: address.label,
-        recipientName: address.recipientName,
-        phone: address.phone,
-        addressLine: address.addressLine,
-        landmark: address.landmark,
-        barangay: address.barangay,
-        city: address.city,
-        ...dropPin,
-        plusCode: address.plusCode,
-        mapsUrl: googleMapsUrl(dropPin.latitude, dropPin.longitude),
-        notes: address.notes,
-      },
-      courierConsentAt: placedAt,
       placedAt,
-      acceptBy: new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000),
-      ...(acceptedAt ? { payBy: new Date(acceptedAt.getTime() + config.orderPayMinutes * 60_000) } : {}),
+      acceptBy,
       ...data,
-      ...(acceptedAt && paymentStatus
-        ? { payment: { create: { amount: money.total, status: paymentStatus, ...(paymentStatus === 'paid' ? { paidAt: data.paidAt, method: 'paymaya' } : {}), ...(paymentStatus === 'expired' ? { expiredAt: data.paymentExpiredAt ?? data.canceledAt } : {}) } } }
-        : {}),
       items: { create: products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: 1, lineTotal: money.lines[i]! })) },
-      // A paid order's delivery waits for staff to book it in Maxim, as paying makes it (01 §3.2, B6).
-      ...(data.status === 'paid'
-        ? {
-            deliveries: {
-              create: {
-                provider: 'staff_maxim',
-                status: 'needs_staff',
-                quoteAmount: fee.fee,
-                events: { create: [{ kind: 'job', toStatus: 'pending', note: 'Created on payment' }, { kind: 'job', fromStatus: 'pending', toStatus: 'needs_staff' }] },
-              },
-            },
-          }
-        : {}),
     },
   });
 }

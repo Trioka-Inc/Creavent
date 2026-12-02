@@ -1,8 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
-import { OutboxService } from '../../src/notifications/outbox.service.js';
-import { changeOrderStatus } from '../../src/orders/order-status.js';
 import { PublicRefreshService } from '../../src/public/public-refresh.service.js';
 import { agent, createTestApp, signInAs } from './app.js';
 import { createTestPrisma, resetDatabase } from './db.js';
@@ -62,7 +60,7 @@ describe('deliveries (staff_maxim)', () => {
     expect((await shopper.post(`/api/orders/${order.id}/pay`)).status).toBe(200);
     maya.pay(maya.last().id, 'card');
     expect((await shopper.post(`/api/orders/${order.id}/payment/check`)).body.status).toBe('paid');
-    const delivery = await prisma.delivery.findFirstOrThrow({ where: { orderId: order.id } });
+    const delivery = await prisma.delivery.findFirstOrThrow({ where: { marketOrderId: order.marketOrderId } });
     return { order, delivery, shopper };
   }
 
@@ -86,7 +84,7 @@ describe('deliveries (staff_maxim)', () => {
       ]);
       const [alert, ...more] = await emails('staff_alert');
       expect(more).toEqual([]);
-      expect(alert).toMatchObject({ toEmail: admin.email, relatedEntityId: order.id, payload: { reason: 'to_book', orderNumbers: ['ORD-0001'], url: `http://localhost:3100/admin/deliveries/${delivery.id}` } });
+      expect(alert).toMatchObject({ toEmail: admin.email, relatedEntityId: order.marketOrderId, payload: { reason: 'to_book', orderNumbers: ['MKT-0001'], url: `http://localhost:3100/admin/deliveries/${delivery.id}` } });
       // No audit row: no person paid it into needs_staff (01 §3.1).
       expect(await prisma.auditLog.count({ where: { entityType: 'delivery' } })).toBe(0);
     });
@@ -107,7 +105,7 @@ describe('deliveries (staff_maxim)', () => {
       const first = await paidOrder();
       const second = await paidOrder();
       const browser = await staff();
-      await prisma.order.update({ where: { id: second.order.id }, data: { paidAt: new Date(Date.now() - 60_000) } });
+      await prisma.marketOrder.update({ where: { id: second.order.marketOrderId }, data: { paidAt: new Date(Date.now() - 60_000) } });
 
       const needs = await browser.get('/api/admin/deliveries?view=needs_staff');
       expect(needs.status).toBe(200);
@@ -120,7 +118,7 @@ describe('deliveries (staff_maxim)', () => {
         lastError: null,
         riderName: null,
         dropoffBarangay: 'Matina Crossing',
-        order: { id: second.order.id, number: 'ORD-0002', paidAt: expect.any(String), shopName: "Lola's Ukay", slotLabel: 'A-01', eventName: market.event.name },
+        order: { id: second.order.marketOrderId, number: 'MKT-0002', paidAt: expect.any(String), shopName: "Lola's Ukay", slotLabel: 'A-01', eventName: market.event.name },
       });
 
       await act(browser, first.delivery.id, book);
@@ -140,7 +138,7 @@ describe('deliveries (staff_maxim)', () => {
         status: 'needs_staff',
         provider: 'staff_maxim',
         quoteAmount: 65,
-        order: { id: order.id, number: 'ORD-0001', subtotal: 1250, deliveryFee: 65, deliveryDistanceKm: 3.46, failReason: null, items: [{ name: 'Denim jacket', quantity: 1 }, { name: 'Vintage tote', quantity: 1 }] },
+        order: { id: order.marketOrderId, number: 'MKT-0001', subtotal: 1250, deliveryFee: 65, deliveryDistanceKm: 3.46, failReason: null, items: [{ name: 'Denim jacket', quantity: 1 }, { name: 'Vintage tote', quantity: 1 }] },
         pickup: { shopName: "Lola's Ukay", vendorName: 'Lola Reyes', vendorPhone: '+639000000002', slotLabel: 'A-01' },
         dropoff: { recipientName: 'Ana Reyes', phone: '+639000000003', landmark: 'Beside the green gate', latitude: 7.06, longitude: 125.59, mapsUrl: expect.stringContaining('7.06%2C125.59') },
         events: [
@@ -195,6 +193,7 @@ describe('deliveries (staff_maxim)', () => {
         ['delivery.assign_rider', 'delivery', { status: { from: 'booked', to: 'rider_assigned' } }],
         ['delivery.pick_up', 'delivery', { status: { from: 'rider_assigned', to: 'picked_up' } }],
         ['delivery.deliver', 'delivery', { status: { from: 'picked_up', to: 'delivered' } }],
+        ['market_order.complete', 'market_order', { status: { from: 'paid', to: 'completed' } }],
         ['order.complete', 'order', { status: { from: 'paid', to: 'completed' } }],
       ]);
       const log = await prisma.deliveryEvent.findMany({ where: { deliveryId: delivery.id, kind: 'staff_action' }, orderBy: { createdAt: 'asc' } });
@@ -276,20 +275,21 @@ describe('deliveries (staff_maxim)', () => {
       const res = await act(await staff(), delivery.id, { action: 'fail', from: 'needs_staff', note: 'No rider found' });
 
       expect(res.body).toMatchObject({ status: 'failed', lastError: 'No rider found', failedAt: expect.any(String), order: { failReason: 'No rider found' } });
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { payment: true } });
+      const row = await prisma.marketOrder.findUniqueOrThrow({ where: { id: order.marketOrderId }, include: { payment: true } });
       expect(row).toMatchObject({ status: 'failed', failReason: 'No rider found', failedAt: expect.any(Date) });
       // The test payment stays paid until staff record a refund (01 §3.3).
       expect(row.payment!.status).toBe('paid');
       const sent = await emails('order_failed');
       expect(sent.map((e) => [(e.payload as { audience: string }).audience, (e.payload as { reason: string }).reason])).toEqual(
         expect.arrayContaining([
-          ['consumer', 'No rider found'],
+          ['consumer', 'No rider found. Everything you paid will be refunded.'],
           ['vendor', 'No rider found'],
         ]),
       );
       expect(sent).toHaveLength(2);
       expect((await prisma.auditLog.findMany({ where: { actorUserId: admin.id }, orderBy: [{ createdAt: 'asc' }, { action: 'asc' }] })).map((a) => [a.action, a.reason])).toEqual([
         ['delivery.fail', 'No rider found'],
+        ['market_order.fail', 'No rider found'],
         ['order.fail', 'No rider found'],
       ]);
       expect((await shopper.get(`/api/orders/${order.id}`)).body).toMatchObject({ status: 'failed', failReason: 'No rider found', delivery: { status: 'failed' } });
@@ -357,14 +357,13 @@ describe('deliveries (staff_maxim)', () => {
     it('refuses a second active delivery for one order', async () => {
       const { order } = await paidOrder();
 
-      await expect(prisma.delivery.create({ data: { orderId: order.id, provider: 'staff_maxim', status: 'needs_staff' } })).rejects.toThrow(/deliveries_one_active_per_order_key|Unique constraint/);
+      await expect(prisma.delivery.create({ data: { marketOrderId: order.marketOrderId, provider: 'staff_maxim', status: 'needs_staff' } })).rejects.toThrow(/deliveries_one_active_per_order_key|Unique constraint/);
     });
 
-    it('closes an order as failed only once its delivery has ended, and only with a reason', async () => {
+    // A booth can fail while the delivery runs for the others (05 §5.3): the database still wants the reason.
+    it('closes an order as failed only with a reason', async () => {
       const { order } = await paidOrder();
-      const outbox = app.get(OutboxService);
 
-      await expect(prisma.$transaction((tx) => changeOrderStatus(tx, { outbox }, { orderId: order.id, from: 'paid', action: 'fail', actorUserId: admin.id, reason: 'x' }))).rejects.toThrow('Cancel or finish the delivery first');
       await expect(prisma.order.update({ where: { id: order.id }, data: { status: 'failed' } })).rejects.toThrow(/orders_fail_check/);
     });
   });

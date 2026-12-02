@@ -8,7 +8,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { OutboxService } from '../notifications/outbox.service.js';
 import { PaymentsService } from '../order-payments/payments.service.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
-import { changeOrderStatus } from './order-status.js';
+import { changeOrderStatus, failPaidBooth } from './order-status.js';
 import { orderInclude, toVendorOrder } from './order-views.js';
 import { eventWindow } from './ordering-window.js';
 
@@ -86,12 +86,13 @@ export class VendorOrdersService {
     return this.one(userId, id);
   }
 
-  // Before payment only, with a reason, for example "Accepted by mistake" (00 §4). An accepted order's
-  // checkout is ended at Maya first, so the customer can't pay it after the cancel (03 §2.5).
+  // Before payment only, with a reason, for example "Accepted by mistake" (00 §4). Once payment is open, the market
+  // order's checkout is ended at Maya first, so the customer can't pay the old total after the cancel (03 §2.5, 05 §4.4).
   async cancel(userId: string, id: string, reason: string) {
     const order = await this.own(this.prisma, (await vendorProfile(this.prisma, userId)).id, id);
-    if (order.status === 'accepted' && order.payment) {
-      const ended = await this.payments.endCheckout(order.payment.id);
+    const payment = order.marketOrder.payment;
+    if (order.status === 'accepted' && payment && order.marketOrder.status === 'awaiting_payment') {
+      const ended = await this.payments.endCheckout(payment.id);
       if (ended === 'paid') throw new ConflictException("The customer just paid, so this order can't be canceled");
       if (ended === 'in_progress') throw new ConflictException("The customer is paying right now, so the order can't be canceled. Try again in a few minutes.");
     }
@@ -99,6 +100,17 @@ export class VendorOrdersService {
       const vendor = await vendorProfile(tx, userId);
       const order = await this.own(tx, vendor.id, id);
       await changeOrderStatus(tx, { outbox: this.outbox }, { orderId: id, from: order.status, action: 'cancel', actorUserId: userId, canceledBy: 'vendor', reason });
+    });
+    return this.one(userId, id);
+  }
+
+  // "Can't hand it over" (05 §5.3): a paid order the rider hasn't picked up. The booth's goods are refunded, and the
+  // delivery carries on for the other booths.
+  async cannotHandOver(userId: string, id: string, reason: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const vendor = await vendorProfile(tx, userId);
+      const order = await this.own(tx, vendor.id, id);
+      await failPaidBooth(tx, this.outbox, order.id, userId, reason);
     });
     return this.one(userId, id);
   }

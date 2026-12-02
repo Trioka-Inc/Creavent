@@ -96,7 +96,20 @@ export const adminDeliverySchema = z.object({
     failReason: z.string().nullable(),
     items: z.array(z.object({ name: z.string(), quantity: z.number().int() })),
   }),
+  // The venue, from the first booth's snapshot: every booth shares it.
   pickup: pickupSchema.nullable(),
+  // Every booth the rider collects from, in slot label order (05 §8.1). A booth that failed is still listed.
+  stops: z.array(
+    z.object({
+      orderNumber: z.string(),
+      status: z.string(),
+      shopName: z.string(),
+      slotLabel: z.string(),
+      vendorName: z.string().nullable(),
+      vendorPhone: z.string().nullable(),
+      items: z.array(z.object({ name: z.string(), quantity: z.number().int() })),
+    }),
+  ),
   dropoff: dropoffSchema.nullable(),
   events: z.array(
     z.object({ id: z.uuid(), fromStatus: deliveryStatusSchema.nullable(), toStatus: deliveryStatusSchema.nullable(), actorName: z.string().nullable(), note: z.string().nullable(), createdAt: z.string() }),

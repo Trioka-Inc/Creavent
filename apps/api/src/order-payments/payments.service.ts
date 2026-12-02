@@ -30,9 +30,9 @@ export class PaymentsService {
     return { prisma: this.prisma, outbox: this.outbox, maya: this.maya };
   }
 
-  // Where the consumer pays: the current checkout, or a new one (03 §2.3).
-  pay(orderId: string) {
-    return this.reachMaya(() => startCheckout(this.deps, orderId));
+  // Where the consumer pays for a market order: the current checkout, or a new one (03 §2.3).
+  pay(marketOrderId: string) {
+    return this.reachMaya(() => startCheckout(this.deps, marketOrderId));
   }
 
   // The consumer's check on the way back from Maya (03 §2.4.6). A Maya error is logged, not shown: the page
@@ -41,7 +41,7 @@ export class PaymentsService {
     await checkPayment(this.deps, paymentId).catch((error: unknown) => log.warn(`Order payment ${paymentId}: check failed: ${error instanceof Error ? error.message : String(error)}`));
   }
 
-  // Before a person cancels an accepted order (03 §2.5).
+  // Before a person cancels a market order awaiting payment, or one of its accepted booths (03 §2.5).
   endCheckout(paymentId: string) {
     return this.reachMaya(() => endCheckout(this.deps, paymentId));
   }

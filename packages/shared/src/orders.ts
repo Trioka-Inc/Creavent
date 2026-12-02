@@ -9,6 +9,13 @@ import { manilaInstant, manilaParts, optionalLongText, text } from './events.js'
 export const orderStatusSchema = z.enum(['placed', 'accepted', 'declined', 'expired', 'canceled', 'paid', 'payment_expired', 'completed', 'failed']);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
+// The shopper's side of a basket across booths (05 §4.1).
+export const marketOrderStatusSchema = z.enum(['waiting', 'awaiting_payment', 'paid', 'completed', 'failed', 'unfulfilled', 'canceled', 'payment_expired']);
+export type MarketOrderStatus = z.infer<typeof marketOrderStatusSchema>;
+
+export const orderRefundStatusSchema = z.enum(['due', 'refunded']);
+export const orderRefundKindSchema = z.enum(['booth_failed', 'delivery_failed', 'late_payment']);
+
 export const orderCanceledBySchema = z.enum(['consumer', 'vendor', 'staff', 'system']);
 export type OrderCanceledBy = z.infer<typeof orderCanceledBySchema>;
 
@@ -42,13 +49,18 @@ export function paymentMethodLabel(type: string | null) {
   return type ? (labels[type] ?? type) : 'Maya';
 }
 
-// Proposed limits (04 §5 Q9): 1 to 20 of each item, at most 20 lines.
+// Proposed limits (04 §5 Q9): 1 to 20 of each item, at most 20 lines per booth. No cap on booths (05 §2).
 export const MAX_ORDER_QUANTITY = 20;
 export const MAX_ORDER_LINES = 20;
 
 // ORD-0042, like reports' RPT-0142.
 export function orderNumber(n: number) {
   return `ORD-${String(n).padStart(4, '0')}`;
+}
+
+// MKT-0007: the shopper's order across booths (05 §4.2).
+export function marketOrderNumber(n: number) {
+  return `MKT-${String(n).padStart(4, '0')}`;
 }
 
 export type MarketDayWindow =
@@ -120,7 +132,6 @@ export const orderItemsInputSchema = z
     }),
   )
   .min(1, 'Add an item first')
-  .max(MAX_ORDER_LINES, `An order holds at most ${MAX_ORDER_LINES} different items`)
   .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, 'Each item can be listed once');
 
 // The delivery fee for one address (01 §5.8). Over DELIVERY_MAX_KM, or a
@@ -133,9 +144,10 @@ export const deliveryQuoteSchema = z.object({
 });
 export type DeliveryQuote = z.infer<typeof deliveryQuoteSchema>;
 
-// Without an address (none saved yet), the quote answers the items and subtotal only (02 P5).
+// Items from any booths at the market (05 §6.1). Without an address (none saved yet), the quote answers the items
+// and subtotal only (02 P5); without items, the delivery fee only.
 export const orderQuoteRequestSchema = z
-  .object({ vendorProfileId: z.uuid(), addressId: z.uuid().optional(), items: orderItemsInputSchema.optional() })
+  .object({ addressId: z.uuid().optional(), items: orderItemsInputSchema.optional() })
   .refine((q) => q.addressId !== undefined || q.items !== undefined, 'Add an address or an item');
 
 export const quotedItemSchema = z.object({
@@ -150,6 +162,8 @@ export const quotedItemSchema = z.object({
 export const orderQuoteSchema = z.object({
   delivery: deliveryQuoteSchema.optional(),
   items: z.array(quotedItemSchema).optional(),
+  // The items grouped by booth, in slot label order.
+  booths: z.array(z.object({ vendorProfileId: z.uuid(), shopName: z.string(), slotLabel: z.string(), items: z.array(quotedItemSchema), subtotal: z.number() })).optional(),
   subtotal: z.number().optional(),
   total: z.number().nullable().optional(),
 });
@@ -159,12 +173,10 @@ export type OrderQuote = z.infer<typeof orderQuoteSchema>;
 // fee changed, and always uses the database's (01 §5.4). No consent field:
 // the checkout shows a privacy notice (00 §4).
 export const placeOrderSchema = z.object({
-  vendorProfileId: z.uuid(),
   addressId: z.uuid(),
   items: z
     .array(z.object({ productId: z.uuid(), quantity: z.number().int().min(1).max(MAX_ORDER_QUANTITY), unitPrice: z.number().positive() }))
     .min(1, 'Add an item first')
-    .max(MAX_ORDER_LINES)
     .refine((items) => new Set(items.map((i) => i.productId)).size === items.length, 'Each item can be listed once'),
   deliveryFee: z.number().min(0),
 });
@@ -195,39 +207,63 @@ const orderDelivery = {
   riderAssignedAt: z.string().nullable(),
 };
 
-// The consumer's own order (01 §5.4). Never the vendor's name or phone, or
-// the commission. serverTime lets countdowns ignore a wrong phone clock (02 §3.6).
+const dropoffSchema = z
+  .object({ label: z.string().nullable(), recipientName: z.string(), phone: z.string(), addressLine: z.string(), landmark: z.string(), barangay: z.string(), city: z.string(), notes: z.string().nullable() })
+  .nullable();
+
+// One booth's part of the shopper's order (05 §6.1): its answer, and its refund when it couldn't hand over.
+export const consumerBoothOrderSchema = z.object({
+  id: z.uuid(),
+  orderNumber: z.string(),
+  status: orderStatusSchema,
+  shopName: z.string(),
+  slug: z.string().nullable(),
+  slotLabel: z.string(),
+  avatarUrl: z.string().nullable(),
+  items: z.array(orderItemSchema),
+  subtotal: z.number(),
+  ...orderEnd,
+  refund: z.object({ amount: z.number(), status: orderRefundStatusSchema }).nullable(),
+});
+export type ConsumerBoothOrder = z.infer<typeof consumerBoothOrderSchema>;
+
+// The consumer's own order: a market order across booths (01 §5.4, 05 §6.1). Never a vendor's name or phone, or the
+// commission. serverTime lets countdowns ignore a wrong phone clock (02 §3.6).
 export const consumerOrderSchema = z.object({
   id: z.uuid(),
   number: z.string(),
-  status: orderStatusSchema,
+  status: marketOrderStatusSchema,
   event: z.object({ slug: z.string(), name: z.string() }),
-  shop: z.object({ shopName: z.string(), slug: z.string().nullable(), slotLabel: z.string(), avatarUrl: z.string().nullable() }),
-  items: z.array(orderItemSchema),
+  booths: z.array(consumerBoothOrderSchema),
+  // The booths still in it: before payment the accepted (or still waiting) ones, after it the paid ones.
   subtotal: z.number(),
   deliveryFee: z.number(),
   deliveryDistanceKm: z.number(),
+  // What is or was charged: subtotal plus the delivery fee.
   total: z.number(),
   currency: z.string(),
   // The address as it was copied at placement. Null after retention.
-  dropoff: z
-    .object({ label: z.string().nullable(), recipientName: z.string(), phone: z.string(), addressLine: z.string(), landmark: z.string(), barangay: z.string(), city: z.string(), notes: z.string().nullable() })
-    .nullable(),
-  ...orderEnd,
+  dropoff: dropoffSchema,
+  cancelReason: z.string().nullable(),
+  canceledBy: orderCanceledBySchema.nullable(),
+  failReason: z.string().nullable(),
   placedAt: z.string(),
   acceptBy: z.string(),
+  paymentOpenedAt: z.string().nullable(),
   ...orderPay,
   // For "Need 5 more minutes?" (02 P7).
   payExtensionMinutes: z.number().int(),
   serverTime: z.string(),
   canCancel: z.boolean(),
-  // Accepted, before pay_by, and no payment in progress: Pay (or Try again) works.
+  // Awaiting payment, before pay_by, and no payment in progress: Pay (or Try again) works.
   canPay: z.boolean(),
-  // The order's payment record, once accepted (01 §2.9). inProgress: Maya is
+  // The payment record, once payment opens (01 §2.9). inProgress: Maya is
   // still authenticating or processing it, so the items stay held (00 §4).
   payment: z
     .object({ status: orderPaymentStatusSchema, inProgress: z.boolean(), amount: z.number(), method: z.string().nullable(), paidAt: z.string().nullable() })
     .nullable(),
+  // What is owed back and what staff have recorded as refunded (05 §4.5).
+  refunds: z.object({ due: z.number(), refunded: z.number() }),
   delivery: z.object({ ...orderDelivery, pickedUpAt: z.string().nullable(), deliveredAt: z.string().nullable() }).nullable(),
 });
 export type ConsumerOrder = z.infer<typeof consumerOrderSchema>;
@@ -257,7 +293,15 @@ export const vendorOrderSchema = z.object({
   ...orderEnd,
   placedAt: z.string(),
   acceptBy: z.string(),
+  // From the market order: payment opens once every booth answered (05 §6.2).
   ...orderPay,
+  // Accepted, and other booths are still answering: the buyer pays once they have, by paymentOpensBy at the latest.
+  waitingForOtherBooths: z.boolean(),
+  paymentOpensBy: z.string(),
+  // How many booths share the buyer's delivery.
+  boothCount: z.number().int(),
+  // Paid, and the rider hasn't picked up yet: "Can't hand it over" works.
+  canFailHandover: z.boolean(),
   serverTime: z.string(),
   // Each status the order reached, with its time, for the order page.
   history: z.array(z.object({ status: orderStatusSchema, at: z.string() })),
@@ -285,6 +329,42 @@ export const declineOrderSchema = z
   .refine((v) => v.reason !== 'other' || Boolean(v.note), { path: ['note'], message: 'Write a note for the customer' });
 
 export const cancelOrderSchema = z.object({ reason: text(300, 'reason').min(1, 'Give a reason') });
+
+// A paid booth order the vendor can't hand over, or staff close as failed (05 §5.3): its goods are refunded.
+export const failBoothOrderSchema = z.object({ reason: text(300, 'reason').min(1, 'Give a reason') });
+
+// ─── Refunds (05 §4.5) ─────────────────────────────────────────────────────
+
+export const adminRefundSchema = z.object({
+  id: z.uuid(),
+  kind: orderRefundKindSchema,
+  amount: z.number(),
+  status: orderRefundStatusSchema,
+  reason: z.string(),
+  marketOrderId: z.uuid(),
+  marketOrderNumber: z.string(),
+  // The booth refunded, or null for the delivery fee or a late payment.
+  orderNumber: z.string().nullable(),
+  shopName: z.string().nullable(),
+  eventName: z.string(),
+  consumerName: z.string(),
+  paymentMethod: z.string().nullable(),
+  createdAt: z.string(),
+  refundedAt: z.string().nullable(),
+  refundedByName: z.string().nullable(),
+  note: z.string().nullable(),
+});
+export type AdminRefund = z.infer<typeof adminRefundSchema>;
+
+export const adminRefundsQuerySchema = z.object({ view: z.enum(['due', 'refunded']).default('due') });
+export const adminRefundsSchema = z.object({ refunds: z.array(adminRefundSchema) });
+export type AdminRefunds = z.infer<typeof adminRefundsSchema>;
+
+// Staff's actions that answer with nothing more to show.
+export const okResponseSchema = z.object({ ok: z.literal(true) });
+
+// Staff's record that a refund was handled outside the prototype (test mode, no money moves).
+export const recordRefundSchema = z.object({ note: text(500, 'note').min(1, 'Say how it was refunded') });
 
 // POST /api/orders/:id/pay: where to send the consumer, Maya's hosted page (01 §5.4).
 export const payOrderResponseSchema = z.object({ checkoutUrl: z.string() });

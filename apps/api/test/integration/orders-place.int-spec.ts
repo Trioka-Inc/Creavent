@@ -46,7 +46,6 @@ describe('placing an order', () => {
   const shopper = () => signInAs(app, consumer.user.email);
   const [jacket, tote] = [0, 1] as const;
   const basket = (overrides: Record<string, unknown> = {}) => ({
-    vendorProfileId: market.vendor.profile.id,
     addressId: consumer.address.id,
     items: [
       { productId: market.products[jacket].id, quantity: 1, unitPrice: 450 },
@@ -58,7 +57,7 @@ describe('placing an order', () => {
   const place = async (overrides: Record<string, unknown> = {}, browser?: Awaited<ReturnType<typeof shopper>>) =>
     (browser ?? (await shopper())).post(`/api/events/${market.event.slug}/orders`).send(basket(overrides));
   const quote = async (body: Record<string, unknown>) =>
-    (await shopper()).post(`/api/events/${market.event.slug}/orders/quote`).send({ vendorProfileId: market.vendor.profile.id, addressId: consumer.address.id, ...body });
+    (await shopper()).post(`/api/events/${market.event.slug}/orders/quote`).send({ addressId: consumer.address.id, ...body });
 
   // Restarts the app so it reads the environment again (01 §8: once at start).
   async function restartWith(env: Record<string, string>) {
@@ -112,7 +111,7 @@ describe('placing an order', () => {
 
   describe('the quote', () => {
     it('needs a signed-in user and their own live address', async () => {
-      expect((await agent(app).post(`/api/events/${market.event.slug}/orders/quote`).send({ vendorProfileId: market.vendor.profile.id, addressId: consumer.address.id })).status).toBe(401);
+      expect((await agent(app).post(`/api/events/${market.event.slug}/orders/quote`).send({ addressId: consumer.address.id })).status).toBe(401);
       const other = await createConsumer(prisma);
       expect((await quote({ addressId: other.address.id })).status).toBe(404);
       const deleted = await createAddress(prisma, consumer.user.id, { deletedAt: new Date() });
@@ -141,9 +140,9 @@ describe('placing an order', () => {
       expect((await quote({ addressId: undefined })).status).toBe(400);
     });
 
-    it('refuses an item from another booth (400) and one that cannot be ordered (409, naming it)', async () => {
+    it('refuses an item from a booth not at this market and one that cannot be ordered (409, naming it)', async () => {
       const other = await createLiveMarket(prisma);
-      expect((await quote({ items: [{ productId: other.products[0].id, quantity: 1 }] })).status).toBe(400);
+      expect(await quote({ items: [{ productId: other.products[0].id, quantity: 1 }] })).toMatchObject({ status: 409, body: { message: `${other.vendor.profile.shopName} isn't taking orders right now.` } });
       await prisma.product.update({ where: { id: market.products[jacket].id }, data: { soldOutUntil: new Date(Date.now() + DAY) } });
       const res = await quote({ items: [{ productId: market.products[jacket].id, quantity: 1 }] });
       expect(res.status).toBe(409);
@@ -159,7 +158,7 @@ describe('placing an order', () => {
 
     it('is refused for a booth not taking orders and outside the window', async () => {
       await prisma.vendorProfile.update({ where: { id: market.vendor.profile.id }, data: { ordersEnabledAt: null } });
-      expect((await quote({})).status).toBe(409);
+      expect((await quote({ items: [{ productId: market.products[jacket].id, quantity: 1 }] })).status).toBe(409);
       await prisma.vendorProfile.update({ where: { id: market.vendor.profile.id }, data: { ordersEnabledAt: new Date() } });
       const later = new Date(Date.now() + 2 * DAY);
       await prisma.event.update({ where: { id: market.event.id }, data: { startsAt: manilaInstant(manilaParts(later).date, '10:00'), endsAt: manilaInstant(manilaParts(later).date, '18:00') } });
@@ -180,18 +179,21 @@ describe('placing an order', () => {
       const res = await place();
 
       expect(res.status).toBe(201);
-      expect(res.body).toMatchObject({ number: 'ORD-0001', status: 'placed', subtotal: 2050, deliveryFee: 65, deliveryDistanceKm: 3.46, total: 2115, canCancel: true });
-      const order = await prisma.order.findUniqueOrThrow({ where: { id: res.body.id }, include: { items: { orderBy: { nameSnapshot: 'asc' } } } });
+      expect(res.body).toMatchObject({ number: 'MKT-0001', status: 'waiting', subtotal: 2050, deliveryFee: 65, deliveryDistanceKm: 3.46, total: 2115, canCancel: true });
+      expect(res.body.booths).toMatchObject([{ orderNumber: 'ORD-0001', status: 'placed', shopName: "Lola's Ukay", subtotal: 2050 }]);
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: res.body.booths[0].id }, include: { items: { orderBy: { nameSnapshot: 'asc' } }, marketOrder: true } });
+      const shared = order.marketOrder;
       expect(order.items.map((i) => [i.nameSnapshot, Number(i.unitPrice), i.quantity, Number(i.lineTotal)])).toEqual([
         ['Denim jacket', 450, 1, 450],
         ['Vintage tote', 800, 2, 1600],
       ]);
-      expect([order.deliveryFeeBasis, Number(order.commissionRate), Number(order.commissionAmount)]).toEqual(['formula', 0.1, 205]);
+      expect([shared.deliveryFeeBasis, Number(order.commissionRate), Number(order.commissionAmount)]).toEqual(['formula', 0.1, 205]);
       expect(order.slotAssignmentId).toBe(market.assignment.id);
       expect(order.acceptBy.getTime() - order.placedAt.getTime()).toBe(5 * 60_000);
-      expect(order.courierConsentAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
+      expect(shared.acceptBy).toEqual(order.acceptBy);
+      expect(shared.courierConsentAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
       expect(order.pickupSnapshot).toMatchObject({ shopName: "Lola's Ukay", vendorPhone: '+639000000002', slotLabel: 'A-01 (Main walkway)', latitude: 7.07, longitude: 125.61, mapsUrl: 'https://www.google.com/maps/search/?api=1&query=7.07%2C125.61', entryNotes: 'From 1 PM, Gate 2' });
-      expect(order.dropoffSnapshot).toMatchObject({ recipientName: 'Rina Villanueva', phone: consumer.address.phone, barangay: 'Matina Crossing', plusCode: '6QV73H6R+22', latitude: 7.06 });
+      expect(shared.dropoffSnapshot).toMatchObject({ recipientName: 'Rina Villanueva', phone: consumer.address.phone, barangay: 'Matina Crossing', plusCode: '6QV73H6R+22', latitude: 7.06 });
       const emails = await prisma.emailNotification.findMany({ where: { type: 'order_placed' } });
       expect(emails.map((e) => (e.payload as { audience: string }).audience).sort()).toEqual(['consumer', 'vendor']);
     });
@@ -200,7 +202,7 @@ describe('placing an order', () => {
       const placed = await place();
       await restartWith({ DELIVERY_PER_KM: '20' });
       expect((await quote({})).body.delivery.fee).toBe(80);
-      const order = await prisma.order.findUniqueOrThrow({ where: { id: placed.body.id } });
+      const order = await prisma.marketOrder.findUniqueOrThrow({ where: { id: placed.body.id } });
       expect([Number(order.deliveryFee), Number(order.deliveryDistanceKm), order.deliveryFeeBasis]).toEqual([65, 3.46, 'formula']);
     });
 

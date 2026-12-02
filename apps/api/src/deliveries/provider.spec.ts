@@ -19,7 +19,7 @@ const pickup: Place = {
 };
 // 5 road km due north of the pickup with the 1.4 road factor.
 const dropoff: Place = { ...pickup, name: 'Ana Cruz', contactName: 'Ana Cruz', latitude: 7.0731 + (5 / 1.4 / 6371) * (180 / Math.PI), keywords: 'Blue gate' };
-const job: DeliveryJob = { deliveryId: 'del_1', orderReference: 'ORD-0001', attempt: 1, pickup, dropoff, items: [{ name: 'Woven tote', quantity: 2 }], goodsValue: '900.00' };
+const job: DeliveryJob = { deliveryId: 'del_1', orderReference: 'ORD-0001', attempt: 1, pickup, dropoff, items: [{ name: 'Woven tote', quantity: 2 }], stops: [], goodsValue: '900.00' };
 
 describe('deliveryProviders (03-payments-and-delivery.md §3.1)', () => {
   const fetchMock = vi.fn();
