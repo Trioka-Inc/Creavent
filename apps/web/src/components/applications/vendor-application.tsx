@@ -20,6 +20,8 @@ import { api } from "@/lib/api"
 import { eventDays, formatDeadline, formatSchedule, stampDate, timeLeft } from "@/lib/event-format"
 import { useUpload } from "@/lib/use-upload"
 import { cn } from "@/lib/utils"
+import { canPickSlot, SlotPrices } from "./slot-prices"
+import { PICK_AFTER_APPROVAL } from "./slots"
 
 export const vendorApplicationKey = (id: string) => ["vendor-application", id] as const
 
@@ -220,9 +222,10 @@ export function VendorApplicationPage({ id }: { id: string }) {
           )}
 
           {paying && slot && <PaymentOptions slot={slot} organizer={a.organizer.displayName} />}
-          {!slot && (a.status === "submitted" || a.status === "approved") && (a.event.preferredSlots || a.preferredSlots.length > 0) && (
+          {!slot && (a.status === "submitted" || a.status === "approved") && (a.event.preferredSlots || a.preferredSlots.length > 0) && !canPickSlot(a) && (
             <PreferredSlotCard application={a} />
           )}
+          {!a.event.hidden && (canPickSlot(a) || a.status === "approved") && <SlotsCard application={a} />}
           {paying && slot && <ProofSection applicationId={a.id} slot={slot} />}
           {paying && slot && <ChangeOfPlans application={a} slotLabel={slot.slotLabel} />}
           {(() => {
@@ -259,10 +262,20 @@ export function VendorApplicationPage({ id }: { id: string }) {
   )
 }
 
+// Approval is when slot prices can be seen, so the status points at them.
+function approvedText(a: VendorApplication) {
+  if (a.event.hidden) return "You're approved. The organizer assigns your slot next. No slot assigned yet."
+  const seen = "You're approved, and you can now see slot prices."
+  if (!a.event.preferredSlots) return `${seen} The organizer assigns your slot next. No slot assigned yet.`
+  const many = a.slotsRequested > 1
+  const ask = a.preferredSlots.length ? `Check your preferred ${many ? "slots" : "slot"}.` : many ? "Pick preferred slots." : "Pick a preferred slot."
+  return `${seen} ${ask} The organizer assigns your ${many ? "slots" : "slot"} next.`
+}
+
 function StatusPanel({ application: a }: { application: VendorApplication }) {
   const message: Partial<Record<VendorStatus, string>> = {
     submitted: "Waiting for the organizer to review your application.",
-    approved: "You're approved. The organizer assigns your slot next. No slot assigned yet.",
+    approved: approvedText(a),
     reserved: `You're confirmed. ${slotWords(a.assignment?.slotLabel ?? "", true)} ${a.assignment?.slotLabel.includes(", ") ? "are" : "is"} yours.`,
     declined: "The organizer declined your application.",
     withdrawn: "You withdrew this application.",
@@ -503,8 +516,9 @@ function ProofSection({ applicationId, slot }: { applicationId: string; slot: Sl
   )
 }
 
-// The preferred slots while no slot is assigned: change or clear them
-// (decided 2026-11-15). A preference holds nothing (spec §4.3).
+// The preferred slots while no slot is assigned, where they aren't picked on
+// the slot card: read, or clear (decided 2026-11-15). A preference holds
+// nothing (spec §4.3).
 function PreferredSlotCard({ application: a }: { application: VendorApplication }) {
   const save = useSaved(a.id)
   const [error, setError] = React.useState<string | null>(null)
@@ -530,7 +544,8 @@ function PreferredSlotCard({ application: a }: { application: VendorApplication 
       </div>
       {many && <p className="text-sm text-muted">{`You asked for ${a.slotsRequested} slots.`}</p>}
       {prefs.length === 0 ? (
-        <p className="text-sm">{many ? "No preference. The organizer picks your slots." : "No preference. The organizer picks a slot for you."}</p>
+        // Nothing to say before approval where prices are private: see below.
+        !a.pricesHidden && <p className="text-sm">{many ? "No preference. The organizer picks your slots." : "No preference. The organizer picks a slot for you."}</p>
       ) : many ? (
         <ul className="flex flex-col gap-1 text-sm">
           {prefs.map((p) => (
@@ -546,21 +561,20 @@ function PreferredSlotCard({ application: a }: { application: VendorApplication 
         </p>
       )}
       {prefs.length > 0 && <p className="text-cap text-muted">{many ? "Your picks aren't reserved until the organizer assigns them." : "Your pick isn't reserved until the organizer assigns it."}</p>}
-      {a.event.preferredSlots && (
-        <div className="flex gap-2">
-          <Button asChild variant="secondary" size="sm" className="h-11 flex-1 md:h-9 md:flex-none">
-            <Link href={`/vendor/applications/${a.id}/slot`}>{prefs.length ? (many ? "Change slots" : "Change slot") : many ? "Pick slots" : "Pick a slot"}</Link>
-          </Button>
-          {prefs.length > 0 && (
-            <Button variant="ghost" size="sm" className="h-11 flex-1 md:h-9 md:flex-none" disabled={sending} onClick={clear}>
-              No preference
-            </Button>
-          )}
-        </div>
+      {a.event.preferredSlots && a.pricesHidden && <p className="text-sm">{PICK_AFTER_APPROVAL}</p>}
+      {a.event.preferredSlots && prefs.length > 0 && (
+        <Button variant="ghost" size="sm" className="h-11 md:h-9 md:self-start" disabled={sending} onClick={clear}>
+          No preference
+        </Button>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
     </section>
   )
+}
+
+// The slot card, saving a pick as the other changes on this page are saved.
+function SlotsCard({ application: a }: { application: VendorApplication }) {
+  return <SlotPrices application={a} onSaved={useSaved(a.id)} />
 }
 
 // "3 × 3 m, near the entrance" for one slot, "2 slots · 2 × 2 m each" for

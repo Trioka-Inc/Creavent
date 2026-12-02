@@ -34175,6 +34175,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -34414,6 +34417,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -34787,6 +34791,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -35026,6 +35033,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -35289,6 +35297,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -35528,6 +35539,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -35859,6 +35871,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -36098,6 +36113,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -36361,6 +36377,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -36600,6 +36619,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -37123,6 +37143,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -37362,6 +37385,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -37718,6 +37742,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -37957,6 +37984,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false
@@ -38220,6 +38248,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "pricesHidden": {
+                      "type": "boolean"
+                    },
                     "assignment": {
                       "nullable": true,
                       "type": "object",
@@ -38459,6 +38490,7 @@
                     "organizer",
                     "slotsRequested",
                     "preferredSlots",
+                    "pricesHidden",
                     "assignment"
                   ],
                   "additionalProperties": false

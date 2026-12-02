@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { agent, createTestApp, signInAs } from './app.js';
-import { assignedSlot, submittedApplication } from './applications.js';
+import { assignedSlot, eventParts, readyFile, submittedApplication } from './applications.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { readyEvent } from './events.js';
 import { addRole, createOrganizer, createUser, createVendor } from './factories.js';
@@ -305,6 +305,82 @@ describe('slot price visibility', () => {
 
       expect(await fourEndpoints(approved.browser, m.slug, approved.application.id)).toEqual(['prices', 'prices', 'prices', 'prices']);
       expect(await fourEndpoints(declined.browser, m.slug, declined.application.id)).toEqual(['hidden', 'hidden', 'hidden', 'hidden']);
+    });
+  });
+
+  // A preferred slot is picked with its price in view: on approved_vendors
+  // events that is after approval (docs/event-shop/01 §4.3).
+  describe('picking a preferred slot', () => {
+    beforeEach(async () => {
+      await resetDatabase(prisma);
+      app = await createTestApp();
+    });
+
+    afterEach(async () => {
+      await app.close();
+    });
+
+    const refusal = "Pick your preferred slot after you're approved, when you can see prices";
+
+    async function market(slotPriceVisibility: 'all_vendors' | 'approved_vendors') {
+      const organizer = await createOrganizer(prisma);
+      const eventId = await readyEvent(prisma, organizer.profile.id, { status: 'announced', slotMode: 'vendor_preference', slotPriceVisibility, ...dates });
+      const { event, slots, clearance } = await eventParts(prisma, eventId);
+      const vendor = await createVendor(prisma, [preloved]);
+      const browser = await signInAs(app, vendor.user.email);
+      const apply = async (preferredSlotIds: string[]) => {
+        const file = await readyFile(prisma, vendor.user.id);
+        return browser
+          .post(`/api/vendor/events/${event.slug}/applications`)
+          .send({ categoryIds: [preloved], documents: [{ requirementId: clearance.id, fileIds: [file.id] }], slotsRequested: 1, preferredSlotIds, note: null });
+      };
+      return { eventId, slots, vendor, browser, apply, org: await signInAs(app, organizer.user.email) };
+    }
+
+    it('refuses a preference sent with the application while prices are hidden', async () => {
+      const m = await market('approved_vendors');
+
+      const refused = await m.apply([m.slots[0].id]);
+
+      expect(refused.status).toBe(409);
+      expect(refused.body.message).toBe(refusal);
+      expect(await prisma.application.count({ where: { eventId: m.eventId } })).toBe(0);
+      expect((await m.apply([])).status).toBe(201);
+    });
+
+    it('takes a preference with the application when every vendor sees prices', async () => {
+      const m = await market('all_vendors');
+
+      expect((await m.apply([m.slots[0].id])).status).toBe(201);
+    });
+
+    it('lets the vendor pick a preference once approved, not while waiting', async () => {
+      const m = await market('approved_vendors');
+      const { id } = (await m.apply([])).body;
+      const path = `/api/vendor/applications/${id}`;
+
+      expect((await m.browser.get(path)).body.pricesHidden).toBe(true);
+      const waiting = await m.browser.put(`${path}/preference`).send({ preferredSlotIds: [m.slots[0].id] });
+      expect(waiting.status).toBe(409);
+      expect(waiting.body.message).toBe(refusal);
+
+      expect((await m.org.post(`/api/organizer/events/${m.eventId}/applications/${id}/approve`).send({})).status).toBe(201);
+
+      expect((await m.browser.get(path)).body.pricesHidden).toBe(false);
+      const picked = await m.browser.put(`${path}/preference`).send({ preferredSlotIds: [m.slots[0].id] });
+      expect(picked.status).toBe(200);
+      expect(picked.body.preferredSlots).toMatchObject([{ label: 'A-01' }]);
+    });
+
+    // Picked before the organizer made prices private: it can still be cleared.
+    it('lets a waiting vendor clear an earlier preference', async () => {
+      const m = await market('approved_vendors');
+      const a = await submittedApplication(prisma, { eventId: m.eventId, vendorProfileId: m.vendor.profile.id, categoryId: preloved, preferredSlotId: m.slots[0].id });
+
+      const cleared = await m.browser.put(`/api/vendor/applications/${a.id}/preference`).send({ preferredSlotIds: [] });
+
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.preferredSlots).toEqual([]);
     });
   });
 

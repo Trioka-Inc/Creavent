@@ -76,6 +76,7 @@ export function vendorApplicationFixture(overrides: Partial<VendorApplication> =
     organizer: { displayName: "Sari-Sari Collective", fullName: "Joanna Lim", phone: "0900 000 7720", contactEmail: "sarisari@example.test", approved: true },
     slotsRequested: 1,
     preferredSlots: [],
+    pricesHidden: false,
     assignment: {
       id: "as000000-0000-4000-8000-000000000001",
       status: "assigned",

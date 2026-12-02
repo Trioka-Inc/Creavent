@@ -1,8 +1,8 @@
 "use client"
 
-import { formatPeso, type ApplicationSlots } from "@creavent/shared"
+import { formatPeso } from "@creavent/shared"
 import { ArrowLeftIcon } from "@phosphor-icons/react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { cn } from "@/lib/utils"
+import { PICK_AFTER_APPROVAL, SlotTileText, slotTileName, useApplicationSlots } from "./slots"
 
 type ErrorBody = { message?: string } | undefined
 
@@ -20,20 +21,29 @@ type ErrorBody = { message?: string } | undefined
 export function PickSlotPage({ id }: { id: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { data, isError } = useQuery({
-    queryKey: ["application-slots", id],
-    queryFn: async (): Promise<ApplicationSlots> => {
-      const { data, response } = await api.GET("/api/vendor/applications/{id}/slots", { params: { path: { id } } })
-      if (!data) throw new Error(`GET /api/vendor/applications/${id}/slots failed with ${response.status}`)
-      return data
-    },
-  })
+  const { data, isError } = useApplicationSlots(id)
   const [picked, setPicked] = React.useState<string[] | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [sending, setSending] = React.useState(false)
 
   if (isError) return <Alert tone="danger">We couldn&apos;t load the slots. Refresh to try again.</Alert>
   if (!data) return <p role="status" className="text-sm text-muted">Loading…</p>
+
+  const back = (
+    <Link href={`/vendor/applications/${id}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-ink">
+      <ArrowLeftIcon aria-hidden="true" className="size-4" />
+      Back to your application
+    </Link>
+  )
+  if (data.pricesHidden) {
+    return (
+      <div className="flex flex-col gap-3">
+        {back}
+        <h1 className="text-h1">Pick a preferred slot</h1>
+        <Alert tone="info">{PICK_AFTER_APPROVAL}</Alert>
+      </div>
+    )
+  }
 
   const max = data.slotsRequested
   const many = max > 1
@@ -63,10 +73,7 @@ export function PickSlotPage({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-5 pb-48 md:pb-16">
       <div className="flex flex-col gap-2">
-        <Link href={`/vendor/applications/${id}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm text-muted hover:text-ink">
-          <ArrowLeftIcon aria-hidden="true" className="size-4" />
-          Back to your application
-        </Link>
+        {back}
         <h1 className="text-h1">{current ? (many ? "Pick other slots" : "Pick another slot") : many ? "Pick preferred slots" : "Pick a preferred slot"}</h1>
       </div>
       <Alert tone="info">
@@ -99,7 +106,7 @@ export function PickSlotPage({ id }: { id: string }) {
                   type="button"
                   disabled={s.taken}
                   aria-pressed={mine}
-                  aria-label={`${s.label}, ${s.taken ? "taken" : mine ? "your new pick" : "open"}`}
+                  aria-label={slotTileName(s.label, s.taken ? "taken" : mine ? "your new pick" : "open", s.price)}
                   onClick={() => pick(s.id)}
                   className={cn(
                     "grid h-12 place-items-center rounded-xs border-[1.5px] font-mono text-[12px] font-medium",
@@ -110,7 +117,7 @@ export function PickSlotPage({ id }: { id: string }) {
                         : "border-dashed border-border-strong bg-surface text-muted hover:border-ink hover:text-ink"
                   )}
                 >
-                  {s.label}
+                  <SlotTileText label={s.label} price={s.price} />
                 </button>
               )
             })}
@@ -132,7 +139,6 @@ export function PickSlotPage({ id }: { id: string }) {
             </span>
           </p>
         )}
-        {choice.length > 0 && data.pricesHidden && <p className="text-cap text-muted">Price shared after approval</p>}
         {error && <Alert tone="danger">{error}</Alert>}
         <Button disabled={choice.length === 0 || sending} onClick={save} className="h-12 text-base">
           {choice.length ? (current ? `Release ${!currentMany ? current : current!.split(", ").length === 2 ? "both" : "all"} and pick ${label}` : `Prefer ${label}`) : many ? "Pick open slots" : "Pick an open slot"}

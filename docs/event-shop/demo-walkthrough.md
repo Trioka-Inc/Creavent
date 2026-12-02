@@ -73,7 +73,7 @@ The test courier finds no rider when the delivery address's notes say so.
 
 Lanang Holiday Flea keeps slot prices for approved vendors only.
 1. Sign in as `vendor2@creavent.test` (Tahi-Tahi PH, applied but not approved) and open the event from **Browse events**: every price reads **Price shared after approval**.
-2. Sign in as `vendor4@creavent.test` (Paper Bayani, approved): the prices show.
+2. Sign in as `vendor4@creavent.test` (Paper Bayani, approved): the prices show, also as the **Slot prices** list on their Lanang Holiday Flea application.
 3. As `organizer@creavent.test`, the event's setup, **Slots** tab, shows the **Who sees slot prices** choice.
 
 These are extra sign-ins: mind the 5 in 5 minutes.

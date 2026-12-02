@@ -57,10 +57,10 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     serve()
     renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)
 
-    expect(await screen.findByRole("button", { name: "A-02, taken" })).toBeDisabled()
-    await userEvent.click(screen.getByRole("button", { name: "B-01, open" }))
+    expect(await screen.findByRole("button", { name: "A-02, taken, ₱800" })).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "B-01, open, ₱1,500" }))
 
-    expect(screen.getByRole("button", { name: "B-01, your pick" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "B-01, your pick, ₱1,500" })).toHaveAttribute("aria-pressed", "true")
     const summary = screen.getByRole("complementary", { name: "Your application" })
     expect(within(summary).getByText("B-01")).toBeInTheDocument()
     expect(within(summary).getByText("₱1,500")).toBeInTheDocument()
@@ -76,7 +76,7 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     await userEvent.click(screen.getByRole("button", { name: /Food and drinks/ }))
     await attach("Barangay business clearance", "f1000000-0000-4000-8000-000000000001")
     await attach("Sanitary permit", "f1000000-0000-4000-8000-000000000002")
-    await userEvent.click(screen.getByRole("button", { name: "A-01, open" }))
+    await userEvent.click(screen.getByRole("button", { name: "A-01, open, ₱800" }))
     await userEvent.type(screen.getByLabelText(/Note to the organizer/), "Near the clothing stalls")
     await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
 
@@ -156,11 +156,11 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     await userEvent.click(within(count).getByRole("radio", { name: "2" }))
     expect(screen.getByRole("heading", { name: /Preferred slots/ })).toBeInTheDocument()
     expect(screen.getByText("Your picks aren't reserved until the organizer assigns them. Other vendors may pick the same slots.")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "A-01, open" }))
-    await userEvent.click(screen.getByRole("button", { name: "B-01, open" }))
+    await userEvent.click(screen.getByRole("button", { name: "A-01, open, ₱800" }))
+    await userEvent.click(screen.getByRole("button", { name: "B-01, open, ₱1,500" }))
     // Full: a third pick waits until one is unpicked.
-    await userEvent.click(screen.getByRole("button", { name: "B-02, open" }))
-    expect(screen.getByRole("button", { name: "B-02, open" })).toHaveAttribute("aria-pressed", "false")
+    await userEvent.click(screen.getByRole("button", { name: "B-02, open, ₱1,500" }))
+    expect(screen.getByRole("button", { name: "B-02, open, ₱1,500" })).toHaveAttribute("aria-pressed", "false")
     expect(screen.getByText("2 of 2 picked. Tap a pick to change it.")).toBeInTheDocument()
     const summary = screen.getByRole("complementary", { name: "Your application" })
     expect(within(summary).getByText("2 slots")).toBeInTheDocument()
@@ -169,9 +169,9 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
 
     // Fewer slots drops the extra picks.
     await userEvent.click(within(count).getByRole("radio", { name: "1" }))
-    expect(screen.getByRole("button", { name: "B-01, open" })).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByRole("button", { name: "B-01, open, ₱1,500" })).toHaveAttribute("aria-pressed", "false")
     await userEvent.click(within(count).getByRole("radio", { name: "2" }))
-    await userEvent.click(screen.getByRole("button", { name: "B-02, open" }))
+    await userEvent.click(screen.getByRole("button", { name: "B-02, open, ₱1,500" }))
     await userEvent.click(screen.getByRole("button", { name: /Preloved clothing/ }))
     await attach("Barangay business clearance", "f1000000-0000-4000-8000-000000000001")
     await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
@@ -208,19 +208,38 @@ describe("ApplyPage (/vendor/events/[slug]/apply)", () => {
     return form
   }
 
-  it("lets a vendor pick a slot without its price, and says when they see it", async () => {
+  // No slot is picked without its price in view (docs/event-shop/01 §4.3).
+  it("leaves the preferred slot for after approval where prices are private", async () => {
     serve(hiddenForm())
+    vi.mocked(api.POST).mockResolvedValue({ data: { id: "a1" }, response: { status: 201 } } as never)
     renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)
 
-    const tile = await screen.findByRole("button", { name: "B-01, open" })
-    expect(tile).toHaveAttribute("title", "2 × 2 m, Price shared after approval")
-    await userEvent.click(tile)
+    expect(await screen.findByText("Pick your preferred slot after you're approved, when you can see prices.")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^B-01/ })).not.toBeInTheDocument()
     const summary = screen.getByRole("complementary", { name: "Your application" })
-    expect(within(summary).getByText("B-01")).toBeInTheDocument()
+    expect(within(summary).getByText("Pick after approval")).toBeInTheDocument()
     expect(within(summary).getByText("Price shared after approval")).toBeInTheDocument()
     expect(within(summary).queryByText(/₱/)).not.toBeInTheDocument()
     expect(within(summary).getByText(/You see it before you pay, and you can still release the slot then\./)).toBeInTheDocument()
     expect(within(summary).getByRole("link", { name: "the event page" })).toHaveAttribute("href", "/events/lanang-holiday-flea")
+
+    await userEvent.click(screen.getByRole("button", { name: /Preloved clothing/ }))
+    await attach("Barangay business clearance", "f1000000-0000-4000-8000-000000000001")
+    await userEvent.click(screen.getByRole("button", { name: "Submit application" }))
+
+    expect(api.POST).toHaveBeenCalledWith("/api/vendor/events/{slug}/applications", {
+      params: { path: { slug: "lanang-holiday-flea" } },
+      body: expect.objectContaining({ preferredSlotIds: [] }),
+    })
+  })
+
+  // Phones have no hover, so the price is on the tile itself.
+  it("shows each slot's price on its tile", async () => {
+    serve()
+    renderWithQuery(<ApplyPage slug="lanang-holiday-flea" />)
+
+    expect(await screen.findByRole("button", { name: "B-01, open, ₱1,500" })).toHaveTextContent("₱1,500")
+    expect(screen.getByRole("button", { name: "A-01, open, ₱800" })).toHaveTextContent("₱800")
   })
 
   it("says the price is shared after approval when the organizer assigns slots", async () => {

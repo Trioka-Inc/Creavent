@@ -111,10 +111,24 @@ The path to a delivered order: **P2 → P3 → P4 → P5 → P6 → P7 → P8 (w
 - Browse events card: the fee (`apps/web/src/components/vendor-events/browse-events.tsx:161`).
 - Event page, vendor view: "Slot fee" in the summary (`apps/web/src/components/vendor-events/event-page.tsx:143-144`).
 - Event page, vendor view, "Slots and prices": each section row drops its price (`event-page.tsx:266`). One line above the list reads "Price shared after approval". Sizes, notes and open counts stay.
-- Apply form: slot tiles drop the price from their title, and the total line reads "Price shared after approval" (`apps/web/src/components/applications/apply-form.tsx:179-181, 318`).
+- Apply form: the total line reads "Price shared after approval". There is no slot picker: where vendors choose a preferred slot, the form says "Pick your preferred slot after you're approved, when you can see prices." and the summary reads "Pick after approval" (changed 2026-12-02).
 - The API sends no price in these cases. Hiding it on screen is not enough, because a rival could read the response. The price fields are `packages/shared/src/event-page.ts:34, 76, 83` and `packages/shared/src/applications.ts:80`, filled in `apps/api/src/events/vendor-events.service.ts:91, 177, 185` and `apps/api/src/applications/vendor-applications.service.ts:487` (research §1.1).
 
+**After approval** (changed 2026-12-02)
+- The application page of an approved vendor without a slot has a slot card. It shows in both slot modes, and on `all_vendors` events too. Where the organizer assigns slots it is read only, titled **Slot prices**. **(screen)**
+  - Where vendors choose, the card is titled **Pick a preferred slot** (or **Pick preferred slots**) and the vendor picks on it, so there is no separate Preferred slot card. A waiting vendor gets it too where prices aren't private. **(screen)**
+    - A notice says "You can now pick your slot here. Open a section and tap an open slot. Your pick isn't reserved until the organizer assigns it." ("You can change your pick here." once one is saved.) The first section with an open slot starts open, unless a saved pick's section does.
+    - Tapping a tile changes nothing until **Prefer B-01** is pressed. The picks and their total stay below the sections, whichever section is open, and on phones stick above the tab bar while unsaved. Up to as many slots as the vendor asked for; tapping a pick unpicks it. **Clear pick** removes a saved pick. A saved pick since taken is named: "A-02 is taken now."
+    - The vendor floor plan is linked from the card. Changing the slot of an unpaid assignment still uses the separate pick page, since it releases the slot.
+  - One row per section, with its price or price range, size (or how many prices) and open count. Tapping a row shows its slots as tiles, one section at a time. The section holding the vendor's pick starts open, and the pick is filled; taken slots are crossed out.
+  - Where a section's slots differ in price, size or note, the tiles are grouped, each group headed by its size, note, open count and price, cheapest first, with "Price to follow" last.
+  - A section with more than four such groups has no headers: each tile shows its price ("TBA" without one), and the sizes and notes are listed below with their slots.
+- Its status line reads "You're approved, and you can now see slot prices.", followed by "Pick a preferred slot." or "Check your preferred slot." where vendors choose. The approval email says the same.
+- Slot pick tiles (apply form and pick page) show each price under the slot's label, since phones have no hover. **(screen)**
+
 **Edge cases**
+- **A waiting vendor on an event where vendors choose:** the application page's preferred slot card says "Pick your preferred slot after you're approved, when you can see prices." A pick made before the organizer made prices private stays, and can be cleared but not changed.
+- **The organizer assigns before the approved vendor picks:** assigning works as before. The vendor sees the locked amount and can release the slot until the payment is approved.
 - **The organizer switches to "Approved vendors only" after vendors have seen the prices:** prices disappear for unapproved vendors from the next page load. The panel says "Vendors who already saw your prices may have noted them." **(screen)**
 - **A vendor applies without seeing a price:** the apply form says "Price shared after approval. You see it before you pay, and you can still release the slot then. Ask the organizer using the contact details on this page." (Releasing is allowed until the payment is approved, brief §4 examples.) The organizer's contact details for vendors stay visible (`event-page.tsx:187-191`). **(screen)**
 - **An approved vendor releases their slot:** the application stays approved (flows §9, acceptance criteria), so they still see prices.
@@ -127,6 +141,8 @@ The path to a delivered order: **P2 → P3 → P4 → P5 → P6 → P7 → P8 (w
 - **Given** an event that existed before the migration, **then** it is `all_vendors`.
 - **Given** an event set to `approved_vendors` and a signed-in vendor with no `approved` application at it, **when** they load `/vendor/events`, the vendor view of `/events/[slug]`, or `/vendor/events/[slug]/apply`, **then** every fee range and slot price in the API response is empty, and each screen shows "Price shared after approval" where the price was.
 - **Given** the same vendor, **when** the organizer approves their application, **then** the next load shows the prices.
+- **Given** the same vendor on an event where vendors choose a preferred slot, **when** they send a preferred slot with their application or change it while waiting, **then** the API refuses it with 409. **When** they are approved, **then** they can pick one, with prices shown.
+- **Given** an approved vendor without a slot, **when** they open their application page, **then** every slot is listed with its price.
 - **Given** a user with both roles who is not this event's organizer, **then** they see exactly what a vendor with the same application status sees.
 - **Given** an event set to `all_vendors`, **then** every screen behaves as today.
 - **Given** the event's organizer opens **Preview as vendor** on an `approved_vendors` event, **then** the preview hides prices and its alert reads "Preview: vendors you haven't approved see 'Price shared after approval'."
@@ -1027,7 +1043,7 @@ There is no mockup step (00 §2): each screen is designed in code in its build p
 19. **Vendor order page.** States: answer (countdown), time's up, waiting for payment (with the extended time, and confirming payment), the customer's first name and number with **Call Ana**, get it ready, rider coming (Call rider), picked up, delivered (with the money breakdown), declined, missed, canceled by the customer, the Cancel order sheet with its quick picks ("Accepted by mistake", "It sold at the booth", "Other"), canceled by you or by Creavent, not paid in time, wait for the rider before you pack up (last 60 minutes).
 20. **Vendor dashboard** with a new order in Needs your action, and the products nudge.
 21. **Phone tab bar** with Orders (count dot), and the **Profile** page's Products and Pop-ups rows (phone only).
-22. **Price privacy, vendor side:** a Browse events card, the event page vendor view (summary and Slots and prices), and the apply form, each with "Price shared after approval" (the apply form with "You see it before you pay, and you can still release the slot then."). The approved vendor's view for comparison.
+22. **Price privacy, vendor side:** a Browse events card, the event page vendor view (summary and Slots and prices), and the apply form, each with "Price shared after approval" (the apply form with "You see it before you pay, and you can still release the slot then.", and no slot picker). The approved vendor's view for comparison, with the application page's Slot prices card.
 23. **Vendor emails:** new order, missed, canceled by the customer or by Creavent, paid, not paid, rider, delivered, not delivered (§5).
 
 ### 6.3 Organizer

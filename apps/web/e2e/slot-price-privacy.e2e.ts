@@ -97,7 +97,9 @@ test("on an approved vendors event, only approved vendors see slot prices", asyn
   const summary = rival.getByRole("complementary", { name: "Your application" })
   await expect(summary.getByText(hidden, { exact: true })).toBeVisible()
   await expect(summary.getByText(/You see it before you pay, and you can still release the slot then\./)).toBeVisible()
-  await expect(rival.getByRole("button", { name: /^B-06, / })).toHaveAttribute("title", /Price shared after approval/)
+  // Lanang lets vendors choose: no slot is picked before the price can be seen.
+  await expect(rival.getByText("Pick your preferred slot after you're approved, when you can see prices.")).toBeVisible()
+  await expect(rival.getByRole("button", { name: /^B-06, / })).toHaveCount(0)
   await expectNoPrices(rival, `/api/vendor/events/${slug}/apply`)
 
   // 3. An approved vendor (Paper Bayani) still sees the prices.
@@ -107,6 +109,11 @@ test("on an approved vendors event, only approved vendors see slot prices", asyn
   await approved.goto(`/events/${slug}`)
   await expect(approved.getByRole("region", { name: "Summary" }).getByText("₱800 to ₱1,500")).toBeVisible()
   await expect(approved.getByText(hidden)).toHaveCount(0)
+  // Their application lists the slots with their prices, and takes their picks.
+  const { applications } = JSON.parse(await get(approved, "/api/vendor/applications")) as { applications: { id: string; event: { slug: string } }[] }
+  await approved.goto(`/vendor/applications/${applications.find((a) => a.event.slug === slug)?.id}`)
+  await expect(approved.getByRole("region", { name: "Pick preferred slots" }).getByText("₱1,500").first()).toBeVisible()
+  await approved.goto(`/events/${slug}`)
   const page = JSON.parse(await get(approved, `/api/events/${slug}`)) as { event: { pricesHidden: boolean; summary: { feeRange?: string } } }
   expect(page.event.pricesHidden).toBe(false)
   expect(page.event.summary.feeRange).toBe("₱800 to ₱1,500")

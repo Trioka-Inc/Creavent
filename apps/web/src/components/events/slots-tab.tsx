@@ -104,7 +104,7 @@ export function SlotsTab({ setup }: { setup: EventSetup }) {
               mode="vendor_preference"
               current={s.mode}
               title="Vendors choose a preferred slot"
-              text="Vendors pick an open slot when they apply. It isn't reserved. You see their pick when you assign."
+              text="Vendors pick an open slot when they apply, or after you approve them if only approved vendors see prices. It isn't reserved. You see their pick when you assign."
               onPick={(mode) => saveSettings({ mode }, "Saved")}
             />
           </div>

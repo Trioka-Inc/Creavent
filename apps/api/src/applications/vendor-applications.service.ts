@@ -102,7 +102,8 @@ export class VendorApplicationsService {
     };
   }
 
-  async apply(userId: string, slug: string, input: z.output<typeof applySchema>) {
+  async apply(viewer: SessionUser, slug: string, input: z.output<typeof applySchema>) {
+    const userId = viewer.id;
     try {
       return await this.prisma.$transaction(async (tx) => {
         const vendor = await vendorProfile(tx, userId);
@@ -125,7 +126,7 @@ export class VendorApplicationsService {
           throw new BadRequestException(`This event allows up to ${event.maxSlotsPerVendor} ${event.maxSlotsPerVendor === 1 ? 'slot' : 'slots'} per vendor`);
         }
         const documents = await this.checkDocuments(tx, userId, event, categoryIds, input.documents);
-        const preferredSlotIds = await this.checkPreference(tx, event, input.preferredSlotIds, input.slotsRequested);
+        const preferredSlotIds = await this.checkPreference(tx, viewer, event, input.preferredSlotIds, input.slotsRequested);
 
         const now = new Date();
         const application = await tx.application.create({
@@ -292,8 +293,8 @@ export class VendorApplicationsService {
   }
 
   // /vendor/applications/[id]: only the vendor who applied (spec §4.6).
-  async detail(userId: string, applicationId: string): Promise<VendorApplication> {
-    const vendor = await vendorProfile(this.prisma, userId, { read: true });
+  async detail(viewer: SessionUser, applicationId: string): Promise<VendorApplication> {
+    const vendor = await vendorProfile(this.prisma, viewer.id, { read: true });
     const a = await this.prisma.application.findFirst({
       where: { id: applicationId, vendorProfileId: vendor.id },
       include: {
@@ -321,6 +322,7 @@ export class VendorApplicationsService {
     const role = organizer.roles[0];
     const taken = a.preferredSlots.length ? await takenSlotIds(this.prisma, a.eventId) : new Set<string>();
     const instructions = (latest?.paymentInstructionsSnapshot ?? []) as PaymentInstruction[];
+    const showPrices = (await eventsWithVisiblePrices(this.prisma, viewer, [a.event])).has(a.eventId);
     return {
       id: a.id,
       status: vendorStatus(a.status, active ? (active.status as 'assigned' | 'reserved') : null, a.event.status),
@@ -350,6 +352,7 @@ export class VendorApplicationsService {
       },
       slotsRequested: a.slotsRequested,
       preferredSlots: active ? [] : preferenceStates(a.preferredSlots, taken),
+      pricesHidden: !showPrices,
       assignment: latest
         ? {
             id: latest.id,
@@ -383,7 +386,8 @@ export class VendorApplicationsService {
 
   // Change or clear the preferred slots while no slot is assigned (decided
   // 2026-11-15). A preference still holds nothing (spec §4.3).
-  async setPreference(userId: string, applicationId: string, slotIds: string[]) {
+  async setPreference(viewer: SessionUser, applicationId: string, slotIds: string[]) {
+    const userId = viewer.id;
     await this.prisma.$transaction(async (tx) => {
       const { application } = await this.ownApplication(tx, userId, applicationId);
       if (!['submitted', 'approved'].includes(application.status) || (await this.activeAssignment(tx, applicationId))) {
@@ -391,14 +395,15 @@ export class VendorApplicationsService {
       }
       const event = await tx.event.findUniqueOrThrow({ where: { id: application.eventId }, include: eventInclude });
       if (event.slotMode !== 'vendor_preference') throw new ConflictException('The organizer assigns slots at this event');
-      const preferredSlotIds = await this.checkPreference(tx, event, slotIds, application.slotsRequested);
+      const preferredSlotIds = await this.checkPreference(tx, viewer, event, slotIds, application.slotsRequested);
       await this.replacePreferences(tx, userId, applicationId, preferredSlotIds);
     });
   }
 
   // Swap unpaid slots for new preferred ones: all of them are released
   // together and the organizer assigns the new picks (decisions P5, P6).
-  async changeSlot(userId: string, applicationId: string, slotIds: string[]) {
+  async changeSlot(viewer: SessionUser, applicationId: string, slotIds: string[]) {
+    const userId = viewer.id;
     await this.prisma.$transaction(async (tx) => {
       const { application, vendor } = await this.ownApplication(tx, userId, applicationId);
       const event = await tx.event.findUniqueOrThrow({ where: { id: application.eventId }, include: eventInclude });
@@ -410,7 +415,7 @@ export class VendorApplicationsService {
       if (active.status === 'reserved') throw new ConflictException('Your payment is approved, so contact the organizer to change slots');
       const released = (await this.releaseActive(tx, userId, applicationId))!;
       // After the release, so the vendor's own slots count as open again.
-      const preferredSlotIds = await this.checkPreference(tx, event, slotIds, application.slotsRequested);
+      const preferredSlotIds = await this.checkPreference(tx, viewer, event, slotIds, application.slotsRequested);
       await this.replacePreferences(tx, userId, applicationId, preferredSlotIds);
       const newLabels = event.slots.filter((x) => preferredSlotIds.includes(x.id)).map((x) => x.label).join(', ');
       await this.emailOrganizer(tx, event, 'slot_released', applicationId, vendor.shopName, { slotLabel: slotLabel(released.slots), newPreference: newLabels });
@@ -543,9 +548,13 @@ export class VendorApplicationsService {
 
   // Preferences are kept only when the event lets vendors choose, at most as
   // many as the slots asked for, each an open slot of this event (data model
-  // §6.10).
-  private async checkPreference(tx: Tx, event: ApplyEvent, slotIds: string[], slotsRequested: number) {
+  // §6.10). A slot is picked with its price in view, so where prices are
+  // private that is after approval (docs/event-shop/01 §4.3).
+  private async checkPreference(tx: Tx, viewer: SessionUser, event: ApplyEvent, slotIds: string[], slotsRequested: number) {
     if (event.slotMode !== 'vendor_preference' || slotIds.length === 0) return [];
+    if (!(await eventsWithVisiblePrices(tx, viewer, [event])).has(event.id)) {
+      throw new ConflictException("Pick your preferred slot after you're approved, when you can see prices");
+    }
     if (slotIds.length > slotsRequested) throw new BadRequestException(`Pick at most ${slotsRequested} ${slotsRequested === 1 ? 'slot' : 'slots'}`);
     const taken = await takenSlotIds(tx, event.id);
     for (const id of slotIds) {

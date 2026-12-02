@@ -257,9 +257,11 @@ export function VendorView({ event: e, preview }: { event: VendorEvent; preview:
           <Section title="Slots and prices" intro={days > 1 ? `Each slot is yours for all ${days} days, paid once.` : undefined}>
             <p className="flex items-start gap-2 text-sm text-muted">
               <InfoIcon aria-hidden="true" className="mt-0.5 size-4 flex-none" />
-              {e.preferredSlots
-                ? "You can choose a preferred slot when you apply. The organizer assigns your slot after approving you."
-                : "The organizer assigns your slot after approving you."}
+              {!e.preferredSlots
+                ? "The organizer assigns your slot after approving you."
+                : e.pricesHidden
+                  ? "You can choose a preferred slot after you're approved, when you can see prices. The organizer assigns your slot."
+                  : "You can choose a preferred slot when you apply. The organizer assigns your slot after approving you."}
             </p>
             {e.slotGroups.length === 0 ? (
               <p className="text-sm text-muted">The organizer hasn&apos;t added slots yet.</p>

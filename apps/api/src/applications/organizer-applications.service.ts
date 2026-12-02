@@ -113,6 +113,8 @@ export class OrganizerApplicationsService {
           name: vendor.fullName,
           eventName: event.name,
           note,
+          // Only the approval email reads it: where vendors choose, it asks for a pick.
+          slotChoice: event.slotMode === 'vendor_preference',
           url: `${config.webUrl}/vendor/applications/${applicationId}`,
           supportEmail: config.supportEmail,
         },

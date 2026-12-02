@@ -198,6 +198,8 @@ export const vendorApplicationSchema = z.object({
   slotsRequested: z.number().int(),
   // Shown until a slot is assigned (spec §4.6).
   preferredSlots: z.array(preferredSlotSchema),
+  // Slot prices are private until this vendor is approved: no slot is picked before.
+  pricesHidden: z.boolean(),
   assignment: z
     .object({
       id: z.uuid(),
