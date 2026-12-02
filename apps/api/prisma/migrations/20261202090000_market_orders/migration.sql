@@ -71,13 +71,13 @@ ALTER TABLE "market_orders" ADD CONSTRAINT "market_orders_consumer_user_id_fkey"
 ALTER TABLE "orders" ADD COLUMN "market_order_id" UUID;
 UPDATE "orders" SET "market_order_id" = gen_random_uuid();
 INSERT INTO "market_orders" (
-    "id", "event_id", "consumer_user_id", "status", "delivery_fee", "delivery_distance_km", "delivery_fee_basis",
+    "id", "number", "event_id", "consumer_user_id", "status", "delivery_fee", "delivery_distance_km", "delivery_fee_basis",
     "dropoff_snapshot", "courier_consent_at", "accept_by", "payment_opened_at", "pay_by", "pay_extended_at",
     "canceled_by", "cancel_reason", "fail_reason", "currency", "placed_at", "paid_at", "completed_at", "failed_at",
     "unfulfilled_at", "canceled_at", "payment_expired_at", "created_at", "updated_at"
 )
 SELECT
-    o."market_order_id", o."event_id", o."consumer_user_id",
+    o."market_order_id", o."number", o."event_id", o."consumer_user_id",
     (CASE o."status"
         WHEN 'placed' THEN 'waiting'
         WHEN 'accepted' THEN 'awaiting_payment'
@@ -90,8 +90,7 @@ SELECT
     o."canceled_by", o."cancel_reason", o."fail_reason", o."currency", o."placed_at", o."paid_at", o."completed_at", o."failed_at",
     coalesce(o."declined_at", o."expired_at"), o."canceled_at", o."payment_expired_at", o."created_at", o."updated_at"
 FROM "orders" o;
--- Numbers follow placement order, then the sequence carries on after them.
-UPDATE "market_orders" m SET "number" = n.rn FROM (SELECT "id", row_number() OVER (ORDER BY "placed_at", "id") AS rn FROM "market_orders") n WHERE n."id" = m."id";
+-- Each takes its booth order's number (ORD-0007 is MKT-0007), then the sequence carries on after them.
 SELECT setval(pg_get_serial_sequence('market_orders', 'number'), greatest((SELECT max("number") FROM "market_orders"), 1), (SELECT count(*) > 0 FROM "market_orders"));
 ALTER TABLE "orders" ALTER COLUMN "market_order_id" SET NOT NULL;
 ALTER TABLE "orders" ADD CONSTRAINT "orders_market_order_id_fkey" FOREIGN KEY ("market_order_id") REFERENCES "market_orders"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
