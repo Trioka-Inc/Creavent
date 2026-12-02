@@ -141,7 +141,9 @@ export function toConsumerOrder(mo: MarketOrderRow, files: FilesService, now = n
 export function toVendorOrder(o: OrderRow, files: FilesService, now = new Date()): VendorOrder {
   const mo = o.marketOrder;
   const dropoff = mo.dropoffSnapshot as Partial<Dropoff> | null;
-  const d = mo.deliveries[0];
+  // The delivery, and so the rider, only for a booth the rider collects from: paid, and not dropped out on its own
+  // (when the whole delivery failed, every booth sees it end). A booth that declined or didn't answer never sees it.
+  const d = o.paidAt && (o.status !== 'failed' || mo.status === 'failed') ? mo.deliveries[0] : undefined;
   return {
     id: o.id,
     number: orderNumber(o.number),

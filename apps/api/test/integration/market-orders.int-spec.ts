@@ -256,6 +256,24 @@ describe('market orders', () => {
       expect(body.booths.find((b: { shopName: string }) => b.shopName === 'Thrift Tita')).toMatchObject({ status: 'failed', refund: { amount: 600, status: 'due' } });
     });
 
+    it("shows the rider only to the booths the rider collects from, never to one that declined or dropped out", async () => {
+      const { id } = await placed();
+      await answer(id, market, 'accept');
+      await answer(id, second, 'accept');
+      await answer(id, third, 'decline');
+      await (await shopper()).post(`/api/orders/${id}/pay`);
+      maya.pay(maya.last().id);
+      await runPaymentJobs({ prisma, outbox: app.get(OutboxService), maya: app.get(MAYA) });
+      await prisma.delivery.updateMany({ where: { marketOrderId: id }, data: { status: 'rider_assigned', riderName: 'Juan D.', riderPhone: '+639000000009', vehiclePlate: 'ABC 1234', riderAssignedAt: new Date() } });
+      const failed = await boothOrder(id, second.vendor.profile.id);
+      await (await signInAs(app, second.vendor.user.email)).post(`/api/vendor/orders/${failed.id}/cannot-hand-over`).send({ reason: 'Sold out' });
+
+      const card = async (booth: typeof market | typeof second, orderId: string) => (await (await signInAs(app, booth.vendor.user.email)).get(`/api/vendor/orders/${orderId}`)).body;
+      expect((await card(market, (await boothOrder(id, market.vendor.profile.id)).id)).delivery).toMatchObject({ riderName: 'Juan D.' });
+      expect((await card(second, failed.id)).delivery).toBeNull();
+      expect((await card(third, (await boothOrder(id, third.vendor.profile.id)).id)).delivery).toBeNull();
+    });
+
     it('refuses can-not-hand-over once the rider has the order', async () => {
       const id = await paidOrder();
       await prisma.delivery.updateMany({ where: { marketOrderId: id }, data: { status: 'picked_up', pickedUpAt: new Date() } });
