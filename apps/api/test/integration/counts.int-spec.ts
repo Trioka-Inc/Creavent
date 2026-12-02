@@ -90,6 +90,14 @@ describe('counts (B7)', () => {
       expect((await prisma.marketViewCount.findFirstOrThrow()).count).toBe(6);
     });
 
+    // A client can write its own X-Forwarded-For; our proxies append the address they saw on its right.
+    it('limits by the address our proxy saw, not entries the client made up', async () => {
+      const statuses: number[] = [];
+      for (let i = 0; i < 6; i += 1) statuses.push((await view(market.event.slug, {}, `203.0.113.${i + 1}, 198.51.100.9`)).status);
+
+      expect(statuses).toEqual([204, 204, 204, 204, 204, 429]);
+    });
+
     // The address limit can be dodged by calling the API directly, so each counter also stops at a daily cap (01 §5.2).
     it('stops each counter at its daily cap, quietly, and starts again the next day', async () => {
       const [jacket, tote] = market.products;
