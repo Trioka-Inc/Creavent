@@ -18,7 +18,7 @@
 //   Mintal Weekend Bazaar       pending@'s ready draft, waiting for approval
 //
 // Applications (Phase 3), at Lanang Holiday Flea:
-//   vendor2@ Tahi-Tahi PH    submitted, prefers B-03
+//   vendor2@ Tahi-Tahi PH    submitted
 //   vendor3@ Thrift Kingdom  withdrawn
 //   vendor4@ Paper Bayani    approved, wants 2 slots, prefers A-05 and A-06
 //   vendor5@ Tanim Plant Co. declined with a note
@@ -31,7 +31,8 @@
 // Lanang Holiday Flea is approved_vendors, so vendor2@ (submitted), vendor3@
 // (withdrawn), vendor5@ (declined) and organizer2@ (who also sells, the rival
 // case) see "Price shared after approval", while vendor4@ (approved) sees the
-// prices. Matina Night Flea is all_vendors. Other new events get the default,
+// prices. Matina Night Flea and Tiangge Christmas Bazaar (where waiting vendors
+// have preferred slots) are all_vendors. Other new events get the default,
 // approved_vendors.
 //
 // Reports and moderation (Phase 5) are listed in their section at the end.
@@ -459,7 +460,8 @@ async function application(
 
 const tahi = await seedVendor('vendor2@creavent.test', 'Carla Dizon', 'Tahi-Tahi PH', 'tahi-tahi-ph', [crafts]);
 const thrift = await seedVendor('vendor3@creavent.test', 'Ben Uy', 'Thrift Kingdom', 'thrift-kingdom', [preloved.id, vintage]);
-await application(tahi.id, 'lanang-holiday-flea', crafts, { preferredLabels: ['B-03'], vendorNote: 'Near the entrance if possible.', daysAgo: 3 });
+// No preference while waiting: Lanang's prices are for approved vendors.
+await application(tahi.id, 'lanang-holiday-flea', crafts, { vendorNote: 'Near the entrance if possible.', daysAgo: 3 });
 await application(thrift.id, 'lanang-holiday-flea', vintage, { status: 'withdrawn', withdrawnAt: new Date(), daysAgo: 4 });
 const organizerUser = await prisma.user.findUniqueOrThrow({ where: { email: 'organizer@creavent.test' } });
 const decided = { decidedById: organizerUser.id, decidedAt: new Date() };
@@ -1100,6 +1102,7 @@ await event('organizer2@creavent.test', 'tiangge-christmas-bazaar', {
   openedToVendorsAt: new Date(Date.now() - 6 * day),
   applicationsOpen: true,
   slotMode: 'vendor_preference',
+  slotPriceVisibility: 'all_vendors',
   maxSlotsPerVendor: 2,
   defaultSlotPrice: 1500,
   categories: { create: [{ categoryId: preloved.id, maxVendors: 10 }, { categoryId: crafts, maxVendors: 10 }, { categoryId: vintage, maxVendors: 4 }, { categoryId: food, maxVendors: 8 }, { categoryId: plants, maxVendors: 3 }] },

@@ -186,6 +186,14 @@ describe("EventPageView (/events/[slug])", () => {
     expect(screen.getByText("Rhea Montemayor · 0900 000 1093")).toBeInTheDocument()
   })
 
+  // A preferred slot is picked once its price can be seen (docs/event-shop/01 §4.3).
+  it("says the preferred slot is picked after approval where prices are private", async () => {
+    show({ view: "vendor", preview: false, event: hiddenEvent({ preferredSlots: true }) })
+    renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)
+
+    expect(await screen.findByText("You can choose a preferred slot after you're approved, when you can see prices. The organizer assigns your slot.")).toBeInTheDocument()
+  })
+
   it("says when there are no slots yet, without a price line or an empty list", async () => {
     show({ view: "vendor", preview: false, event: hiddenEvent({ slotGroups: [] }) })
     renderWithQuery(<EventPageView slug="lanang-holiday-flea" supportEmail="support@creavent.example">{server}</EventPageView>)

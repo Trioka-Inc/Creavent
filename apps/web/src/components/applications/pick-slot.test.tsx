@@ -28,7 +28,7 @@ function serve(currentSlotLabel: string | null, slotsRequested = 1) {
 
 describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
   // Not approved yet, on an approved_vendors event (docs/event-shop/01 §4.3).
-  it("says the price is shared after approval when it is hidden", async () => {
+  it("asks a vendor who isn't approved yet to pick after approval", async () => {
     const hidden = applyFormFixture().slotGroups
     for (const s of hidden.flatMap((g) => g.slots)) delete s.price
     vi.mocked(api.GET).mockResolvedValue({
@@ -37,10 +37,18 @@ describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
     } as never)
     renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
 
-    await userEvent.click(await screen.findByRole("button", { name: "B-01, open" }))
+    expect(await screen.findByText("Pick your preferred slot after you're approved, when you can see prices.")).toBeInTheDocument()
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Back to your application" })).toHaveAttribute("href", `/vendor/applications/${APPLICATION_ID}`)
+  })
 
-    expect(screen.getByText("Price shared after approval")).toBeInTheDocument()
-    expect(screen.queryByText(/₱/)).not.toBeInTheDocument()
+  // Phones have no hover, so the price is on the tile itself.
+  it("shows each slot's price on its tile", async () => {
+    serve(null)
+    renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
+
+    expect(await screen.findByRole("button", { name: "B-01, open, ₱1,500" })).toHaveTextContent("₱1,500")
+    expect(screen.getByRole("button", { name: "A-02, taken, ₱800" })).toHaveTextContent("₱800")
   })
 
   it("swaps an unpaid slot for the new pick", async () => {
@@ -48,8 +56,8 @@ describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
     vi.mocked(api.POST).mockResolvedValue({ data: {}, response: { status: 201 } } as never)
     renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
 
-    expect(await screen.findByRole("button", { name: "A-02, taken" })).toBeDisabled()
-    await userEvent.click(screen.getByRole("button", { name: "B-01, open" }))
+    expect(await screen.findByRole("button", { name: "A-02, taken, ₱800" })).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "B-01, open, ₱1,500" }))
     await userEvent.click(screen.getByRole("button", { name: "Release A-01 and pick B-01" }))
 
     expect(api.POST).toHaveBeenCalledWith("/api/vendor/applications/{id}/change-slot", {
@@ -64,7 +72,7 @@ describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
     vi.mocked(api.PUT).mockResolvedValue({ data: {}, response: { status: 200 } } as never)
     renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
 
-    await userEvent.click(await screen.findByRole("button", { name: "B-01, open" }))
+    await userEvent.click(await screen.findByRole("button", { name: "B-01, open, ₱1,500" }))
     await userEvent.click(screen.getByRole("button", { name: "Prefer B-01" }))
 
     expect(api.PUT).toHaveBeenCalledWith("/api/vendor/applications/{id}/preference", {
@@ -80,8 +88,8 @@ describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
 
     expect(await screen.findByRole("heading", { name: "Pick other slots" })).toBeInTheDocument()
     expect(screen.getByText(/C-01 and C-02 open for others together/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "A-01, open" }))
-    await userEvent.click(screen.getByRole("button", { name: "B-01, open" }))
+    await userEvent.click(screen.getByRole("button", { name: "A-01, open, ₱800" }))
+    await userEvent.click(screen.getByRole("button", { name: "B-01, open, ₱1,500" }))
     expect(screen.getByText(/₱2,300/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Release both and pick A-01, B-01" }))
 
@@ -96,7 +104,7 @@ describe("PickSlotPage (/vendor/applications/[id]/slot)", () => {
     vi.mocked(api.POST).mockResolvedValue({ error: { message: "Your payment is approved, so contact the organizer to change slots" }, response: { status: 409 } } as never)
     renderWithQuery(<PickSlotPage id={APPLICATION_ID} />)
 
-    await userEvent.click(await screen.findByRole("button", { name: "B-01, open" }))
+    await userEvent.click(await screen.findByRole("button", { name: "B-01, open, ₱1,500" }))
     await userEvent.click(screen.getByRole("button", { name: "Release A-01 and pick B-01" }))
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Your payment is approved")

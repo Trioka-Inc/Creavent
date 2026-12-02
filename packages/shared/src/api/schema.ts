@@ -11324,6 +11324,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -11480,6 +11481,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -11594,6 +11596,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -11738,6 +11741,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -11852,6 +11856,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -12058,6 +12063,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -12208,6 +12214,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;
@@ -12322,6 +12329,7 @@ export interface operations {
                             /** @enum {string} */
                             state: "open" | "taken" | "removed";
                         }[];
+                        pricesHidden: boolean;
                         assignment: {
                             /** Format: uuid */
                             id: string;

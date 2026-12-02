@@ -204,16 +204,16 @@ const templates = {
     ),
   },
   application_approved: {
-    payload: z.object({ name: z.string(), eventName: z.string(), note: z.string().nullable(), url: z.string(), supportEmail: z.string() }),
+    // slotChoice is optional: emails queued before it have none.
+    payload: z.object({ name: z.string(), eventName: z.string(), note: z.string().nullable(), slotChoice: z.boolean().optional(), url: z.string(), supportEmail: z.string() }),
     subject: (p: { eventName: string }) => `You're approved for ${p.eventName}`,
-    body: (p: { name: string; eventName: string; note: string | null; url: string }) => (
+    body: (p: { name: string; eventName: string; note: string | null; slotChoice?: boolean; url: string }) => (
       <>
         <Heading>You&apos;re approved</Heading>
         <Paragraph>Hi {firstName(p.name)},</Paragraph>
-        <Paragraph>
-          The organizer approved your application to {p.eventName}. Next, they assign you a slot. We&apos;ll email you the
-          slot, the amount, and how to pay.
-        </Paragraph>
+        <Paragraph>The organizer approved your application to {p.eventName}. You can now see the slot prices on your application page.</Paragraph>
+        {p.slotChoice && <Paragraph>Pick your preferred slot there, or check the one you picked, before the organizer assigns it.</Paragraph>}
+        <Paragraph>Next, they assign you a slot. We&apos;ll email you the slot, the amount, and how to pay.</Paragraph>
         {p.note && <InfoBox label="Note from the organizer" lines={[p.note]} />}
         <ActionButton href={p.url}>See your application</ActionButton>
       </>

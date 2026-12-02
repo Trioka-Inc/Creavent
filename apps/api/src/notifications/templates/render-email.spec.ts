@@ -20,6 +20,25 @@ describe('core loop emails', () => {
   });
 });
 
+// Approval is when a vendor can see an event's slot prices (docs/event-shop/02 P1).
+describe('the approval email', () => {
+  const approved = { ...base, eventName: 'Lanang Holiday Flea', note: null };
+
+  it('says the slot prices can be seen now', async () => {
+    const email = await renderEmail('application_approved', { ...approved, slotChoice: false });
+
+    expect(email.text).toContain('You can now see the slot prices on your application page.');
+    expect(email.text).toContain('Next, they assign you a slot.');
+    expect(email.text).not.toContain('preferred slot');
+  });
+
+  it('asks the vendor to pick or check a preferred slot where vendors choose', async () => {
+    const email = await renderEmail('application_approved', { ...approved, slotChoice: true });
+
+    expect(email.text).toContain('Pick your preferred slot there, or check the one you picked');
+  });
+});
+
 // A vendor's slots are named together (decision P6).
 describe('emails about several slots', () => {
   const assigned = { ...base, eventName: 'Lanang Holiday Flea', amount: '₱2,300', deadlineAt: '2026-12-01T08:00:00Z', instructions: ['GCash: 0900 000 1093'] };

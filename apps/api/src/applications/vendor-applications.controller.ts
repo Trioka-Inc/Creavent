@@ -24,7 +24,7 @@ export class VendorApplicationsController {
   @Post('vendor/events/:slug/applications')
   @ApiCreatedResponse({ standardSchema: createdApplicationSchema })
   apply(@CurrentUser() user: SessionUser, @Param('slug') slug: string, @Body({ schema: applySchema }) body: z.output<typeof applySchema>) {
-    return this.applications.apply(user.id, slug, body);
+    return this.applications.apply(user, slug, body);
   }
 
   @Get('vendor/dashboard')
@@ -42,7 +42,7 @@ export class VendorApplicationsController {
   @Get('vendor/applications/:id')
   @ResponseSchema(vendorApplicationSchema)
   detail(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.applications.detail(user.id, id);
+    return this.applications.detail(user, id);
   }
 
   // Proof of payment (spec §6.2). Answers with the application page.
@@ -51,7 +51,7 @@ export class VendorApplicationsController {
   @ResponseSchema(vendorApplicationSchema)
   async uploadProof(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: uploadProofSchema }) body: z.output<typeof uploadProofSchema>) {
     await this.payments.uploadProof(user.id, id, body);
-    return this.applications.detail(user.id, id);
+    return this.applications.detail(user, id);
   }
 
   @Post('vendor/applications/:id/release')
@@ -59,7 +59,7 @@ export class VendorApplicationsController {
   @ResponseSchema(vendorApplicationSchema)
   async release(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string) {
     await this.applications.release(user.id, id);
-    return this.applications.detail(user.id, id);
+    return this.applications.detail(user, id);
   }
 
   @Get('vendor/applications/:id/slots')
@@ -71,16 +71,16 @@ export class VendorApplicationsController {
   @Put('vendor/applications/:id/preference')
   @ResponseSchema(vendorApplicationSchema)
   async preference(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: preferenceSchema }) body: z.output<typeof preferenceSchema>) {
-    await this.applications.setPreference(user.id, id, body.preferredSlotIds);
-    return this.applications.detail(user.id, id);
+    await this.applications.setPreference(user, id, body.preferredSlotIds);
+    return this.applications.detail(user, id);
   }
 
   @Post('vendor/applications/:id/change-slot')
   @ApiCreatedResponse({ standardSchema: vendorApplicationSchema })
   @ResponseSchema(vendorApplicationSchema)
   async changeSlot(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: changeSlotSchema }) body: z.output<typeof changeSlotSchema>) {
-    await this.applications.changeSlot(user.id, id, body.preferredSlotIds);
-    return this.applications.detail(user.id, id);
+    await this.applications.changeSlot(user, id, body.preferredSlotIds);
+    return this.applications.detail(user, id);
   }
 
   @Post('vendor/applications/:id/withdraw')

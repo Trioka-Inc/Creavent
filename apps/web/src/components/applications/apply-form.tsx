@@ -14,6 +14,7 @@ import { api } from "@/lib/api"
 import { formatDateTime, formatDay } from "@/lib/event-format"
 import { useUpload } from "@/lib/use-upload"
 import { cn } from "@/lib/utils"
+import { PICK_AFTER_APPROVAL, SlotTileText, slotTileName } from "./slots"
 
 type ErrorBody = { message?: string } | undefined
 type Uploaded = { id: string; name: string }
@@ -161,7 +162,9 @@ function Form({ form }: { form: ApplyForm }) {
         <>
           <dt className="text-muted">{many ? "Preferred" : "Preferred slot"}</dt>
           <dd>
-            {picked.length === 0 ? (
+            {form.pricesHidden ? (
+              "Pick after approval"
+            ) : picked.length === 0 ? (
               "No preference"
             ) : many ? (
               <span className="font-mono">{picked.map((s) => s.label).join(", ")}</span>
@@ -266,7 +269,14 @@ function Form({ form }: { form: ApplyForm }) {
           </section>
         )}
 
-        {form.event.preferredSlots && (
+        {form.event.preferredSlots && form.pricesHidden && (
+          <section aria-labelledby="pref-h" className="flex flex-col gap-3">
+            <h2 id="pref-h" className="text-h2">Preferred slot</h2>
+            <Alert tone="info">{PICK_AFTER_APPROVAL}</Alert>
+          </section>
+        )}
+
+        {form.event.preferredSlots && !form.pricesHidden && (
           <section aria-labelledby="pref-h" className="flex flex-col gap-4">
             <div>
               <h2 id="pref-h" className="text-h2">
@@ -316,8 +326,8 @@ function Form({ form }: { form: ApplyForm }) {
                           type="button"
                           disabled={s.taken}
                           aria-pressed={mine}
-                          aria-label={`${s.label}, ${s.taken ? "taken" : mine ? "your pick" : "open"}`}
-                          title={[s.sizeLabel, s.note, form.pricesHidden ? "Price shared after approval" : s.price != null ? formatPeso(s.price) : null].filter(Boolean).join(", ")}
+                          aria-label={slotTileName(s.label, s.taken ? "taken" : mine ? "your pick" : "open", s.price)}
+                          title={[s.sizeLabel, s.note, s.price != null ? formatPeso(s.price) : null].filter(Boolean).join(", ")}
                           onClick={() => pickSlot(s.id)}
                           className={cn(
                             "grid h-12 place-items-center rounded-xs border-[1.5px] font-mono text-[12px] font-medium",
@@ -328,7 +338,7 @@ function Form({ form }: { form: ApplyForm }) {
                                 : "border-dashed border-border-strong bg-surface text-muted hover:border-ink hover:text-ink"
                           )}
                         >
-                          {s.label}
+                          <SlotTileText label={s.label} price={s.price} />
                         </button>
                       )
                     })}

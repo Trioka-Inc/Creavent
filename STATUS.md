@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-01. One row per piece of work. Update it in the same PR that changes the state.
+Updated: 2026-12-02. One row per piece of work. Update it in the same PR that changes the state.
 
 The MVP phases and their progress are in `docs/development-plan.md` §10. This file tracks the event shop. It was built in the prototype repo, `Trioka-Inc/creavent-prototype`: a number like "proto #13" is a pull request there.
 
@@ -12,6 +12,7 @@ The MVP phases and their progress are in `docs/development-plan.md` §10. This f
 | Designs | Per phase, in `docs/event-shop/designs/`. The screenshots they name stayed in the prototype repo | | |
 | B0: seed data cleanup | Built (proto #3) | | |
 | B1: slot price privacy | Built (proto #5) | | |
+| Slot prices after approval (changed 2026-12-02: slot prices on an approved vendor's application page, where vendors choose they pick there, prices on slot pick tiles, and on approved-only events the preferred slot is picked after approval) | PR open (`fix/slot-prices-after-approval`) | Review and merge | Review, and founder approval of the spec change |
 | B2: vendor products | Built (proto #7) | | |
 | B3a: shopper accounts, delivery addresses, venue pin | Built (proto #6) | | Nothing: without a Google Maps key the map is MapLibre with OpenFreeMap tiles (`docs/architecture.md` §8.1) |
 | B3b: the market's online page, booths, product sheet | Built (proto #11) | | |
