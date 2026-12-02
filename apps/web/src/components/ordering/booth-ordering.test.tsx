@@ -163,7 +163,8 @@ describe("ordering at a booth", () => {
     renderWithQuery(<MarketView event={event} market={marketFixture([lola])} query={{}} />)
 
     const bar = await screen.findByRole("complementary", { name: "Your basket" })
-    expect(within(bar).getByText("2 items · ₱3,600 + delivery from ₱50")).toBeInTheDocument()
+    // The starting fee comes with the ordering status, which may answer after the bar shows.
+    expect(await within(bar).findByText("2 items · ₱3,600 + delivery from ₱50")).toBeInTheDocument()
     expect(within(bar).getByRole("link", { name: "Review order" })).toHaveAttribute("href", `/events/${event.slug}/shop/checkout?items=${sneakers.productId}.2`)
   })
 })
