@@ -358,7 +358,7 @@ export function OrderPage({ id }: { id: string }) {
                   <p role="timer" className="text-h3 tabular-nums">
                     {formatLeft(payLeft)} left
                   </p>
-                  <p className="text-sm text-muted">Items go back to the booth at {clockTime(o.payBy)}.</p>
+                  <p className="text-sm text-muted">{`Items go back to the ${one ? "booth" : "booths"} at ${clockTime(o.payBy)}.`}</p>
                 </div>
                 {canExtend && (
                   <div className="flex flex-col gap-2 rounded-md bg-sunken p-3 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between">

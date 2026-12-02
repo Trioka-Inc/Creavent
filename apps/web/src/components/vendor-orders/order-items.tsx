@@ -21,7 +21,7 @@ export function OrderItems({ items, prices = false, struck = false, className }:
           </div>
           <span className={cn("min-w-0 flex-1 text-sm break-words", struck && "text-muted line-through")}>{i.name}</span>
           <span className="flex-none text-sm text-muted tabular-nums">× {i.quantity}</span>
-          {prices && <span className="flex-none text-right text-sm whitespace-nowrap tabular-nums">{formatPeso(i.lineTotal)}</span>}
+          {prices && <span className={cn("flex-none text-right text-sm whitespace-nowrap tabular-nums", struck && "text-muted line-through")}>{formatPeso(i.lineTotal)}</span>}
         </li>
       ))}
     </ul>

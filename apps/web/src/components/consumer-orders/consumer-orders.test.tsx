@@ -426,6 +426,7 @@ describe("OrderPage, several booths", () => {
     expect(within(missing).getByText("Didn't answer in time")).toBeInTheDocument()
     expect(within(missing).getByText("Wooden tray")).toHaveClass("line-through")
     expect(screen.getByRole("button", { name: "Pay ₱1,930" })).toBeInTheDocument()
+    expect(screen.getByText(/^Items go back to the booths at /)).toBeInTheDocument()
   })
 
   it("says none of the booths could take it, with the way back to the market", async () => {

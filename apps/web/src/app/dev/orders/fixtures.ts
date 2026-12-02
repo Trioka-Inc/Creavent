@@ -194,7 +194,7 @@ export function consumerOrder(d: Dataset, state: string): ConsumerOrder {
   const paid: ConsumerOrder = { ...accepted, ...ended, status: "paid", booths: one("paid"), canPay: false, paidAt: iso(-60_000), payment: payment("paid", { method: d === "worst" ? "some-new-wallet-type-maya-added" : "paymaya", paidAt: iso(-60_000) }) }
   if (state === "paid") return { ...paid, delivery: { status: "needs_staff", riderName: null, riderPhone: null, vehiclePlate: null, riderAssignedAt: null, pickedUpAt: null, deliveredAt: null } }
   if (state === "multi-booth-failed") {
-    return { ...paid, booths: [boothOrder(v, { status: "paid" }), ...others("paid", { status: "failed", failReason: "Sold out", refund: { amount: 200, status: "due" } })], subtotal: o.subtotal + 600, refunds: { due: 200, refunded: 0 } }
+    return { ...paid, booths: [boothOrder(v, { status: "paid" }), ...others("paid", { status: "failed", failReason: "Sold out", refund: { amount: 200, status: "due" } })], subtotal: o.subtotal + 600, total: o.subtotal + 800 + fee, refunds: { due: 200, refunded: 0 } }
   }
   // The delivery states of 02 §3.5 (B6).
   const delivery = (status: NonNullable<ConsumerOrder["delivery"]>["status"], more: Partial<NonNullable<ConsumerOrder["delivery"]>> = {}) => ({ status, ...rider(v), riderAssignedAt: iso(-240_000), pickedUpAt: null, deliveredAt: null, ...more })
