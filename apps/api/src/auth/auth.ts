@@ -7,6 +7,7 @@ import type { OutboxService } from '../notifications/outbox.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { fullNameSchema } from '@creavent/shared';
 import { cleanName } from './clean-name.js';
+import { TRUSTED_PROXIES } from './client-ip.js';
 import { recordLegalAcceptance } from './legal.js';
 
 const SIGN_UP_PATH = '/sign-up/email';
@@ -107,7 +108,7 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       // client made up sit to its left and are ignored.
       ipAddress: {
         ipAddressHeaders: ['x-forwarded-for'],
-        trustedProxies: ['127.0.0.0/8', '::1/128', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'],
+        trustedProxies: TRUSTED_PROXIES,
       },
     },
     user: {
