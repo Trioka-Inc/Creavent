@@ -24,17 +24,18 @@ describe('orders database rules', () => {
     await prisma.$disconnect();
   });
 
-  async function refused(id: string, sql: string) {
-    await expect(prisma.$executeRawUnsafe(`UPDATE orders SET ${sql} WHERE id = '${id}'`)).rejects.toThrow(/check constraint/);
+  async function refused(id: string, sql: string, table = 'orders') {
+    await expect(prisma.$executeRawUnsafe(`UPDATE ${table} SET ${sql} WHERE id = '${id}'`)).rejects.toThrow(/check constraint/);
   }
 
   it('keeps the money adding up', async () => {
-    const { id } = await createOrder(prisma, market, consumerId);
-    await refused(id, 'total = 1000');
+    const { id, marketOrderId } = await createOrder(prisma, market, consumerId);
     await refused(id, 'commission_amount = 1300');
-    await refused(id, 'delivery_distance_km = -1');
-    await refused(id, 'subtotal = 0, total = 65, commission_amount = 0');
+    await refused(id, 'subtotal = 0, commission_amount = 0');
     await refused(id, 'commission_rate = 1');
+    // The fee and its distance sit on the market order (05 §4.1).
+    await refused(marketOrderId, 'delivery_distance_km = -1', 'market_orders');
+    await refused(marketOrderId, 'delivery_fee = -1', 'market_orders');
   });
 
   it('has a decline reason exactly when declined, and a note for "other"', async () => {

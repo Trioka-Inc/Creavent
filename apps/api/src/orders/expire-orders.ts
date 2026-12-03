@@ -5,8 +5,10 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import { changeOrderStatus } from './order-status.js';
 
 // The expire-orders job, every minute (docs/event-shop/01-data-and-api.md §6):
-// placed orders nobody answered by accept_by. One order per transaction, and
-// an order the vendor answered meanwhile is skipped. The pay_by part is
+// placed booth orders nobody answered by accept_by. One order per transaction, and
+// an order the vendor answered meanwhile is skipped. The last one of a market
+// order settles it: payment opens for the booths that accepted, or it ends
+// unfulfilled (05 §8.3). The pay_by part is
 // runPaymentJobs (src/order-payments/checkout.ts), on the same schedule.
 export async function expireOrders(prisma: PrismaClient | PrismaService, outbox: OutboxService, now = new Date()) {
   const due = await prisma.order.findMany({ where: { status: 'placed', acceptBy: { lte: now } }, select: { id: true }, orderBy: { acceptBy: 'asc' } });

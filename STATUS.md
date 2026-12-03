@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-02. One row per piece of work. Update it in the same PR that changes the state.
+Updated: 2026-12-03. One row per piece of work. Update it in the same PR that changes the state.
 
 The MVP phases and their progress are in `docs/development-plan.md` §10. This file tracks the event shop. It was built in the prototype repo, `Trioka-Inc/creavent-prototype`: a number like "proto #13" is a pull request there.
 
@@ -23,6 +23,7 @@ The MVP phases and their progress are in `docs/development-plan.md` §10. This f
 | B7: demo day counts (core only, Glenn 2026-11-30): the daily view counter for H1 (`market_view_counts`), the admin counts page (`/admin/counts`), and the founders' script (`docs/event-shop/demo-walkthrough.md`) | Built (proto #20), polish (proto #22, #23) | Deferred: charts, CSV export, date ranges, live refresh, shops with no orders in H2 | |
 | Demo seed (part of B7): sample photos (fictional) on 31 of the 32 live products, booth photos as shop avatars, named event covers, catalogs for 4 more shops, and the demo market taking orders for 7 days from each seed | Built (proto #15) | Seed again before a demo more than 6 days later | |
 | B8: automatic delivery booking with a test courier (`03-payments-and-delivery.md` §3.8, `docs/event-shop/designs/b8-automatic-booking.md`) | Built on the prototype's `feat/automatic-booking`, brought in with the event shop | | Founder approval of the design note. Deferred: Resume, the GrabExpress webhook and wiring, claims, a dev-harness state for courier deliveries |
+| Multi-booth basket: one basket across a market's booths, one payment and one delivery, refunds when a booth or the delivery fails, H6 (`docs/event-shop/05-multi-booth-basket.md`) | Built (M1 to M5) on `feat/multi-booth-basket` and merged 2026-12-03 with the pickup point still open. Browser tests brought up to date and one added for a basket across two booths (they run locally, not in CI) | Decide the pickup point (05 Q1). A collection desk would be a follow-up change. Phone screenshots (05 M4) were not added to the PR | Founders: the pickup point. An existing database needs `prisma migrate deploy` (a one-way migration) |
 | Delivery: Maxim business channel | Not asked | Ask Maxim: business delivery service and MaximMerchant in Davao | Founders |
 | Delivery: GrabExpress Davao access | Not asked | Ask Grab for Davao City production access | Founders |
 | Payments | Test mode only | Live payments only after legal advice | Lawyer |

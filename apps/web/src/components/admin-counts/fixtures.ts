@@ -14,6 +14,7 @@ export const emptyCounts: AdminCounts = {
   answers: { accepted: 0, declined: 0, expired: 0, acceptanceRate: null, expiredShare: null, medianAnswerSeconds: null },
   delivery: { booked: 0, bookedWithoutStaff: 0, withoutStaffShare: null, medianPaidToRiderSeconds: null, ended: 0, failed: 0, failedShare: null },
   slotPrices: { events: 0, approvedVendors: 0, share: null },
+  baskets: { placed: 0, multiBooth: 0, multiBoothShare: null, averageBooths: null, paid: 0, paidMultiBooth: 0, paidMultiBoothShare: null, paidAverageBooths: null },
   fees: { deliveries: [], bands: bands.map((label) => ({ label, ...noFees })), total: noFees },
 }
 
@@ -34,6 +35,7 @@ export const demoCounts: AdminCounts = {
   answers: { accepted: 4, declined: 1, expired: 1, acceptanceRate: 4 / 6, expiredShare: 1 / 6, medianAnswerSeconds: 90 },
   delivery: { booked: 4, bookedWithoutStaff: 0, withoutStaffShare: 0, medianPaidToRiderSeconds: 450, ended: 3, failed: 1, failedShare: 1 / 3 },
   slotPrices: { events: 2, approvedVendors: 1, share: 0.5 },
+  baskets: { placed: 8, multiBooth: 2, multiBoothShare: 0.25, averageBooths: 1.38, paid: 4, paidMultiBooth: 1, paidMultiBoothShare: 0.25, paidAverageBooths: 1.5 },
   fees: {
     deliveries: [
       { orderNumber: "ORD-0008", eventName: "Riverside Night Market", distanceKm: 1.5, fee: 50, fare: 45 },
@@ -69,6 +71,7 @@ export const worstCounts: AdminCounts = {
   answers: { accepted: 1_234_567, declined: 7, expired: 100_000, acceptanceRate: 0.92549, expiredShare: 0.0749, medianAnswerSeconds: 359_999 },
   delivery: { booked: 1_000_000, bookedWithoutStaff: 0, withoutStaffShare: 0, medianPaidToRiderSeconds: 86_399, ended: 999_999, failed: 999_998, failedShare: 0.999999 },
   slotPrices: { events: 100_000, approvedVendors: 99_999, share: 0.99999 },
+  baskets: { placed: 1_000_000, multiBooth: 999_999, multiBoothShare: 0.999999, averageBooths: 12.34, paid: 999_999, paidMultiBooth: 999_998, paidMultiBoothShare: 0.999999, paidAverageBooths: 12.35 },
   fees: {
     deliveries: Array.from({ length: 100 }, (_, i) => ({ orderNumber: `ORD-${String(100_000 + i)}`, eventName: i % 2 ? long : unbroken, distanceKm: 14.99, fee: 145, fare: 99_999.5 })),
     bands: bands.map((label) => ({ label, deliveries: 999_999, averageFee: 99_999.99, averageFare: 1_000_000, averageDifference: -99_999.99 })),

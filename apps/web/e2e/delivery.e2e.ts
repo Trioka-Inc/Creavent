@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Page } fro
 import pg from "pg"
 
 import { FakeMaya } from "./fake-maya"
+import { cancelOpenOrders } from "./open-orders"
 
 // B6's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones, with a fake Maya: a consumer
 // orders, the vendor accepts, the consumer pays, and the paid order waits in the staff console. Staff copy
@@ -26,12 +27,7 @@ const maya = new FakeMaya()
 
 test.beforeAll(async () => {
   await db.connect()
-  await db.query(
-    `UPDATE orders SET status = 'canceled', canceled_by = 'consumer', canceled_at = now()
-     WHERE status IN ('placed', 'accepted') AND consumer_user_id = (SELECT id FROM users WHERE email = 'consumer@creavent.test')
-       AND vendor_profile_id = (SELECT id FROM vendor_profiles WHERE slug = 'lolas-ukay')`
-  )
-  await db.query(`UPDATE order_payments SET status = 'expired', expired_at = now(), provider_status = 'PAYMENT_CANCELLED' WHERE status IN ('pending', 'failed') AND order_id IN (SELECT id FROM orders WHERE status = 'canceled')`)
+  await cancelOpenOrders(db)
   // All day, every day this week, in Manila.
   await db.query(
     `UPDATE events SET starts_at = date_trunc('day', now() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila' - interval '1 day',
@@ -89,7 +85,7 @@ test("staff book a paid order in Maxim by hand, and the consumer follows it to d
   await consumer.getByRole("button", { name: /^Place order · ₱/ }).click()
   await consumer.waitForURL(/\/orders\/[0-9a-f-]{36}$/)
   const orderUrl = consumer.url()
-  const number = (await consumer.getByText(/^ORD-\d{4}$/).first().textContent())!
+  const number = (await consumer.getByText(/^MKT-\d{4}$/).first().textContent())!
   await front(vendor)
   await vendor.getByRole("alertdialog", { name: "New order" }).getByRole("button", { name: "Accept" }).click({ timeout: 30_000 })
   await expect(vendor.getByRole("alertdialog")).toBeHidden({ timeout: 20_000 })
@@ -133,7 +129,10 @@ test("staff book a paid order in Maxim by hand, and the consumer follows it to d
   await expect(consumer.getByRole("link", { name: "Call rider" })).toHaveAttribute("href", "tel:+639000000009")
   await expect(consumer.getByText("Rider assigned").first()).toBeVisible()
   await front(vendor)
-  await vendor.goto(`/vendor/orders/${orderUrl.split("/").pop()}`)
+  // The vendor works on their booth's order inside it.
+  const marketOrderId = orderUrl.split("/").pop()!
+  const booths = await db.query<{ id: string }>(`SELECT id FROM orders WHERE market_order_id = $1`, [marketOrderId])
+  await vendor.goto(`/vendor/orders/${booths.rows[0]!.id}`)
   await expect(vendor.getByText("Rider coming: Juan D. · ABC 1234. Hand the order to this rider.")).toBeVisible({ timeout: 20_000 })
 
   // 5. Picked up, then delivered: the order completes.
@@ -146,6 +145,6 @@ test("staff book a paid order in Maxim by hand, and the consumer follows it to d
   await expect(staff.getByText(/^Delivered at \d{1,2}(:\d{2})? [AP]M\. The order is completed\.$/)).toBeVisible()
   await front(consumer)
   await expect(consumer.getByRole("heading", { name: /^Delivered at \d{1,2}(:\d{2})? [AP]M$/ })).toBeVisible({ timeout: 20_000 })
-  const { rows } = await db.query(`SELECT o.status, d.status AS delivery, d.external_ref, d.fare_amount FROM orders o JOIN deliveries d ON d.order_id = o.id WHERE o.id = $1`, [orderUrl.split("/").pop()])
+  const { rows } = await db.query(`SELECT o.status, d.status AS delivery, d.external_ref, d.fare_amount FROM orders o JOIN deliveries d ON d.market_order_id = o.market_order_id WHERE o.market_order_id = $1`, [marketOrderId])
   expect(rows).toEqual([{ status: "completed", delivery: "delivered", external_ref: reference, fare_amount: "82.50" }])
 })

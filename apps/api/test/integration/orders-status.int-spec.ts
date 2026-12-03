@@ -122,7 +122,7 @@ describe('order status changes', () => {
   });
 
   describe('accept', () => {
-    it('accepts, writes the audit row, and emails the consumer', async () => {
+    it('accepts, writes the audit row, and opens payment for the consumer (the only booth answered, 05 §5.1)', async () => {
       const order = await createOrder(prisma, market, consumer.user.id);
       const res = await (await vendorBrowser()).post(`/api/vendor/orders/${order.id}/accept`);
 
@@ -131,7 +131,8 @@ describe('order status changes', () => {
       const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(row.acceptedAt).not.toBeNull();
       expect(await audits('order.accept')).toMatchObject([{ actorUserId: market.vendor.user.id, entityId: order.id, changes: { status: { from: 'placed', to: 'accepted' } } }]);
-      expect(await emails('order_accepted')).toMatchObject([{ toEmail: consumer.user.email, relatedEntityType: 'order', relatedEntityId: order.id }]);
+      expect(await emails('order_accepted')).toEqual([]);
+      expect(await emails('market_order_payable')).toMatchObject([{ toEmail: consumer.user.email, relatedEntityType: 'market_order', relatedEntityId: order.marketOrderId }]);
     });
 
     it("is refused once time's up, after an answer, and for the consumer", async () => {
@@ -178,14 +179,15 @@ describe('order status changes', () => {
   });
 
   describe('decline', () => {
-    it('stores the reason and the note, audits the code, and emails the consumer', async () => {
+    it('stores the reason and the note, audits the code, and tells the consumer no booth could take the order', async () => {
       const order = await createOrder(prisma, market, consumer.user.id);
       const res = await (await vendorBrowser()).post(`/api/vendor/orders/${order.id}/decline`).send({ reason: 'other', note: 'Only the blue one is left. Order it again.' });
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ status: 'declined', declineReason: 'other', declineNote: 'Only the blue one is left. Order it again.' });
       expect(await audits('order.decline')).toMatchObject([{ reason: 'other' }]);
-      expect(await emails('order_declined')).toMatchObject([{ toEmail: consumer.user.email }]);
+      expect(await emails('order_declined')).toEqual([]);
+      expect(await emails('market_order_unfulfilled')).toMatchObject([{ toEmail: consumer.user.email }]);
     });
 
     it('needs a note for "other"', async () => {
@@ -213,7 +215,7 @@ describe('order status changes', () => {
     it('cancels an order the vendor accepted meanwhile, since an accepted order can be canceled too', async () => {
       const order = await createOrder(prisma, market, consumer.user.id);
       // The consumer's request read it placed; the vendor's accept landed before its update.
-      await prisma.order.update({ where: { id: order.id }, data: { status: 'accepted', acceptedAt: new Date(), payBy: new Date(Date.now() + 10 * 60_000) } });
+      await prisma.order.update({ where: { id: order.id }, data: { status: 'accepted', acceptedAt: new Date() } });
       const outbox = app.get(OutboxService);
       await prisma.$transaction((tx) => changeOrderStatus(tx, { outbox }, { orderId: order.id, from: 'placed', action: 'cancel', actorUserId: consumer.user.id, canceledBy: 'consumer' }));
 
@@ -240,10 +242,11 @@ describe('order status changes', () => {
       const res = await shopper.post(`/api/orders/${order.id}/cancel`);
 
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ status: 'expired', canCancel: false });
+      expect(res.body).toMatchObject({ status: 'unfulfilled', canCancel: false, booths: [{ status: 'expired' }] });
       expect(await audits('order.cancel')).toEqual([]);
       expect(await emails('order_canceled')).toEqual([]);
-      expect((await emails('order_expired')).map((e) => (e.payload as { audience: string }).audience).sort()).toEqual(['consumer', 'vendor']);
+      expect((await emails('order_expired')).map((e) => (e.payload as { audience: string }).audience)).toEqual(['vendor']);
+      expect(await emails('market_order_unfulfilled')).toHaveLength(1);
     });
 
     it("finds another consumer's order Not found", async () => {
@@ -329,7 +332,8 @@ describe('order status changes', () => {
       expect(await expireOrders(prisma, outbox)).toBe(1);
       expect((await prisma.order.findUniqueOrThrow({ where: { id: due.id } })).status).toBe('expired');
       expect((await prisma.order.findUniqueOrThrow({ where: { id: notYet.id } })).status).toBe('placed');
-      expect((await emails('order_expired')).map((e) => (e.payload as { audience: string }).audience).sort()).toEqual(['consumer', 'vendor']);
+      expect((await emails('order_expired')).map((e) => (e.payload as { audience: string }).audience)).toEqual(['vendor']);
+      expect(await emails('market_order_unfulfilled')).toMatchObject([{ toEmail: consumer.user.email }]);
       expect(await prisma.auditLog.count()).toBe(0);
       expect(await expireOrders(prisma, outbox)).toBe(0);
     });

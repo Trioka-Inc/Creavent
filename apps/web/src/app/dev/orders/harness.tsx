@@ -18,9 +18,9 @@ import { addToBasket, basketQuery, clearBasket } from "@/lib/basket"
 import { basketItems, datasets, marketEvent, marketVendor, shopName, SLUG, VENDOR, VENDOR_SLUG, type Dataset } from "./fixtures"
 
 const views = ["inbox", "alert", "offline", "vendor-order", "booth", "checkout", "order", "orders"] as const
-const states = ["placed", "accepted", "last-minute", "extended", "checking", "confirming", "failed", "paid", "payment_expired", "declined", "expired", "canceled", "rider_assigned", "picked_up", "delivery_problem", "completed", "not_delivered"] as const
+const states = ["placed", "multi-waiting", "multi-pay", "multi-none", "multi-booth-failed", "accepted", "last-minute", "extended", "checking", "confirming", "failed", "paid", "payment_expired", "declined", "expired", "canceled", "rider_assigned", "picked_up", "delivery_problem", "completed", "not_delivered"] as const
 // The vendor's order page states (B6 adds the rider and how it ended).
-const vendorStates = ["placed", "accepted", "declined", "canceled", "rider_assigned", "picked_up", "completed", "not_delivered"] as const
+const vendorStates = ["placed", "accepted", "waiting_for_booths", "declined", "canceled", "rider_assigned", "picked_up", "completed", "not_delivered"] as const
 
 // Dev-only break-ui harness for the ordering screens (docs/event-shop/04 §3):
 // the real components, with the API answered by the fixtures (mock-api.ts).
@@ -31,7 +31,7 @@ export function Harness() {
   const state = params.get("state") ?? "placed"
   const href = (next: Record<string, string>) => {
     const s = new URLSearchParams({ data, view, state, ...next })
-    if ((next.view ?? view) === "checkout") s.set("items", basketQuery({ items: basketItems((next.data ?? data) as Dataset) }).slice("items=".length))
+    if ((next.view ?? view) === "checkout") s.set("items", basketQuery(basketItems((next.data ?? data) as Dataset)).slice("items=".length))
     // Back from Maya's page: the order page checks the payment (03 §2.4.6).
     if ((next.state ?? state) === "checking") s.set("payment", "success")
     return `/dev/orders?${s}`
@@ -42,7 +42,7 @@ export function Harness() {
   React.useEffect(() => {
     if (view !== "booth") return
     clearBasket()
-    for (const i of basketItems(data)) addToBasket({ eventSlug: SLUG, vendorSlug: VENDOR_SLUG, vendorProfileId: VENDOR, shopName: shopName(data) }, i, i.quantity)
+    for (const i of basketItems(data)) addToBasket({ eventSlug: SLUG, eventName: marketEvent(data).name }, { vendorSlug: VENDOR_SLUG, vendorProfileId: VENDOR, shopName: shopName(data) }, i, i.quantity)
   }, [view, data])
 
   const vendor = view === "inbox" || view === "alert" || view === "offline" || view === "vendor-order"
@@ -58,7 +58,7 @@ export function Harness() {
         </Container>
       ) : view === "checkout" ? (
         <Container className="py-6">
-          <Checkout slug={SLUG} vendorSlug={VENDOR_SLUG} />
+          <Checkout slug={SLUG} />
         </Container>
       ) : view === "order" ? (
         <OrderPage key={`${data}-${state}`} id="0d000000-0000-4000-8000-000000000101" />

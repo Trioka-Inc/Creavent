@@ -1,7 +1,7 @@
 import { ConflictException, Logger } from '@nestjs/common';
-import { orderNumber, type DeliveryDropoff, type DeliveryPickup } from '@creavent/shared';
+import { marketOrderNumber, type DeliveryDropoff, type DeliveryPickup } from '@creavent/shared';
 import type { PgBoss } from 'pg-boss';
-import type { DeliveryStatus, Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, type DeliveryStatus, type PrismaClient } from '../generated/prisma/client.js';
 import { BOOK_DELIVERY_QUEUE } from '../notifications/boss.service.js';
 import type { OutboxService } from '../notifications/outbox.service.js';
 import type { PrismaService, Tx } from '../prisma/prisma.service.js';
@@ -36,7 +36,7 @@ const payloadOf = (u: { providerStatus?: string; raw?: unknown; error?: string }
 
 // book-delivery, for one delivery (03 §3.4). Throws only to have pg-boss try again after a confirmed "nothing booked".
 export async function bookDelivery(prisma: Db, deps: DeliveryJobDeps, deliveryId: string) {
-  const delivery = await prisma.delivery.findUnique({ where: { id: deliveryId }, include: { order: { include: { items: true } } } });
+  const delivery = await prisma.delivery.findUnique({ where: { id: deliveryId }, include: bookingInclude });
   if (!delivery || deps.providers[delivery.provider].manual) return;
   const step = { deliveryId, actorUserId: null };
   // A run stopped mid-call (a restart, or the job expired): the outcome is unclear, so never book again blindly.
@@ -135,19 +135,29 @@ async function moveForward(tx: Tx, deps: DeliveryJobDeps, deliveryId: string, fr
   }
 }
 
-// What the courier gets (03 §3.1), from the snapshots taken when the order was placed (01 §9.2).
+// What the courier gets (03 §3.1, 05 §8.1), from the snapshots taken when the order was placed (01 §9.2): one pickup at
+// the venue, every booth still paid as a stop, in slot label order.
 // shortcut: the drop-off note is the address's notes for the rider; GrabExpress's full driver note (03 §4.2) comes
 // with its phase.
-type BookingRow = Prisma.DeliveryGetPayload<{ include: { order: { include: { items: true } } } }>;
+const bookingInclude = { marketOrder: { include: { orders: { where: { status: 'paid' }, include: { items: true } } } } } satisfies Prisma.DeliveryInclude;
+type BookingRow = Prisma.DeliveryGetPayload<{ include: typeof bookingInclude }>;
+
+export function pickupStops(orders: { pickupSnapshot: unknown }[]) {
+  return orders.map((o) => (o.pickupSnapshot ?? {}) as DeliveryPickup).sort((a, b) => (a.slotLabel ?? '').localeCompare(b.slotLabel ?? ''));
+}
+
 function deliveryJob(d: BookingRow, attempt: number): DeliveryJob {
-  const p = (d.order.pickupSnapshot ?? {}) as DeliveryPickup;
-  const o = (d.order.dropoffSnapshot ?? {}) as DeliveryDropoff;
+  const booths = [...d.marketOrder.orders].sort((a, b) => ((a.pickupSnapshot as DeliveryPickup | null)?.slotLabel ?? '').localeCompare((b.pickupSnapshot as DeliveryPickup | null)?.slotLabel ?? ''));
+  const stops = pickupStops(booths);
+  const p = stops[0] ?? ({ shopName: '' } as DeliveryPickup);
+  const o = (d.marketOrder.dropoffSnapshot ?? {}) as DeliveryDropoff;
+  const many = stops.length > 1;
   return {
     deliveryId: d.id,
-    orderReference: orderNumber(d.order.number),
+    orderReference: marketOrderNumber(d.marketOrder.number),
     attempt,
     pickup: {
-      name: p.shopName,
+      name: many ? `${p.eventName ?? p.venueName ?? 'Market'} (${stops.length} booths)` : p.shopName,
       contactName: p.vendorName ?? p.shopName,
       phone: p.vendorPhone ?? '',
       addressLine: [p.venueName, p.addressLine].filter(Boolean).join(', '),
@@ -155,9 +165,16 @@ function deliveryJob(d: BookingRow, attempt: number): DeliveryJob {
       city: p.city ?? '',
       latitude: Number(p.latitude),
       longitude: Number(p.longitude),
-      keywords: [p.venueName, p.slotLabel && `booth ${p.slotLabel}`].filter(Boolean).join(', '),
-      note: p.entryNotes ?? '',
+      keywords: [p.venueName, `booth ${stops.map((s) => s.slotLabel).filter(Boolean).join(', ')}`].filter(Boolean).join(', '),
+      note: [p.entryNotes, many ? `Collect from: ${stops.map((s) => `${s.slotLabel} ${s.shopName}`).join('; ')}` : null].filter(Boolean).join(' '),
     },
+    stops: stops.map((s, i) => ({
+      shopName: s.shopName,
+      slotLabel: s.slotLabel ?? '',
+      vendorName: s.vendorName ?? null,
+      vendorPhone: s.vendorPhone ?? null,
+      items: booths[i]!.items.map((item) => ({ name: item.nameSnapshot, quantity: item.quantity })),
+    })),
     dropoff: {
       name: o.recipientName,
       contactName: o.recipientName,
@@ -170,7 +187,7 @@ function deliveryJob(d: BookingRow, attempt: number): DeliveryJob {
       keywords: (o.notes ?? '').slice(0, 100),
       note: o.notes ?? '',
     },
-    items: d.order.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity })),
-    goodsValue: d.order.subtotal.toFixed(2),
+    items: booths.flatMap((b) => b.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity }))),
+    goodsValue: booths.reduce((a, b) => a.add(b.subtotal), new Prisma.Decimal(0)).toFixed(2),
   };
 }

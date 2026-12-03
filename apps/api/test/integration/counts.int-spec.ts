@@ -6,7 +6,7 @@ import { agent, createTestApp, signInAs } from './app.js';
 import { createTestPrisma, resetDatabase } from './db.js';
 import { readyEvent } from './events.js';
 import { createProduct, createUser, createVendor } from './factories.js';
-import { createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
+import { addBooth, createConsumer, createLiveMarket, createOrder, type LiveMarket } from './orders.js';
 import { VIEW_CAPS } from '../../src/public/public-market.service.js';
 
 // B7: H1's daily view counter and the admin counts page (docs/event-shop/00-overview.md §1;
@@ -155,6 +155,7 @@ describe('counts (B7)', () => {
         answers: { accepted: 0, declined: 0, expired: 0, acceptanceRate: null, expiredShare: null, medianAnswerSeconds: null },
         delivery: { booked: 0, bookedWithoutStaff: 0, withoutStaffShare: null, medianPaidToRiderSeconds: null, ended: 0, failed: 0, failedShare: null },
         slotPrices: { events: 1, approvedVendors: 0, share: 0 },
+        baskets: { placed: 0, multiBooth: 0, multiBoothShare: null, averageBooths: null, paid: 0, paidMultiBooth: 0, paidMultiBoothShare: null, paidAverageBooths: null },
         fees: { deliveries: [], bands: bandLabels.map((label) => ({ label, ...noFees })), total: noFees },
       });
     });
@@ -171,29 +172,32 @@ describe('counts (B7)', () => {
       await prisma.vendorProfile.update({ where: { id: riverside.vendor.profile.id }, data: { shopName: 'Kalye Kicks' } });
       await readyEvent(prisma, market.organizer.profile.id, { status: 'draft', slotPriceVisibility: 'approved_vendors' });
 
-      const order = async (m: LiveMarket, status: OrderStatus, data: Prisma.OrderUncheckedUpdateInput = {}) => {
+      // The booth order and its market order (05 §4.1): payment, the fee and the distance sit on the market order.
+      const order = async (m: LiveMarket, status: OrderStatus, data: Prisma.OrderUncheckedUpdateInput = {}, shared: Prisma.MarketOrderUncheckedUpdateInput = {}) => {
         const o = await createOrder(prisma, m, consumer.user.id, { status, placedAt: at(0) });
+        await prisma.marketOrder.update({ where: { id: o.marketOrderId }, data: { placedAt: at(0), ...shared } });
         return prisma.order.update({ where: { id: o.id }, data });
       };
-      const paid = (answer: number, pay: number) => ({ acceptedAt: at(answer), payBy: at(answer + 600), paidAt: at(pay) });
-      const delivery = (orderId: string, data: Omit<Prisma.DeliveryUncheckedCreateInput, 'orderId'>) =>
-        prisma.delivery.create({ data: { orderId, quoteAmount: 65, ...data } });
+      const paid = (answer: number, pay: number) => ({ acceptedAt: at(answer), paidAt: at(pay) });
+      const paidMarket = (answer: number, pay: number) => ({ paymentOpenedAt: at(answer), payBy: at(answer + 600), paidAt: at(pay) });
+      const delivery = (marketOrderId: string, data: Omit<Prisma.DeliveryUncheckedCreateInput, 'marketOrderId'>) =>
+        prisma.delivery.create({ data: { marketOrderId, quoteAmount: 65, ...data } });
 
-      const a = await order(market, 'completed', { ...paid(60, 100), completedAt: at(900) });
+      const a = await order(market, 'completed', { ...paid(60, 100), completedAt: at(900) }, paidMarket(60, 100));
       await order(market, 'declined', { declinedAt: at(120) });
       await order(market, 'expired', { expiredAt: at(300) });
       await order(market, 'placed');
       await order(market, 'canceled', { canceledAt: at(200) });
       // Paid first: the database wants the reason with the failed status.
-      const f = await order(market, 'paid', { status: 'failed', ...paid(180, 200), subtotal: 850, total: 915, commissionAmount: 85, failedAt: at(1200), failReason: 'Not delivered' });
-      const g = await order(market, 'paid', paid(30, 40));
-      const h = await order(riverside, 'completed', { ...paid(90, 120), deliveryDistanceKm: 1.5, deliveryFee: 50, total: 1300, completedAt: at(1000) });
+      const f = await order(market, 'paid', { status: 'failed', ...paid(180, 200), subtotal: 850, commissionAmount: 85, failedAt: at(1200), failReason: 'Not delivered' }, paidMarket(180, 200));
+      const g = await order(market, 'paid', paid(30, 40), paidMarket(30, 40));
+      const h = await order(riverside, 'completed', { ...paid(90, 120), completedAt: at(1000) }, { ...paidMarket(90, 120), deliveryDistanceKm: 1.5, deliveryFee: 50 });
 
       const staffBooked = { provider: 'staff_maxim' as const, events: { create: [{ kind: 'job' as const, fromStatus: 'pending' as const, toStatus: 'needs_staff' as const }] } };
-      await delivery(a.id, { ...staffBooked, status: 'delivered', fareAmount: 82.5, bookedAt: at(150), riderAssignedAt: at(400), deliveredAt: at(900) });
-      await delivery(f.id, { ...staffBooked, status: 'failed', fareAmount: 70, bookedAt: at(250), riderAssignedAt: at(800), failedAt: at(1200) });
-      await delivery(g.id, { provider: 'grabexpress', status: 'booked', fareAmount: 60, bookedAt: at(60) });
-      await delivery(h.id, { ...staffBooked, status: 'delivered', quoteAmount: 50, fareAmount: 45, bookedAt: at(200), riderAssignedAt: at(570), deliveredAt: at(1000) });
+      await delivery(a.marketOrderId, { ...staffBooked, status: 'delivered', fareAmount: 82.5, bookedAt: at(150), riderAssignedAt: at(400), deliveredAt: at(900) });
+      await delivery(f.marketOrderId, { ...staffBooked, status: 'failed', fareAmount: 70, bookedAt: at(250), riderAssignedAt: at(800), failedAt: at(1200) });
+      await delivery(g.marketOrderId, { provider: 'grabexpress', status: 'booked', fareAmount: 60, bookedAt: at(60) });
+      await delivery(h.marketOrderId, { ...staffBooked, status: 'delivered', quoteAmount: 50, fareAmount: 45, bookedAt: at(200), riderAssignedAt: at(570), deliveredAt: at(1000) });
 
       const yesterday = new Date(`${manilaParts(new Date(Date.now() - 86_400_000)).date}T00:00:00Z`);
       const today = new Date(`${manilaParts(new Date()).date}T00:00:00Z`);
@@ -236,8 +240,8 @@ describe('counts (B7)', () => {
       expect(res.body.slotPrices).toEqual({ events: 2, approvedVendors: 1, share: 0.5 });
       // Delivered only, the latest first. The difference is the fare minus the fee: what Troika absorbs.
       expect(res.body.fees.deliveries).toEqual([
-        { orderNumber: 'ORD-0008', eventName: 'Riverside Night Market', distanceKm: 1.5, fee: 50, fare: 45 },
-        { orderNumber: 'ORD-0001', eventName: 'Kalachuchi Weekday Market', distanceKm: 3.46, fee: 65, fare: 82.5 },
+        { orderNumber: 'MKT-0008', eventName: 'Riverside Night Market', distanceKm: 1.5, fee: 50, fare: 45 },
+        { orderNumber: 'MKT-0001', eventName: 'Kalachuchi Weekday Market', distanceKm: 3.46, fee: 65, fare: 82.5 },
       ]);
       expect(res.body.fees.bands).toEqual([
         { label: 'Up to 2 km', deliveries: 1, averageFee: 50, averageFare: 45, averageDifference: -5 },
@@ -245,6 +249,21 @@ describe('counts (B7)', () => {
         ...bandLabels.slice(2).map((label) => ({ label, ...noFees })),
       ]);
       expect(res.body.fees.total).toEqual({ deliveries: 2, averageFee: 57.5, averageFare: 63.75, averageDifference: 6.25 });
+    });
+
+    // H6 (05 §1): market orders with two or more booths, of all placed and of the paid ones.
+    it('works out H6, the baskets across booths', async () => {
+      await marketDay();
+      // The declined booth joins the paid order g's basket: 7 market orders, one with 2 booths, and it is paid.
+      const paid = await prisma.order.findFirstOrThrow({ where: { status: 'paid' } });
+      const declined = await prisma.order.findFirstOrThrow({ where: { status: 'declined' } });
+      const tita = await addBooth(prisma, market, { slot: 1, shopName: 'Thrift Tita', product: { name: 'Rattan bag', price: 300 } });
+      await prisma.order.update({ where: { id: declined.id }, data: { marketOrderId: paid.marketOrderId, vendorProfileId: tita.vendor.profile.id, slotAssignmentId: tita.assignment.id } });
+      await prisma.marketOrder.delete({ where: { id: declined.marketOrderId } });
+
+      const res = await counts();
+
+      expect(res.body.baskets).toEqual({ placed: 7, multiBooth: 1, multiBoothShare: 1 / 7, averageBooths: 1.14, paid: 4, paidMultiBooth: 1, paidMultiBoothShare: 0.25, paidAverageBooths: 1.25 });
     });
 
     it('narrows everything but H5 to one event', async () => {

@@ -1,6 +1,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 import pg from "pg"
 
+import { cancelOpenOrders } from "./open-orders"
+
 // B4's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones:
 // during market hours a consumer orders from one booth; the vendor's page shows
 // the full-screen alert; the vendor accepts, sees the confirmation, uses Undo,
@@ -24,11 +26,7 @@ const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
 
 test.beforeAll(async () => {
   await db.connect()
-  await db.query(
-    `UPDATE orders SET status = 'canceled', canceled_by = 'consumer', canceled_at = now()
-     WHERE status IN ('placed', 'accepted') AND consumer_user_id = (SELECT id FROM users WHERE email = 'consumer@creavent.test')
-       AND vendor_profile_id = (SELECT id FROM vendor_profiles WHERE slug = 'lolas-ukay')`
-  )
+  await cancelOpenOrders(db)
 })
 
 test.afterAll(async () => {

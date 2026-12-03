@@ -1,6 +1,6 @@
 "use client"
 
-import { formatPeso, orderDeclineReasonForConsumer, paymentMethodLabel, type ConsumerOrder } from "@creavent/shared"
+import { formatPeso, orderDeclineReasonForConsumer, paymentMethodLabel, type ConsumerBoothOrder, type ConsumerOrder } from "@creavent/shared"
 import { PhoneIcon } from "@phosphor-icons/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
@@ -19,14 +19,14 @@ import { KeyValue } from "@/components/ui/key-value"
 import { Step, Steps } from "@/components/ui/steps"
 import { api } from "@/lib/api"
 import { formatDeadline } from "@/lib/event-format"
-import { boothPath } from "@/lib/market"
-import { deliveryProblem, orderBadge, paymentBadge } from "@/lib/order-labels"
+import { boothPath, marketPath } from "@/lib/market"
+import { consumerBadge, deliveryProblem, paymentBadge } from "@/lib/order-labels"
 import { usePublicConfig } from "@/lib/queries"
 import { clockTime, formatLeft, useServerNow } from "@/lib/server-clock"
 import { cn } from "@/lib/utils"
 
 // Refreshed every 10 seconds until it ends: waiting, paying, and while its delivery is under way (02 P8).
-const LIVE = new Set(["placed", "accepted", "paid"])
+const LIVE = new Set(["waiting", "awaiting_payment", "paid"])
 const UNREACHABLE = { message: "We couldn't reach Creavent. Check your connection and try again." }
 type Panel = { headline: string; detail?: React.ReactNode; back?: boolean }
 
@@ -37,11 +37,17 @@ type Panel = { headline: string; detail?: React.ReactNode; back?: boolean }
 // - failed: the last checkout ended without payment; Try again until pay_by
 export type PayStage = "pay" | "checking" | "confirming" | "failed"
 export function payStage(o: ConsumerOrder, now: number, returning: boolean): PayStage | null {
-  if (o.status !== "accepted" || !o.payBy) return null
+  if (o.status !== "awaiting_payment" || !o.payBy) return null
   if (Date.parse(o.payBy) <= now || o.payment?.inProgress) return "confirming"
   if (o.payment?.status === "failed") return "failed"
   return returning ? "checking" : "pay"
 }
+
+// The one booth of a one-booth order, whose copy reads as before (02 §3.5); null with several (05 §7.2).
+const only = (o: ConsumerOrder) => (o.booths.length === 1 ? o.booths[0]! : null)
+// "Lola's Ukay", or "the booths".
+const shopOf = (o: ConsumerOrder) => only(o)?.shopName ?? "the booths"
+const OUT = new Set(["declined", "expired", "canceled", "failed"])
 
 // "Juan D. · ABC 1234": a courier on foot or on a bicycle has no plate.
 const riderLine = (d: NonNullable<ConsumerOrder["delivery"]>) => [d.riderName, d.vehiclePlate].filter(Boolean).join(" · ")
@@ -56,18 +62,23 @@ export function receiptLine(o: ConsumerOrder) {
 
 // The status panel's copy, from 02 §3.5.
 export function orderPanel(o: ConsumerOrder, stage: PayStage | null = null, slow = false): Panel {
-  const shop = o.shop.shopName
+  const one = only(o)
+  const shop = shopOf(o)
   // A payment Maya confirmed after the order ended is a late payment: staff record a refund (00 §4).
   const nothing = o.payment?.status === "paid" && o.status !== "paid" ? "Your test payment arrived after this order ended. We'll record a refund. No real money moved." : "Nothing was charged."
   const payBy = o.payBy ? clockTime(o.payBy) : ""
   switch (o.status) {
-    case "placed":
+    case "waiting":
+      if (!one) return { headline: `Waiting for ${o.booths.length} booths`, detail: `Booths have until ${clockTime(o.acceptBy)} to answer. You can pay as soon as they all have.` }
       return { headline: `Waiting for ${shop}`, detail: `Keep this page open. When ${shop} accepts, we play a sound.` }
-    case "accepted":
+    case "awaiting_payment": {
       if (stage === "checking") return { headline: "Checking your payment…", detail: slow ? "This is taking longer than usual. We'll email you when it's confirmed." : undefined }
       if (stage === "confirming") return { headline: "Confirming payment…", detail: "Your items are still held. We'll update this page when Maya confirms." }
       if (stage === "failed") return { headline: "Your payment didn't go through", detail: `Nothing was charged. You can try again until ${payBy}.` }
-      return { headline: `${shop} accepted your order`, detail: `Pay ${formatPeso(o.total)} by ${payBy} to confirm it.` }
+      const accepted = o.booths.filter((b) => b.status === "accepted").length
+      const headline = one ? `${shop} accepted your order` : accepted === o.booths.length ? `All ${accepted} booths accepted` : `${accepted} of ${o.booths.length} booths accepted`
+      return { headline, detail: `Pay ${formatPeso(o.total)} by ${payBy} to confirm it.` }
+    }
     case "paid": {
       const d = o.delivery
       if (deliveryProblem(o)) return { headline: "Delivery problem. We're on it.", detail: "We'll update this page and email you." }
@@ -82,29 +93,29 @@ export function orderPanel(o: ConsumerOrder, stage: PayStage | null = null, slow
         detail: (
           <>
             {o.failReason && <span className="block">{o.failReason}</span>}
-            <span className="block">This was a test payment, so no money moved.</span>
+            <span className="block">Everything you paid will be refunded. This was a test payment, so no money moved.</span>
           </>
         ),
       }
     case "payment_expired":
-      return { headline: "Time to pay ran out", detail: `${nothing} ${shop} has been told.`, back: true }
-    case "declined":
+      return { headline: "Time to pay ran out", detail: `${nothing} ${one ? `${shop} has` : "The booths have"} been told.`, back: true }
+    case "unfulfilled":
+      if (!one) return { headline: "None of the booths could take this order", detail: nothing, back: true }
+      if (one.status === "expired") return { headline: `${shop} didn't answer in time`, detail: nothing, back: true }
       return {
         headline: `${shop} can't take this order`,
         detail: (
           <>
-            {o.declineReason && orderDeclineReasonForConsumer[o.declineReason] && <span className="block">{orderDeclineReasonForConsumer[o.declineReason]}</span>}
-            {o.declineNote && <span className="block">{`Note from ${shop}: ${o.declineNote}`}</span>}
+            {one.declineReason && orderDeclineReasonForConsumer[one.declineReason] && <span className="block">{orderDeclineReasonForConsumer[one.declineReason]}</span>}
+            {one.declineNote && <span className="block">{`Note from ${shop}: ${one.declineNote}`}</span>}
             <span className="block">{nothing}</span>
           </>
         ),
         back: true,
       }
-    case "expired":
-      return { headline: `${shop} didn't answer in time`, detail: nothing, back: true }
     case "canceled":
       if (o.canceledBy === "consumer") return { headline: "You canceled this order", detail: nothing }
-      if (o.canceledBy === "vendor")
+      if (o.canceledBy === "vendor" && one)
         return {
           headline: `${shop} canceled this order`,
           detail: (
@@ -125,7 +136,7 @@ export function orderPanel(o: ConsumerOrder, stage: PayStage | null = null, slow
         ),
       }
     default:
-      return { headline: orderBadge(o, "consumer").label }
+      return { headline: consumerBadge(o).label }
   }
 }
 
@@ -145,9 +156,9 @@ function announce(o: ConsumerOrder, cue: string) {
   if (warn === "1") return `1 minute left to pay for ${o.number}.${!o.payExtendedAt && o.payExtensionMinutes > 0 ? ` You can add ${o.payExtensionMinutes} minutes once.` : ""}`
   if (warn === "3") return `3 minutes left to pay for ${o.number}.`
   if (failed) return `Your payment didn't go through. You can try again until ${payBy}.`
-  if (status === "accepted") return `${o.shop.shopName} accepted your order. Pay by ${payBy}.`
-  if (status === "paid/rider_assigned" && o.delivery?.riderName) return `Your rider is ${o.delivery.riderName}, going to ${o.shop.shopName} to pick up your order.`
-  return `${o.number}: ${orderBadge(o, "consumer").label}`
+  if (status === "awaiting_payment") return `${only(o) ? `${shopOf(o)} accepted your order` : "Payment is open"}. Pay by ${payBy}.`
+  if (status === "paid/rider_assigned" && o.delivery?.riderName) return `Your rider is ${o.delivery.riderName}, going to ${shopOf(o)} to pick up your order.`
+  return `${o.number}: ${consumerBadge(o).label}`
 }
 
 const steps = ["Placed", "Accepted", "Paid", "Rider assigned", "On the way", "Delivered"]
@@ -155,7 +166,7 @@ const steps = ["Placed", "Accepted", "Paid", "Rider assigned", "On the way", "De
 function reachedStep(o: ConsumerOrder) {
   if (o.status === "completed") return steps.length
   if (o.status === "paid" && withRider(o)) return o.delivery?.status === "picked_up" ? 4 : 3
-  return { placed: 0, accepted: 1, paid: 2 }[o.status as string] ?? 0
+  return { waiting: 0, awaiting_payment: 1, paid: 2 }[o.status as string] ?? 0
 }
 
 // /orders/[id] (docs/event-shop/02-flows-and-pages.md §3.2, §3.5, §3.6, P7). It
@@ -234,7 +245,7 @@ export function OrderPage({ id }: { id: string }) {
   // And the accepted chime plays once (02 P7).
   const status = o?.status
   React.useEffect(() => {
-    if (last.current && last.current !== status && status === "accepted") playChime("accepted")
+    if (last.current && last.current !== status && status === "awaiting_payment") playChime("accepted")
     last.current = status ?? null
   }, [status])
   // A tab in the background shows that it's time to pay (02 P7).
@@ -251,11 +262,12 @@ export function OrderPage({ id }: { id: string }) {
   if (isError && !o) return <Alert tone="danger">We couldn&apos;t load this order. Refresh to try again.</Alert>
   if (!o) return <p role="status" className="p-8 text-sm text-muted">Loading…</p>
   const panel = orderPanel(o, stage, slow)
-  const badge = orderBadge(o, "consumer")
+  const badge = consumerBadge(o)
+  const one = only(o)
   const left = Date.parse(o.acceptBy) - now
   const payLeft = o.payBy ? Date.parse(o.payBy) - now : 0
   const ended = !LIVE.has(o.status) && o.status !== "completed"
-  const booth = o.shop.slug ? boothPath(o.event.slug, o.shop.slug) : null
+  const back = one ? (one.slug ? { href: boothPath(o.event.slug, one.slug), label: `Back to ${one.shopName}` } : null) : { href: marketPath(o.event.slug), label: "Back to the market" }
   const payable = (stage === "pay" || stage === "failed") && o.canPay
   const canExtend = payable && payLeft <= 60_000 && !o.payExtendedAt && o.payExtensionMinutes > 0
   const reached = reachedStep(o)
@@ -328,12 +340,12 @@ export function OrderPage({ id }: { id: string }) {
                 </a>
               </Button>
             )}
-            {o.status === "placed" && (
+            {o.status === "waiting" && (
               <p role="timer" className={cn("text-h3 tabular-nums", left < 60_000 && "text-warning-ink")}>
                 {left > 0 ? `Answer by ${clockTime(o.acceptBy)} · ${formatLeft(left)} left` : `Answer by ${clockTime(o.acceptBy)}`}
               </p>
             )}
-            {o.status === "placed" && !sound && (
+            {o.status === "waiting" && !sound && (
               <Button variant="secondary" className="self-start" onClick={() => void turnOnSound().then(() => playChime("accepted"))}>
                 Turn on sound
               </Button>
@@ -346,7 +358,7 @@ export function OrderPage({ id }: { id: string }) {
                   <p role="timer" className="text-h3 tabular-nums">
                     {formatLeft(payLeft)} left
                   </p>
-                  <p className="text-sm text-muted">Items go back to the booth at {clockTime(o.payBy)}.</p>
+                  <p className="text-sm text-muted">{`Items go back to the ${one ? "booth" : "booths"} at ${clockTime(o.payBy)}.`}</p>
                 </div>
                 {canExtend && (
                   <div className="flex flex-col gap-2 rounded-md bg-sunken p-3 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between">
@@ -364,9 +376,9 @@ export function OrderPage({ id }: { id: string }) {
                 </Button>
               </>
             )}
-            {panel.back && booth && (
+            {panel.back && back && (
               <Button asChild variant="secondary" className="self-start h-auto min-h-11 max-w-full py-2 text-center whitespace-normal">
-                <Link href={booth}>{`Back to ${o.shop.shopName}`}</Link>
+                <Link href={back.href}>{back.label}</Link>
               </Button>
             )}
             {o.canCancel && stage !== "checking" && stage !== "confirming" && (
@@ -391,11 +403,13 @@ export function OrderPage({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
-          <section aria-labelledby="items-h" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
+          <section aria-labelledby="items-h" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 md:p-5">
             <h2 id="items-h" className="text-h3">
-              Items
+              Your order
             </h2>
-            <OrderItems items={o.items} prices />
+            {o.booths.map((b) => (
+              <BoothItems key={b.id} booth={b} several={!one} />
+            ))}
             <KeyValue
               className="grid-cols-[1fr_auto] border-t border-border pt-3 md:grid-cols-[1fr_auto] [&_dd]:mb-0 [&_dd]:text-right [&_dd]:tabular-nums"
               items={[
@@ -403,6 +417,8 @@ export function OrderPage({ id }: { id: string }) {
                 { key: `Delivery · ${o.deliveryDistanceKm} km`, value: formatPeso(o.deliveryFee) },
                 { key: <span className="font-semibold text-ink">Total</span>, value: <span className="font-semibold">{formatPeso(o.total)}</span> },
                 { key: "Payment", value: payment && (!ended || o.payment?.status === "paid") ? <Badge tone={payment.tone}>{payment.label}</Badge> : ended ? "Nothing was charged" : <Badge tone="warning">Not paid yet</Badge> },
+                ...(o.refunds.due > 0 ? [{ key: "Refund", value: `${formatPeso(o.refunds.due)} due` }] : []),
+                ...(o.refunds.refunded > 0 ? [{ key: "Refunded (test)", value: formatPeso(o.refunds.refunded) }] : []),
               ]}
             />
             <p className="text-help text-muted">Test mode. No real money moves.</p>
@@ -423,8 +439,8 @@ export function OrderPage({ id }: { id: string }) {
             <h2 id="from-h" className="text-h3">
               From
             </h2>
-            <p className="break-words">{`${o.shop.shopName} · ${o.shop.slotLabel} · ${o.event.name}`}</p>
-            <p className="text-muted">{`${o.shop.shopName} sees your first name, barangay, city and mobile number so they can prepare your order and contact you about it.`}</p>
+            <p className="break-words">{one ? `${one.shopName} · ${one.slotLabel} · ${o.event.name}` : `${o.booths.length} booths · ${o.event.name}`}</p>
+            <p className="text-muted">{`${one ? `${one.shopName} sees` : "Each booth sees"} your first name, barangay, city and mobile number so they can prepare your order and contact you about it.`}</p>
           </section>
           {config && <p className="text-sm text-muted">{`Something wrong? Email us at ${config.supportEmail} with ${o.number}.`}</p>}
         </div>
@@ -433,7 +449,7 @@ export function OrderPage({ id }: { id: string }) {
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent showCloseButton={false}>
           <DialogTitle>{`Cancel ${o.number}?`}</DialogTitle>
-          <DialogDescription>{`${o.shop.shopName} will be told.`}</DialogDescription>
+          <DialogDescription>{one ? `${one.shopName} will be told.` : "The booths will be told."}</DialogDescription>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setConfirming(false)}>
               Keep order
@@ -445,5 +461,45 @@ export function OrderPage({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
     </Container>
+  )
+}
+
+// Where one booth stands in an order from several (05 §7.2). A booth that left it is struck through.
+function boothLine(b: ConsumerBoothOrder) {
+  switch (b.status) {
+    case "placed":
+      return "Waiting"
+    case "accepted":
+      return "Accepted"
+    case "declined": {
+      const reason = b.declineReason && orderDeclineReasonForConsumer[b.declineReason]
+      return reason ? `Declined: ${reason}` : "Declined"
+    }
+    case "expired":
+      return "Didn't answer in time"
+    case "canceled":
+      return b.cancelReason ? `Canceled: ${b.cancelReason}` : "Canceled"
+    case "failed":
+      return `${b.shopName} couldn't hand over your items.${b.refund ? ` ${formatPeso(b.refund.amount)} ${b.refund.status === "refunded" ? "was refunded (test)" : "will be refunded"}.` : ""}`
+    default:
+      return null
+  }
+}
+
+function BoothItems({ booth: b, several }: { booth: ConsumerBoothOrder; several: boolean }) {
+  const line = several ? boothLine(b) : null
+  const h = `booth-${b.id}`
+  return (
+    <section aria-labelledby={h} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 id={h} className="text-label font-semibold break-words">
+          {b.shopName}
+        </h3>
+        <span className="text-cap text-muted">{b.slotLabel}</span>
+      </div>
+      {line && <p className={cn("text-sm break-words", OUT.has(b.status) ? "text-danger-ink" : "text-muted")}>{line}</p>}
+      {several && b.status === "declined" && b.declineNote && <p className="text-sm break-words text-muted">{`Note from ${b.shopName}: ${b.declineNote}`}</p>}
+      <OrderItems items={b.items} prices struck={several && OUT.has(b.status)} />
+    </section>
   )
 }

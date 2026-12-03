@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { formatPeso, googleMapsUrl, type OrderingStatus, type OrderQuote, type orderItemsInputSchema, type placeOrderSchema } from '@creavent/shared';
+import { formatPeso, googleMapsUrl, MAX_ORDER_LINES, type OrderingStatus, type OrderQuote, type orderItemsInputSchema, type placeOrderSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { slotLabel } from '../applications/slot-status.js';
 import { appConfig, deliveryFeeConfig } from '../config.js';
@@ -10,7 +10,7 @@ import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { computeDeliveryFee } from './delivery-fee.js';
 import { orderMoney } from './order-money.js';
 import { queuePlacedEmails } from './order-status.js';
-import { orderInclude, toConsumerOrder } from './order-views.js';
+import { marketOrderInclude, toConsumerOrder } from './order-views.js';
 import { boothTakesOrders, eventTakesOrders, eventWindow } from './ordering-window.js';
 
 // Proposed (04 §5 Q9).
@@ -83,83 +83,123 @@ export class OrderingService {
     };
   }
 
-  // The fee for one address at one booth, with or without items (01 §5.4).
-  // Without an address, only the items and subtotal (02 P5: the checkout
-  // shows the basket before the first address is added).
-  // The same guards as placing an order, without the phone and hourly checks.
-  async quote(userId: string, slug: string, input: { vendorProfileId: string; addressId?: string; items?: Items }): Promise<OrderQuote> {
+  // The fee for one address, with or without items from any booths at the market (01 §5.4, 05 §6.1). One fee
+  // whatever the booths: every booth is at the venue. Without an address, only the items and subtotal (02 P5: the
+  // checkout shows the basket before the first address is added). The same guards as placing an order, without the
+  // phone and hourly checks.
+  async quote(userId: string, slug: string, input: { addressId?: string; items?: Items }): Promise<OrderQuote> {
     const fees = this.feeConfig();
     const now = new Date();
-    const { event, vendor } = await this.booth(this.prisma, slug, input.vendorProfileId, now);
+    const event = await this.market(this.prisma, slug, now);
     const delivery = input.addressId ? this.delivery(event, await this.address(this.prisma, userId, input.addressId), fees) : null;
     const quoted = delivery ? { inRange: delivery.inRange, fee: delivery.inRange ? Number(delivery.fee) : null, distanceKm: Number(delivery.distanceKm), basis: 'formula' as const } : undefined;
     if (!input.items) return { delivery: quoted };
-    const products = await this.products(this.prisma, vendor, input.items, now);
-    const money = orderMoney(products.map((p, i) => ({ unitPrice: p.price, quantity: input.items![i]!.quantity })), delivery?.inRange ? delivery.fee : new Prisma.Decimal(0), new Prisma.Decimal(0));
+    const booths = await this.booths(this.prisma, event, input.items, now);
+    const money = booths.map((b) => orderMoney(b.lines.map((l) => ({ unitPrice: l.product.price, quantity: l.quantity })), new Prisma.Decimal(0), new Prisma.Decimal(0)));
+    const subtotal = money.reduce((a, m) => a.add(m.subtotal), new Prisma.Decimal(0));
+    const quotedBooths = booths.map((b, i) => ({
+      vendorProfileId: b.vendor.id,
+      shopName: b.vendor.shopName,
+      slotLabel: slotLabel(b.assignment.slots),
+      items: b.lines.map((l, j) => ({
+        productId: l.product.id,
+        name: l.product.name,
+        photoUrl: l.product.photos[0] ? this.files.url(l.product.photos[0].file.storageKey) : null,
+        unitPrice: Number(l.product.price),
+        quantity: l.quantity,
+        lineTotal: Number(money[i]!.lines[j]),
+      })),
+      subtotal: Number(money[i]!.subtotal),
+    }));
     return {
       delivery: quoted,
-      items: products.map((p, i) => ({
-        productId: p.id,
-        name: p.name,
-        photoUrl: p.photos[0] ? this.files.url(p.photos[0].file.storageKey) : null,
-        unitPrice: Number(p.price),
-        quantity: input.items![i]!.quantity,
-        lineTotal: Number(money.lines[i]),
-      })),
-      subtotal: Number(money.subtotal),
-      total: delivery?.inRange ? Number(money.total) : null,
+      items: quotedBooths.flatMap((b) => b.items),
+      booths: quotedBooths,
+      subtotal: Number(subtotal),
+      total: delivery?.inRange ? Number(subtotal.add(delivery.fee)) : null,
     };
   }
 
+  // One market order for the basket, with one booth order per booth (05 §6.1). Any booth refused refuses the whole
+  // basket, naming it, so the shopper can take it out and try again.
   async place(userId: string, slug: string, input: z.output<typeof placeOrderSchema>) {
     const fees = this.feeConfig();
     const config = appConfig();
-    try {
-      const id = await this.prisma.$transaction(async (tx) => {
-        // One consumer's orders one at a time, so the hourly limit holds (01 §3.5). Busy means a double tap:
-        // answered at once, never a wait that outlasts the transaction on a slow database.
-        const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(hashtext(${`order:${userId}`}::text)) AS locked`;
-        if (!locked) throw new ConflictException('Your last order is still being placed. Wait a moment, then check your orders.');
-        const now = new Date();
-        const consumer = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-        if (!consumer.phone) throw new ForbiddenException('Add your mobile number first');
-        const lastHour = await tx.order.count({ where: { consumerUserId: userId, placedAt: { gt: new Date(now.getTime() - 3_600_000) } } });
-        if (lastHour >= MAX_ORDERS_PER_HOUR) throw new HttpException('You placed a lot of orders in the last hour. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
-        const { event, vendor, assignment } = await this.booth(tx, slug, input.vendorProfileId, now);
-        if (vendor.userId === userId) throw new ForbiddenException("You can't order from your own booth");
-        const address = await this.address(tx, userId, input.addressId);
-        const products = await this.products(tx, vendor, input.items, now);
-        // The order uses the database's prices, never the request's (01 §5.4).
-        const changed = products.filter((p, i) => !p.price.eq(input.items[i]!.unitPrice));
-        if (changed.length) {
-          const first = changed[0]!;
-          const was = input.items[products.indexOf(first)]!.unitPrice;
-          throw new ConflictException({
-            message: `The price of ${first.name} changed from ${formatPeso(was)} to ${formatPeso(Number(first.price))}. Check your basket and place the order again.`,
-            details: changed.map((p) => ({ path: p.id, message: `Now ${formatPeso(Number(p.price))}` })),
-          });
-        }
-        const delivery = this.delivery(event, address, fees);
-        if (!delivery.inRange) throw new ConflictException(TOO_FAR);
-        if (!delivery.fee.eq(input.deliveryFee)) throw new ConflictException(`The delivery fee changed to ${formatPeso(Number(delivery.fee))}. Check it and place the order again.`);
-        const rate = new Prisma.Decimal(config.orderCommissionRate);
-        const money = orderMoney(products.map((p, i) => ({ unitPrice: p.price, quantity: input.items[i]!.quantity })), delivery.fee, rate);
-        const venue = { latitude: Number(event.latitude), longitude: Number(event.longitude) };
-        const pin = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
-        const order = await tx.order.create({
+    const id = await this.prisma.$transaction(async (tx) => {
+      // One consumer's orders one at a time, so the hourly limit holds (01 §3.5). Busy means a double tap:
+      // answered at once, never a wait that outlasts the transaction on a slow database.
+      const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`SELECT pg_try_advisory_xact_lock(hashtext(${`order:${userId}`}::text)) AS locked`;
+      if (!locked) throw new ConflictException('Your last order is still being placed. Wait a moment, then check your orders.');
+      const now = new Date();
+      const consumer = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!consumer.phone) throw new ForbiddenException('Add your mobile number first');
+      const lastHour = await tx.marketOrder.count({ where: { consumerUserId: userId, placedAt: { gt: new Date(now.getTime() - 3_600_000) } } });
+      if (lastHour >= MAX_ORDERS_PER_HOUR) throw new HttpException('You placed a lot of orders in the last hour. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      const event = await this.market(tx, slug, now);
+      const booths = await this.booths(tx, event, input.items, now);
+      const own = booths.find((b) => b.vendor.userId === userId);
+      if (own) throw new ForbiddenException(booths.length === 1 ? "You can't order from your own booth" : `You can't order from your own booth. Take ${own.vendor.shopName} out of your basket.`);
+      // One waiting order per shopper per booth (orders_one_placed_per_booth_key), named before the insert trips it.
+      const waiting = await tx.order.findFirst({ where: { consumerUserId: userId, status: 'placed', slotAssignmentId: { in: booths.map((b) => b.assignment.id) } }, include: { vendorProfile: true } });
+      if (waiting) throw new ConflictException(`You already have an order waiting at ${waiting.vendorProfile.shopName}`);
+      const address = await this.address(tx, userId, input.addressId);
+      // The order uses the database's prices, never the request's (01 §5.4).
+      const asked = new Map(input.items.map((i) => [i.productId, i.unitPrice]));
+      const changed = booths.flatMap((b) => b.lines.map((l) => l.product)).filter((p) => !p.price.eq(asked.get(p.id)!));
+      if (changed.length) {
+        const first = changed[0]!;
+        throw new ConflictException({
+          message: `The price of ${first.name} changed from ${formatPeso(asked.get(first.id)!)} to ${formatPeso(Number(first.price))}. Check your basket and place the order again.`,
+          details: changed.map((p) => ({ path: p.id, message: `Now ${formatPeso(Number(p.price))}` })),
+        });
+      }
+      const delivery = this.delivery(event, address, fees);
+      if (!delivery.inRange) throw new ConflictException(TOO_FAR);
+      if (!delivery.fee.eq(input.deliveryFee)) throw new ConflictException(`The delivery fee changed to ${formatPeso(Number(delivery.fee))}. Check it and place the order again.`);
+      const rate = new Prisma.Decimal(config.orderCommissionRate);
+      const venue = { latitude: Number(event.latitude), longitude: Number(event.longitude) };
+      const pin = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
+      const acceptBy = new Date(now.getTime() + config.orderAcceptMinutes * 60_000);
+      const marketOrder = await tx.marketOrder.create({
+        data: {
+          eventId: event.id,
+          consumerUserId: userId,
+          deliveryFee: delivery.fee,
+          deliveryDistanceKm: delivery.distanceKm,
+          deliveryFeeBasis: delivery.basis,
+          // Copied now, so later address edits change nothing (01 §9.2).
+          dropoffSnapshot: {
+            label: address.label,
+            recipientName: address.recipientName,
+            phone: address.phone,
+            addressLine: address.addressLine,
+            landmark: address.landmark,
+            barangay: address.barangay,
+            city: address.city,
+            ...pin,
+            plusCode: address.plusCode,
+            mapsUrl: googleMapsUrl(pin.latitude, pin.longitude),
+            notes: address.notes,
+          },
+          // The privacy notice was shown beside Place order (00 §4).
+          courierConsentAt: now,
+          placedAt: now,
+          acceptBy,
+        },
+      });
+      for (const { vendor, assignment, lines } of booths) {
+        const money = orderMoney(lines.map((l) => ({ unitPrice: l.product.price, quantity: l.quantity })), new Prisma.Decimal(0), rate);
+        await tx.order.create({
           data: {
+            marketOrderId: marketOrder.id,
             eventId: event.id,
             slotAssignmentId: assignment.id,
             vendorProfileId: vendor.id,
             consumerUserId: userId,
             subtotal: money.subtotal,
-            deliveryFee: delivery.fee,
-            deliveryDistanceKm: delivery.distanceKm,
-            deliveryFeeBasis: delivery.basis,
             commissionRate: rate,
             commissionAmount: money.commissionAmount,
-            total: money.total,
-            // Copied now, so later profile or address edits change nothing (01 §9.2).
+            // Copied now, so later profile edits change nothing (01 §9.2).
             pickupSnapshot: {
               shopName: vendor.shopName,
               vendorName: vendor.user.fullName,
@@ -177,60 +217,63 @@ export class OrderingService {
               mapsUrl: googleMapsUrl(venue.latitude, venue.longitude),
               entryNotes: event.ingressInfo,
             },
-            dropoffSnapshot: {
-              label: address.label,
-              recipientName: address.recipientName,
-              phone: address.phone,
-              addressLine: address.addressLine,
-              landmark: address.landmark,
-              barangay: address.barangay,
-              city: address.city,
-              ...pin,
-              plusCode: address.plusCode,
-              mapsUrl: googleMapsUrl(pin.latitude, pin.longitude),
-              notes: address.notes,
-            },
-            // The privacy notice was shown beside Place order (00 §4).
-            courierConsentAt: now,
             placedAt: now,
-            acceptBy: new Date(now.getTime() + config.orderAcceptMinutes * 60_000),
-            items: {
-              create: products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: input.items[i]!.quantity, lineTotal: money.lines[i]! })),
-            },
+            acceptBy,
+            items: { create: lines.map((l, i) => ({ productId: l.product.id, nameSnapshot: l.product.name, unitPrice: l.product.price, quantity: l.quantity, lineTotal: money.lines[i]! })) },
           },
         });
-        await queuePlacedEmails(tx, this.outbox, order.id);
-        return order.id;
-        // Above Prisma's 5 s default: the free database can be slow, and this one does a lot.
-      }, { timeout: 15_000 });
-      return toConsumerOrder(await this.prisma.order.findUniqueOrThrow({ where: { id }, include: orderInclude }), this.files);
-    } catch (error) {
-      // orders_one_placed_per_booth_key: a double tap on Place order.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('You already have an order waiting at this booth');
+      }
+      await queuePlacedEmails(tx, this.outbox, marketOrder.id);
+      return marketOrder.id;
+      // Above Prisma's 5 s default: the free database can be slow, and this one does a lot.
+    }, { timeout: 15_000 }).catch((error: unknown) => {
+      // orders_one_placed_per_booth_key: a race the check above didn't see.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('You already have an order waiting at one of these booths');
       throw error;
-    }
+    });
+    return toConsumerOrder(await this.prisma.marketOrder.findUniqueOrThrow({ where: { id }, include: marketOrderInclude }), this.files);
   }
 
-  // The event's window, and the vendor's reserved slot there, taking orders.
-  private async booth(db: Db, slug: string, vendorProfileId: string, now: Date) {
+  // The market taking orders now: its window is open (5.8).
+  private async market(db: Db, slug: string, now: Date) {
     const event = await db.event.findUnique({ where: { slug } });
-    const vendor = await db.vendorProfile.findUnique({ where: { id: vendorProfileId }, include: { user: { include: { roles: { where: { role: 'vendor' } } } } } });
     // The same Not found as the live status (status above).
     if (!event || event.hostVendorProfileId !== null || event.moderationState !== 'visible' || (event.status !== 'announced' && event.status !== 'completed')) {
       throw new NotFoundException('Market not found');
     }
-    if (!vendor) throw new NotFoundException('Booth not found');
     const window = eventWindow(event, now, appConfig().orderCutoffMinutes);
     if (!window) throw new ConflictException("Ordering isn't open at this market.");
     if (!window.open) {
       if (!window.nextOpensAt) throw new ConflictException('Ordering has ended for this market.');
       throw new ConflictException(window.reason === 'after_cutoff' ? 'Ordering closed for today. Your basket is kept for the next market day.' : "Ordering isn't open yet. Your basket is kept until it opens.");
     }
-    const assignment = await db.slotAssignment.findFirst({ where: { eventId: event.id, vendorProfileId, status: 'reserved' }, include: { slots: { include: { slot: true } } } });
+    return event;
+  }
+
+  // The basket's items grouped by booth, in slot label order, each booth with a reserved slot here and taking orders,
+  // each item orderable (2.4), at most MAX_ORDER_LINES per booth.
+  private async booths(db: Db, event: { id: string }, items: Items, now: Date) {
+    const products = await this.products(db, items, now);
+    const byVendor = new Map<string, { product: (typeof products)[number]; quantity: number }[]>();
+    products.forEach((product, i) => byVendor.set(product.vendorProfileId, [...(byVendor.get(product.vendorProfileId) ?? []), { product, quantity: items[i]!.quantity }]));
+    const booths = [];
+    for (const [vendorProfileId, lines] of byVendor) {
+      const { vendor, assignment } = await this.booth(db, event.id, vendorProfileId);
+      if (lines.length > MAX_ORDER_LINES) throw new BadRequestException(`An order from ${vendor.shopName} holds at most ${MAX_ORDER_LINES} different items`);
+      booths.push({ vendor, assignment, lines });
+    }
+    return booths.sort((a, b) => slotLabel(a.assignment.slots).localeCompare(slotLabel(b.assignment.slots)));
+  }
+
+  // The vendor's reserved slot at the market, taking orders.
+  private async booth(db: Db, eventId: string, vendorProfileId: string) {
+    const vendor = await db.vendorProfile.findUnique({ where: { id: vendorProfileId }, include: { user: { include: { roles: { where: { role: 'vendor' } } } } } });
+    if (!vendor) throw new NotFoundException('Booth not found');
+    const assignment = await db.slotAssignment.findFirst({ where: { eventId, vendorProfileId, status: 'reserved' }, include: { slots: { include: { slot: true } } } });
     if (!assignment || !boothTakesOrders({ assignmentStatus: assignment.status, ordersEnabledAt: vendor.ordersEnabledAt, roleSuspendedAt: vendor.user.roles[0]?.suspendedAt, userDeletedAt: vendor.user.deletedAt })) {
       throw new ConflictException(`${vendor.shopName} isn't taking orders right now.`);
     }
-    return { event, vendor, assignment };
+    return { vendor, assignment };
   }
 
   private async address(db: Db, userId: string, id: string) {
@@ -246,10 +289,9 @@ export class OrderingService {
     return result;
   }
 
-  // The products in the order of the request, each from this booth and
-  // orderable (2.4). A configured slug that matches no category stops
+  // The products in the order of the request, each orderable (2.4). A configured slug that matches no category stops
   // ordering, so a typo can never let food through (fail closed, 01 §5.4).
-  private async products(db: Db, vendor: { id: string; shopName: string }, items: { productId: string }[], now: Date) {
+  private async products(db: Db, items: { productId: string }[], now: Date) {
     const slugs = appConfig().orderExcludedCategorySlugs;
     const excluded = await db.category.findMany({ where: { slug: { in: slugs } } });
     if (excluded.length !== new Set(slugs).size) {
@@ -259,7 +301,7 @@ export class OrderingService {
     const rows = await db.product.findMany({ where: { id: { in: items.map((i) => i.productId) } }, include: { photos: { include: { file: true }, orderBy: { sortOrder: 'asc' }, take: 1 } } });
     const byId = new Map(rows.map((p) => [p.id, p]));
     const products = items.map((i) => byId.get(i.productId));
-    if (products.some((p) => !p || p.vendorProfileId !== vendor.id)) throw new BadRequestException(`Every item must come from ${vendor.shopName}`);
+    if (products.some((p) => !p)) throw new BadRequestException('An item in your basket was not found');
     const excludedIds = new Set(excluded.map((c) => c.id));
     const gone = products.filter((p) => !p!.isActive || p!.deletedAt || (p!.soldOutUntil && p!.soldOutUntil > now) || excludedIds.has(p!.categoryId));
     if (gone.length) {

@@ -1,9 +1,9 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { orderNumber, type AdminDeliveries, type AdminDelivery, type DeliveryDropoff, type DeliveryPickup, type deliveryStaffActionSchema } from '@creavent/shared';
+import { marketOrderNumber, orderNumber, type AdminDeliveries, type AdminDelivery, type DeliveryDropoff, type DeliveryPickup, type deliveryStaffActionSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { Prisma, type DeliveryStatus } from '../generated/prisma/client.js';
 import { OutboxService } from '../notifications/outbox.service.js';
-import { changeOrderStatus } from '../orders/order-status.js';
+import { changeMarketOrderStatus, shopList } from '../orders/market-order-status.js';
 import { PrismaService, type Tx } from '../prisma/prisma.service.js';
 import { changeDeliveryStatus, STALE_DELIVERY } from './delivery-status.js';
 import { DELIVERY_PROVIDERS, type DeliveryProvider, type DeliveryProviderName } from './provider.js';
@@ -15,13 +15,20 @@ const VIEWS: Record<'needs_staff' | 'active', DeliveryStatus[]> = {
 
 const PICKED_UP = "The rider already has the order, so it can't be booked again. Close it as failed if it doesn't arrive.";
 
-const consoleInclude = { order: { include: { vendorProfile: true, event: true } } } satisfies Prisma.DeliveryInclude;
+const consoleInclude = {
+  marketOrder: { include: { event: true, orders: { include: { vendorProfile: true, items: { orderBy: { nameSnapshot: 'asc' } } }, orderBy: { number: 'asc' } } } },
+} satisfies Prisma.DeliveryInclude;
 type ConsoleRow = Prisma.DeliveryGetPayload<{ include: typeof consoleInclude }>;
 const iso = (d: Date | null) => d?.toISOString() ?? null;
+const slotOf = (o: { pickupSnapshot: unknown }) => (o.pickupSnapshot as DeliveryPickup | null)?.slotLabel ?? '';
+
+// The booths the rider collects from: the ones paid for, in slot label order (05 §8.1).
+const bySlot = (d: ConsoleRow) => d.marketOrder.orders.filter((o) => o.paidAt).sort((a, b) => slotOf(a).localeCompare(slotOf(b)));
 
 function consoleOrder(d: ConsoleRow) {
-  const o = d.order;
-  return { id: o.id, number: orderNumber(o.number), paidAt: iso(o.paidAt), shopName: o.vendorProfile.shopName, slotLabel: (o.pickupSnapshot as DeliveryPickup | null)?.slotLabel ?? '', eventName: o.event.name };
+  const mo = d.marketOrder;
+  const booths = bySlot(d).filter((o) => o.status !== 'failed');
+  return { id: mo.id, number: marketOrderNumber(mo.number), paidAt: iso(mo.paidAt), shopName: shopList(booths.map((o) => o.vendorProfile.shopName)), slotLabel: booths.map(slotOf).join(', '), eventName: mo.event.name };
 }
 
 // The staff delivery console (docs/event-shop/01-data-and-api.md §5.7, 02 P9, 03 §4). Admins only (the
@@ -37,7 +44,7 @@ export class AdminDeliveriesService {
   // Polled every 5 seconds. The earliest paid first, so nobody waits longest.
   async list(view: 'needs_staff' | 'active'): Promise<AdminDeliveries> {
     const [rows, needsStaff, active] = await Promise.all([
-      this.prisma.delivery.findMany({ where: { status: { in: VIEWS[view] } }, include: consoleInclude, orderBy: { order: { paidAt: 'asc' } }, take: 100 }),
+      this.prisma.delivery.findMany({ where: { status: { in: VIEWS[view] } }, include: consoleInclude, orderBy: { marketOrder: { paidAt: 'asc' } }, take: 100 }),
       this.prisma.delivery.count({ where: { status: { in: VIEWS.needs_staff } } }),
       this.prisma.delivery.count({ where: { status: { in: VIEWS.active } } }),
     ]);
@@ -50,7 +57,7 @@ export class AdminDeliveriesService {
         provider: d.provider,
         lastError: d.lastError,
         riderName: d.riderName,
-        dropoffBarangay: (d.order.dropoffSnapshot as DeliveryDropoff | null)?.barangay ?? null,
+        dropoffBarangay: (d.marketOrder.dropoffSnapshot as DeliveryDropoff | null)?.barangay ?? null,
         order: consoleOrder(d),
       })),
     };
@@ -59,10 +66,12 @@ export class AdminDeliveriesService {
   async one(id: string): Promise<AdminDelivery> {
     const d = await this.prisma.delivery.findUnique({
       where: { id },
-      include: { order: { include: { vendorProfile: true, event: true, items: { orderBy: { nameSnapshot: 'asc' } } } }, events: { orderBy: { createdAt: 'asc' }, include: { actor: true } } },
+      include: { ...consoleInclude, events: { orderBy: { createdAt: 'asc' }, include: { actor: true } } },
     });
     if (!d) throw new NotFoundException('Delivery not found');
-    const o = d.order;
+    const mo = d.marketOrder;
+    const booths = bySlot(d);
+    const live = booths.filter((o) => o.status !== 'failed');
     return {
       id: d.id,
       status: d.status,
@@ -82,15 +91,19 @@ export class AdminDeliveriesService {
       serverTime: new Date().toISOString(),
       order: {
         ...consoleOrder(d),
-        subtotal: Number(o.subtotal),
-        deliveryFee: Number(o.deliveryFee),
-        deliveryDistanceKm: Number(o.deliveryDistanceKm),
-        failReason: o.failReason,
-        items: o.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity })),
+        subtotal: live.reduce((a, o) => a + Number(o.subtotal), 0),
+        deliveryFee: Number(mo.deliveryFee),
+        deliveryDistanceKm: Number(mo.deliveryDistanceKm),
+        failReason: mo.failReason,
+        items: live.flatMap((o) => o.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity }))),
       },
       // Copied at placement (01 §9.2): staff see both in full, to book (01 §9.2, 04 §5 Q15).
-      pickup: o.pickupSnapshot as DeliveryPickup | null,
-      dropoff: o.dropoffSnapshot as DeliveryDropoff | null,
+      pickup: (booths[0]?.pickupSnapshot ?? null) as DeliveryPickup | null,
+      stops: booths.map((o) => {
+        const p = (o.pickupSnapshot ?? {}) as DeliveryPickup;
+        return { orderId: o.id, orderNumber: orderNumber(o.number), status: o.status, shopName: o.vendorProfile.shopName, slotLabel: slotOf(o), vendorName: p.vendorName ?? null, vendorPhone: p.vendorPhone ?? null, items: o.items.map((i) => ({ name: i.nameSnapshot, quantity: i.quantity })) };
+      }),
+      dropoff: mo.dropoffSnapshot as DeliveryDropoff | null,
       events: d.events.map((e) => ({ id: e.id, fromStatus: e.fromStatus, toStatus: e.toStatus, actorName: e.actor?.fullName ?? null, note: e.note, createdAt: e.createdAt.toISOString() })),
     };
   }
@@ -125,7 +138,7 @@ export class AdminDeliveriesService {
       const deps = { outbox: this.outbox };
       await changeDeliveryStatus(tx, deps, { deliveryId: id, from, action: 'cancel', actorUserId: adminId, note: 'Booked by hand instead' });
       const created = await tx.delivery.create({
-        data: { orderId: old.orderId, provider: 'staff_maxim', quoteAmount: old.quoteAmount, events: { create: { kind: 'staff_action', toStatus: 'pending', actorUserId: adminId, note: 'Booked by hand instead of the courier' } } },
+        data: { marketOrderId: old.marketOrderId, provider: 'staff_maxim', quoteAmount: old.quoteAmount, events: { create: { kind: 'staff_action', toStatus: 'pending', actorUserId: adminId, note: 'Booked by hand instead of the courier' } } },
       });
       await changeDeliveryStatus(tx, deps, { deliveryId: created.id, from: 'pending', action: 'hand_to_staff', actorUserId: adminId });
       return created;
@@ -158,7 +171,10 @@ export class AdminDeliveriesService {
       await changeDeliveryStatus(tx, deps, { ...step, action: 'hand_to_staff', data: { lastError: input.note }, note: input.note });
     } else if (input.action === 'fail') {
       await changeDeliveryStatus(tx, deps, { ...step, action: 'fail', data: { lastError: input.note }, note: input.note });
-      await changeOrderStatus(tx, deps, { orderId: delivery.orderId, from: 'paid', action: 'fail', actorUserId: adminId, reason: input.note });
+      // Every booth still paid fails with it, and everything still paid is refunded (05 §5.4). A market order that already
+      // failed (every booth failed first) only needed its delivery closed.
+      const mo = await tx.marketOrder.findUniqueOrThrow({ where: { id: delivery.marketOrderId } });
+      if (mo.status === 'paid') await changeMarketOrderStatus(tx, deps, { marketOrderId: mo.id, from: 'paid', action: 'fail', actorUserId: adminId, reason: input.note });
     } else {
       await changeDeliveryStatus(tx, deps, { ...step, action: input.action });
     }

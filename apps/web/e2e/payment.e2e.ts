@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 import pg from "pg"
 
 import { FakeMaya } from "./fake-maya"
+import { cancelOpenOrders } from "./open-orders"
 
 // B5's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on phones, with a fake Maya: the vendor
 // accepts; the consumer pays, the payment doesn't go through, Try again makes a new checkout, and it is paid
@@ -23,14 +24,7 @@ const maya = new FakeMaya()
 
 test.beforeAll(async () => {
   await db.connect()
-  await db.query(
-    `UPDATE orders SET status = 'canceled', canceled_by = 'consumer', canceled_at = now()
-     WHERE status IN ('placed', 'accepted') AND consumer_user_id = (SELECT id FROM users WHERE email = 'consumer@creavent.test')
-       AND vendor_profile_id = (SELECT id FROM vendor_profiles WHERE slug = 'lolas-ukay')`
-  )
-  await db.query(`UPDATE order_payments SET status = 'expired', expired_at = now() WHERE status IN ('pending', 'failed') AND order_id IN (SELECT id FROM orders WHERE status = 'canceled')`)
-  // Checkouts of earlier runs lived in that run's fake Maya: none is left open for the worker to end.
-  await db.query(`UPDATE order_payments SET provider_status = 'PAYMENT_CANCELLED' WHERE status = 'expired' AND provider_checkout_id IS NOT NULL`)
+  await cancelOpenOrders(db)
   // All day, every day this week, in Manila.
   await db.query(
     `UPDATE events SET starts_at = date_trunc('day', now() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila' - interval '1 day',

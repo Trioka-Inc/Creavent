@@ -3,6 +3,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 
 import { FilterLink, viewItem, viewOn } from "@/components/listing/listing-view"
+import { BasketBar } from "@/components/ordering/booth-ordering"
 import { EventStatusAlert, Stamp } from "@/components/public/public-event"
 import { Button } from "@/components/ui/button"
 import { SearchInput } from "@/components/ui/search-input"
@@ -220,6 +221,7 @@ export function MarketView({ event: e, market, query }: { event: PublicEvent; ma
           )}
         </div>
       )}
+      <BasketBar eventSlug={e.slug} floating />
     </div>
     </MarketOrdering>
   )

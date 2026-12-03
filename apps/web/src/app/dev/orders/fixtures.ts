@@ -1,4 +1,4 @@
-import { manilaInstant, manilaParts, type ConsumerOrder, type MarketVendor, type OrderingStatus, type VendorOrder, type VendorOrders } from "@creavent/shared"
+import { manilaInstant, manilaParts, type ConsumerBoothOrder, type ConsumerOrder, type MarketVendor, type OrderingStatus, type VendorOrder, type VendorOrders } from "@creavent/shared"
 
 // break-ui datasets for the ordering screens (docs/event-shop/04 §3). Dev only.
 // Limits: shop name 60 (shared/onboarding.ts), product name 80, price up to
@@ -61,6 +61,10 @@ function vendorOrder(d: "demo" | "worst", n: number, overrides: Partial<VendorOr
     payBy: null,
     payExtendedAt: null,
     paidAt: null,
+    waitingForOtherBooths: false,
+    paymentOpensBy: iso(4 * 60_000),
+    boothCount: 1,
+    canFailHandover: false,
     serverTime: iso(0),
     history: [{ status: "placed", at: iso(-60_000) }],
     failReason: null,
@@ -105,7 +109,8 @@ export function vendorOrderFor(d: Dataset, state: string): VendorOrder {
   const v = d === "worst" ? "worst" : "demo"
   const paid = { status: "paid" as const, acceptBy: iso(-600_000), payBy: iso(-60_000), paidAt: iso(-300_000), history: [...acceptedHistory, { status: "paid" as const, at: iso(-300_000) }] }
   const assigned = { ...rider(v), riderAssignedAt: iso(-240_000) }
-  if (state === "rider_assigned" || state === "picked_up") return vendorOrder(v, 1, { ...paid, delivery: { status: state, ...assigned } })
+  if (state === "rider_assigned" || state === "picked_up") return vendorOrder(v, 1, { ...paid, boothCount: 3, canFailHandover: state === "rider_assigned", delivery: { status: state, ...assigned } })
+  if (state === "waiting_for_booths") return vendorOrder(v, 1, { status: "accepted", waitingForOtherBooths: true, boothCount: 3, history: acceptedHistory })
   if (state === "completed") return vendorOrder(v, 1, { ...paid, status: "completed", history: [...paid.history, { status: "completed", at: iso(-10_000) }], delivery: { status: "delivered", ...assigned } })
   if (state === "not_delivered") return vendorOrder(v, 1, { ...paid, status: "failed", failReason: FAIL_REASON[v], history: [...paid.history, { status: "failed", at: iso(-10_000) }], delivery: { status: "failed", ...assigned } })
   const note = "Only the blue one is left in your size. We can hold it until 9 PM if you order it again, or swap it for the green one at the same price. Message us at the booth."
@@ -115,17 +120,27 @@ export function vendorOrderFor(d: Dataset, state: string): VendorOrder {
   return vendorOrder(v, 1, d === "worst" ? { acceptBy: iso(1_000) } : {})
 }
 
+// One booth of a market order (05 §6.1). The others in the multi-booth states are short, so the first carries the dataset.
+function boothOrder(d: "demo" | "worst", overrides: Partial<ConsumerBoothOrder> = {}): ConsumerBoothOrder {
+  const o = vendorOrder(d, 1)
+  return { id: o.id, orderNumber: o.number, status: "placed", shopName: shop[d], slug: VENDOR_SLUG, slotLabel: slot[d], avatarUrl: null, items: o.items, subtotal: o.subtotal, declineReason: null, declineNote: null, cancelReason: null, canceledBy: null, failReason: null, refund: null, ...overrides }
+}
+const others = (status: ConsumerBoothOrder["status"], last: Partial<ConsumerBoothOrder> = {}) => [
+  boothOrder("demo", { id: id(201), orderNumber: "ORD-0051", status, shopName: "Thrift Tita", slug: "thrift-tita", slotLabel: "K-02", items: [item(21, "Rattan bag", 300, 2)], subtotal: 600 }),
+  boothOrder("demo", { id: id(202), orderNumber: "ORD-0052", status, shopName: "Kape't Kahoy", slug: "kape-t-kahoy", slotLabel: "L-01", items: [item(22, "Wooden tray", 200)], subtotal: 200, ...last }),
+]
+
 export function consumerOrder(d: Dataset, state: string): ConsumerOrder {
   const v = d === "worst" ? "worst" : "demo"
   const o = vendorOrder(v, 1)
   const fee = v === "worst" ? 145 : 80
+  const one = (status: ConsumerBoothOrder["status"], more: Partial<ConsumerBoothOrder> = {}) => [boothOrder(v, { status, ...more })]
   const base: ConsumerOrder = {
     id: o.id,
-    number: o.number,
-    status: "placed",
+    number: `MKT-${o.number.slice(4)}`,
+    status: "waiting",
     event: { slug: SLUG, name: eventName[v] },
-    shop: { shopName: shop[v], slug: VENDOR_SLUG, slotLabel: slot[v], avatarUrl: null },
-    items: o.items,
+    booths: one("placed"),
     subtotal: o.subtotal,
     deliveryFee: fee,
     deliveryDistanceKm: v === "worst" ? 14.98 : 6.2,
@@ -141,12 +156,11 @@ export function consumerOrder(d: Dataset, state: string): ConsumerOrder {
       city: "Davao City",
       notes: null,
     },
-    declineReason: null,
-    declineNote: null,
     cancelReason: null,
     canceledBy: null,
     placedAt: o.placedAt,
     acceptBy: d === "worst" ? iso(1_000) : o.acceptBy,
+    paymentOpenedAt: null,
     payBy: null,
     payExtendedAt: null,
     paidAt: null,
@@ -155,32 +169,44 @@ export function consumerOrder(d: Dataset, state: string): ConsumerOrder {
     canCancel: true,
     canPay: false,
     payment: null,
+    refunds: { due: 0, refunded: 0 },
     failReason: null,
     delivery: null,
   }
   const ended = { canCancel: false }
   // The payment states of 02 §3.5.
   const payment = (status: "pending" | "failed" | "paid" | "expired", more: Partial<NonNullable<ConsumerOrder["payment"]>> = {}) => ({ status, inProgress: false, amount: base.total, method: null, paidAt: null, ...more })
-  const accepted = { ...base, status: "accepted" as const, acceptBy: iso(-120_000), payBy: iso(9 * 60_000 + 48_000), canPay: true, payment: payment("pending") }
+  const accepted = { ...base, status: "awaiting_payment" as const, booths: one("accepted"), acceptBy: iso(-120_000), paymentOpenedAt: iso(-12_000), payBy: iso(9 * 60_000 + 48_000), canPay: true, payment: payment("pending") }
+  // Several booths (05 §7.2): three booths, one still answering or struck through.
+  const many = (first: ConsumerBoothOrder["status"], rest: ConsumerBoothOrder["status"], last: Partial<ConsumerBoothOrder> = {}) => [boothOrder(v, { status: first }), ...others(rest, last)]
+  if (state === "multi-waiting") return { ...base, booths: [boothOrder(v, { status: "accepted" }), ...others("placed", { status: "declined", declineReason: "out_of_stock" })] }
+  if (state === "multi-pay") {
+    const subtotal = o.subtotal + 600
+    return { ...accepted, booths: many("accepted", "accepted", { status: "expired" }), subtotal, total: subtotal + fee, payment: payment("pending", { amount: subtotal + fee }) }
+  }
+  if (state === "multi-none") return { ...base, ...ended, status: "unfulfilled", booths: many("declined", "expired") }
   if (state === "accepted") return accepted
   if (state === "last-minute") return { ...accepted, payBy: iso(48_000) }
   if (state === "extended") return { ...accepted, payBy: iso(4 * 60_000 + 48_000), payExtendedAt: iso(-12_000) }
   if (state === "checking") return accepted
   if (state === "confirming") return { ...accepted, canPay: false, payment: payment("pending", { inProgress: true }) }
   if (state === "failed") return { ...accepted, payBy: iso(4 * 60_000 + 30_000), payment: payment("failed") }
-  const paid: ConsumerOrder = { ...accepted, ...ended, status: "paid", canPay: false, paidAt: iso(-60_000), payment: payment("paid", { method: d === "worst" ? "some-new-wallet-type-maya-added" : "paymaya", paidAt: iso(-60_000) }) }
+  const paid: ConsumerOrder = { ...accepted, ...ended, status: "paid", booths: one("paid"), canPay: false, paidAt: iso(-60_000), payment: payment("paid", { method: d === "worst" ? "some-new-wallet-type-maya-added" : "paymaya", paidAt: iso(-60_000) }) }
   if (state === "paid") return { ...paid, delivery: { status: "needs_staff", riderName: null, riderPhone: null, vehiclePlate: null, riderAssignedAt: null, pickedUpAt: null, deliveredAt: null } }
+  if (state === "multi-booth-failed") {
+    return { ...paid, booths: [boothOrder(v, { status: "paid" }), ...others("paid", { status: "failed", failReason: "Sold out", refund: { amount: 200, status: "due" } })], subtotal: o.subtotal + 600, total: o.subtotal + 800 + fee, refunds: { due: 200, refunded: 0 } }
+  }
   // The delivery states of 02 §3.5 (B6).
   const delivery = (status: NonNullable<ConsumerOrder["delivery"]>["status"], more: Partial<NonNullable<ConsumerOrder["delivery"]>> = {}) => ({ status, ...rider(v), riderAssignedAt: iso(-240_000), pickedUpAt: null, deliveredAt: null, ...more })
   if (state === "rider_assigned") return { ...paid, delivery: delivery("rider_assigned") }
   if (state === "picked_up") return { ...paid, delivery: delivery("picked_up", { pickedUpAt: iso(-60_000) }) }
   if (state === "delivery_problem") return { ...paid, delivery: delivery("needs_staff") }
-  if (state === "completed") return { ...paid, status: "completed", delivery: delivery("delivered", { pickedUpAt: iso(-600_000), deliveredAt: iso(-10_000) }) }
-  if (state === "not_delivered") return { ...paid, status: "failed", failReason: FAIL_REASON[v], delivery: delivery("failed") }
-  if (state === "payment_expired") return { ...accepted, ...ended, status: "payment_expired", canPay: false, payment: payment("expired") }
-  if (state === "declined") return { ...base, ...ended, status: "declined", declineReason: "out_of_stock", declineNote: vendorOrderFor(d, "declined").declineNote }
-  if (state === "expired") return { ...base, ...ended, status: "expired" }
-  if (state === "canceled") return { ...base, ...ended, status: "canceled", canceledBy: "vendor", cancelReason: v === "worst" ? "We accepted this by mistake while the booth was busy, and the last one sold at the booth a minute later. Sorry about that: order again tomorrow and we will set one aside for you first thing." : "Accepted by mistake" }
+  if (state === "completed") return { ...paid, status: "completed", booths: one("completed"), delivery: delivery("delivered", { pickedUpAt: iso(-600_000), deliveredAt: iso(-10_000) }) }
+  if (state === "not_delivered") return { ...paid, status: "failed", booths: one("failed"), failReason: FAIL_REASON[v], refunds: { due: paid.total, refunded: 0 }, delivery: delivery("failed") }
+  if (state === "payment_expired") return { ...accepted, ...ended, status: "payment_expired", booths: one("payment_expired"), canPay: false, payment: payment("expired") }
+  if (state === "declined") return { ...base, ...ended, status: "unfulfilled", booths: one("declined", { declineReason: "out_of_stock", declineNote: vendorOrderFor(d, "declined").declineNote }) }
+  if (state === "expired") return { ...base, ...ended, status: "unfulfilled", booths: one("expired") }
+  if (state === "canceled") return { ...base, ...ended, status: "canceled", booths: one("canceled"), canceledBy: "vendor", cancelReason: v === "worst" ? "We accepted this by mistake while the booth was busy, and the last one sold at the booth a minute later. Sorry about that: order again tomorrow and we will set one aside for you first thing." : "Accepted by mistake" }
   return base
 }
 

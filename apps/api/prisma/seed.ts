@@ -1705,12 +1705,54 @@ const feeConfig = fees.config;
 const config = appConfig();
 const addresses = await prisma.deliveryAddress.findMany({ where: { userId: consumer.id, deletedAt: null }, orderBy: { createdAt: 'asc' } });
 
+// The drop-off and pickup as placing an order copies them (01 §9.2).
+function dropoffSnapshot(address: (typeof addresses)[number]) {
+  const pin = { latitude: Number(address.latitude), longitude: Number(address.longitude) };
+  return {
+    label: address.label,
+    recipientName: address.recipientName,
+    phone: address.phone,
+    addressLine: address.addressLine,
+    landmark: address.landmark,
+    barangay: address.barangay,
+    city: address.city,
+    ...pin,
+    plusCode: address.plusCode,
+    mapsUrl: googleMapsUrl(pin.latitude, pin.longitude),
+    notes: address.notes,
+  };
+}
+async function pickupFor(vendorProfileId: string) {
+  const vendorRow = await prisma.vendorProfile.findUniqueOrThrow({ where: { id: vendorProfileId }, include: { user: true } });
+  const assignment = await prisma.slotAssignment.findFirstOrThrow({ where: { eventId: liveMarket.id, vendorProfileId, status: 'reserved' }, include: { slots: { include: { slot: true } } } });
+  const venuePin = { latitude: Number(liveMarket.latitude), longitude: Number(liveMarket.longitude) };
+  return {
+    assignment,
+    snapshot: {
+      shopName: vendorRow.shopName,
+      vendorName: vendorRow.user.fullName,
+      vendorPhone: vendorRow.user.phone,
+      slotLabel: `${assignment.slots.map((s) => s.slot.label).join(', ')} (Covered court)`,
+      eventName: liveMarket.name,
+      venueName: liveMarket.venueName,
+      addressLine: liveMarket.addressLine,
+      barangay: liveMarket.barangay,
+      city: liveMarket.city,
+      province: liveMarket.province,
+      landmark: liveMarket.landmark,
+      plusCode: liveMarket.plusCode,
+      ...venuePin,
+      mapsUrl: googleMapsUrl(venuePin.latitude, venuePin.longitude),
+      entryNotes: liveMarket.ingressInfo,
+    },
+  };
+}
+
 // An order as placing one stores it, with the fee and money worked out the
 // same way (01 §5.8), in the given state, placed `minutesAgo`.
 async function seedOrder(vendorProfileId: string, productNames: string[], state: Partial<Prisma.OrderUncheckedCreateInput> & { minutesAgo: number; office?: boolean }) {
   const { minutesAgo, office, ...data } = state;
-  const vendorRow = await prisma.vendorProfile.findUniqueOrThrow({ where: { id: vendorProfileId }, include: { user: true } });
-  const assignment = await prisma.slotAssignment.findFirstOrThrow({ where: { eventId: liveMarket.id, vendorProfileId, status: 'reserved' }, include: { slots: { include: { slot: true } } } });
+  const { assignment, snapshot } = await pickupFor(vendorProfileId);
   const products = await prisma.product.findMany({ where: { vendorProfileId, name: { in: productNames }, deletedAt: null } });
   const address = addresses[office ? 1 : 0]!;
   const venuePin = { latitude: Number(liveMarket.latitude), longitude: Number(liveMarket.longitude) };
@@ -1723,60 +1765,35 @@ async function seedOrder(vendorProfileId: string, productNames: string[], state:
   // An accepted order has its pay_by and its payment record (01 §2.7, §2.9), as accept makes them.
   const acceptedAt = data.acceptedAt ? new Date(data.acceptedAt) : null;
   const paymentStatus = ({ accepted: 'pending', paid: 'paid', payment_expired: 'expired', canceled: 'expired' } as Record<string, 'pending' | 'paid' | 'expired'>)[data.status ?? ''];
-  await prisma.order.create({
+  const status = data.status ?? 'placed';
+  const marketStatus = ({ placed: 'waiting', accepted: 'awaiting_payment', declined: 'unfulfilled', expired: 'unfulfilled', canceled: 'canceled', paid: 'paid', payment_expired: 'payment_expired', completed: 'completed', failed: 'failed' } as const)[status];
+  const payBy = acceptedAt ? new Date(acceptedAt.getTime() + config.orderPayMinutes * 60_000) : null;
+  const acceptBy = new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000);
+  // One booth's market order (05 §4.1): what the booths share sits on it.
+  const marketOrder = await prisma.marketOrder.create({
     data: {
       eventId: liveMarket.id,
-      slotAssignmentId: assignment.id,
-      vendorProfileId,
       consumerUserId: consumer.id,
-      subtotal: money.subtotal,
+      status: marketStatus,
       deliveryFee: fee.fee,
       deliveryDistanceKm: fee.distanceKm,
       deliveryFeeBasis: 'formula',
-      commissionRate: rate,
-      commissionAmount: money.commissionAmount,
-      total: money.total,
-      pickupSnapshot: {
-        shopName: vendorRow.shopName,
-        vendorName: vendorRow.user.fullName,
-        vendorPhone: vendorRow.user.phone,
-        slotLabel: `${assignment.slots.map((s) => s.slot.label).join(', ')} (Covered court)`,
-        eventName: liveMarket.name,
-        venueName: liveMarket.venueName,
-        addressLine: liveMarket.addressLine,
-        barangay: liveMarket.barangay,
-        city: liveMarket.city,
-        province: liveMarket.province,
-        landmark: liveMarket.landmark,
-        plusCode: liveMarket.plusCode,
-        ...venuePin,
-        mapsUrl: googleMapsUrl(venuePin.latitude, venuePin.longitude),
-        entryNotes: liveMarket.ingressInfo,
-      },
-      dropoffSnapshot: {
-        label: address.label,
-        recipientName: address.recipientName,
-        phone: address.phone,
-        addressLine: address.addressLine,
-        landmark: address.landmark,
-        barangay: address.barangay,
-        city: address.city,
-        ...dropPin,
-        plusCode: address.plusCode,
-        mapsUrl: googleMapsUrl(dropPin.latitude, dropPin.longitude),
-        notes: address.notes,
-      },
+      dropoffSnapshot: dropoffSnapshot(address),
       courierConsentAt: placedAt,
       placedAt,
-      acceptBy: new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000),
-      ...(acceptedAt ? { payBy: new Date(acceptedAt.getTime() + config.orderPayMinutes * 60_000) } : {}),
-      ...data,
+      acceptBy,
+      ...(acceptedAt ? { paymentOpenedAt: acceptedAt, payBy } : {}),
+      paidAt: data.paidAt ?? null,
+      canceledAt: data.canceledAt ?? null,
+      canceledBy: data.canceledBy ?? null,
+      cancelReason: data.cancelReason ?? null,
+      paymentExpiredAt: data.paymentExpiredAt ?? null,
+      unfulfilledAt: marketStatus === 'unfulfilled' ? (data.declinedAt ?? data.expiredAt ?? null) : null,
       ...(acceptedAt && paymentStatus
         ? { payment: { create: { amount: money.total, status: paymentStatus, ...(paymentStatus === 'paid' ? { paidAt: data.paidAt, method: 'paymaya' } : {}), ...(paymentStatus === 'expired' ? { expiredAt: data.paymentExpiredAt ?? data.canceledAt } : {}) } } }
         : {}),
-      items: { create: products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: 1, lineTotal: money.lines[i]! })) },
       // A paid order's delivery waits for staff to book it in Maxim, as paying makes it (01 §3.2, B6).
-      ...(data.status === 'paid'
+      ...(status === 'paid'
         ? {
             deliveries: {
               create: {
@@ -1788,6 +1805,23 @@ async function seedOrder(vendorProfileId: string, productNames: string[], state:
             },
           }
         : {}),
+    },
+  });
+  await prisma.order.create({
+    data: {
+      marketOrderId: marketOrder.id,
+      eventId: liveMarket.id,
+      slotAssignmentId: assignment.id,
+      vendorProfileId,
+      consumerUserId: consumer.id,
+      subtotal: money.subtotal,
+      commissionRate: rate,
+      commissionAmount: money.commissionAmount,
+      pickupSnapshot: snapshot,
+      placedAt,
+      acceptBy,
+      ...data,
+      items: { create: products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: 1, lineTotal: money.lines[i]! })) },
     },
   });
 }
@@ -1816,6 +1850,69 @@ if ((await prisma.order.count({ where: { eventId: liveMarket.id, status: { in: [
 const live = (status: 'placed' | 'accepted') => prisma.order.count({ where: { eventId: liveMarket.id, consumerUserId: consumer.id, status } });
 if ((await live('placed')) === 0) await seedOrder(profile.id, ['Denim jacket', 'Linen button-down'], { minutesAgo: 1 });
 if ((await live('accepted')) === 0) await seedOrder(kalye.id, ['High-top canvas, size 9'], { minutesAgo: 3, office: true, status: 'accepted', acceptedAt: minutes(2) });
+
+// One basket across three booths (05 §10): two accepted, one declined, so payment is open for the two. Added once.
+async function seedBasket() {
+  const address = addresses[0]!;
+  const venuePin = { latitude: Number(liveMarket.latitude), longitude: Number(liveMarket.longitude) };
+  const fee = computeDeliveryFee(venuePin, { latitude: Number(address.latitude), longitude: Number(address.longitude) }, feeConfig);
+  if (!fee.inRange) throw new Error(`The seed address ${address.label} is too far from the live market`);
+  const rate = new Prisma.Decimal(config.orderCommissionRate);
+  const placedAt = minutes(2);
+  const acceptBy = new Date(placedAt.getTime() + config.orderAcceptMinutes * 60_000);
+  const answeredAt = minutes(1);
+  const booths = [
+    { vendorProfileId: profile.id, names: ['Denim jacket'], status: 'accepted' as const },
+    { vendorProfileId: paper.id, names: ['Hand-bound journal'], status: 'accepted' as const },
+    { vendorProfileId: habi.id, names: ['Woven coin purse'], status: 'declined' as const },
+  ];
+  const lines = await Promise.all(
+    booths.map(async (b) => {
+      const products = await prisma.product.findMany({ where: { vendorProfileId: b.vendorProfileId, name: { in: b.names }, deletedAt: null } });
+      return { ...b, products, money: orderMoney(products.map((p) => ({ unitPrice: p.price, quantity: 1 })), fee.fee, rate), pickup: await pickupFor(b.vendorProfileId) };
+    }),
+  );
+  const accepted = lines.filter((l) => l.status === 'accepted').reduce((a, l) => a.add(l.money.subtotal), new Prisma.Decimal(0));
+  const marketOrder = await prisma.marketOrder.create({
+    data: {
+      eventId: liveMarket.id,
+      consumerUserId: consumer.id,
+      status: 'awaiting_payment',
+      deliveryFee: fee.fee,
+      deliveryDistanceKm: fee.distanceKm,
+      deliveryFeeBasis: 'formula',
+      dropoffSnapshot: dropoffSnapshot(address),
+      courierConsentAt: placedAt,
+      placedAt,
+      acceptBy,
+      paymentOpenedAt: answeredAt,
+      payBy: new Date(answeredAt.getTime() + config.orderPayMinutes * 60_000),
+      payment: { create: { amount: accepted.add(fee.fee), status: 'pending' } },
+    },
+  });
+  for (const l of lines) {
+    await prisma.order.create({
+      data: {
+        marketOrderId: marketOrder.id,
+        eventId: liveMarket.id,
+        slotAssignmentId: l.pickup.assignment.id,
+        vendorProfileId: l.vendorProfileId,
+        consumerUserId: consumer.id,
+        subtotal: l.money.subtotal,
+        commissionRate: rate,
+        commissionAmount: l.money.commissionAmount,
+        pickupSnapshot: l.pickup.snapshot,
+        placedAt,
+        acceptBy,
+        status: l.status,
+        ...(l.status === 'accepted' ? { acceptedAt: answeredAt } : { declinedAt: answeredAt, declineReason: 'out_of_stock' as const }),
+        items: { create: l.products.map((p, i) => ({ productId: p.id, nameSnapshot: p.name, unitPrice: p.price, quantity: 1, lineTotal: l.money.lines[i]! })) },
+      },
+    });
+  }
+}
+const markets = await prisma.marketOrder.findMany({ where: { eventId: liveMarket.id }, select: { _count: { select: { orders: true } } } });
+if (!markets.some((m) => m._count.orders > 1)) await seedBasket();
 
 await prisma.$disconnect();
 console.log(

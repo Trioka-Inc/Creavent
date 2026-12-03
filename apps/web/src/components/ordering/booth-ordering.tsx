@@ -12,8 +12,8 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { api } from "@/lib/api"
-import { addToBasket, basketQuery, useBasket } from "@/lib/basket"
-import { boothPath } from "@/lib/market"
+import { addToBasket, basketLines, basketQuery, useBasket } from "@/lib/basket"
+import { marketPath } from "@/lib/market"
 import { useBoothTakesOrders, useMarketOrdering } from "@/lib/ordering"
 import { useMe } from "@/lib/queries"
 import { cn } from "@/lib/utils"
@@ -31,7 +31,7 @@ export function OrderingBanner() {
 // The quantity stepper and Add to basket in the product sheet (02 P3, P5),
 // or why the product can't be added.
 export function AddToBasket({ product: p, booth, onAdded }: { product: MarketProduct; booth: Booth; onAdded: () => void }) {
-  const { banner } = useMarketOrdering()
+  const { banner, status } = useMarketOrdering()
   const takes = useBoothTakesOrders(booth.vendorProfileId)
   const soldOut = useSoldOut(p.soldOutUntil)
   const basket = useBasket()
@@ -51,8 +51,9 @@ export function AddToBasket({ product: p, booth, onAdded }: { product: MarketPro
   }
 
   function add(replace = false) {
-    const result = addToBasket(booth, { productId: p.id, name: p.name, price: p.price }, quantity, { replace })
-    if (result === "other_booth") return setAsking(true)
+    const { eventSlug, ...shop } = booth
+    const result = addToBasket({ eventSlug, eventName: status?.eventName ?? null }, shop, { productId: p.id, name: p.name, price: p.price }, quantity, { replace })
+    if (result === "other_market") return setAsking(true)
     setAsking(false)
     toast.success("Added to your basket.", { position: "top-center" })
     onAdded()
@@ -82,7 +83,7 @@ export function AddToBasket({ product: p, booth, onAdded }: { product: MarketPro
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent showCloseButton={false}>
           <DialogTitle>Start a new basket?</DialogTitle>
-          <DialogDescription>{`Your basket from ${basket?.shopName ?? "another booth"} will be cleared.`}</DialogDescription>
+          <DialogDescription>{`Your basket from ${basket?.eventName ?? "another market"} will be cleared.`}</DialogDescription>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setAsking(false)}>
               Keep my basket
@@ -108,31 +109,36 @@ export function useDefaultAddress(enabled: boolean) {
   })
 }
 
-export function useDeliveryQuote(slug: string, vendorProfileId: string, addressId: string | undefined, enabled: boolean) {
+// The one delivery fee to an address, whatever the booths (05 §6.1).
+export function useDeliveryQuote(slug: string, addressId: string | undefined, enabled: boolean) {
   return useQuery({
-    queryKey: ["quote", slug, vendorProfileId, addressId],
+    queryKey: ["quote", slug, addressId],
     enabled: enabled && Boolean(addressId),
     queryFn: async (): Promise<OrderQuote> => {
-      const { data, error, response } = await api.POST("/api/events/{slug}/orders/quote", { params: { path: { slug } }, body: { vendorProfileId, addressId: addressId! } })
+      const { data, error, response } = await api.POST("/api/events/{slug}/orders/quote", { params: { path: { slug } }, body: { addressId: addressId! } })
       if (!data) throw Object.assign(new Error(`quote failed with ${response.status}`), { body: error })
       return data
     },
   })
 }
 
-// "2 items · ₱1,250 + ₱80 delivery · 6.2 km" with Review order (02 P5, §3.2):
-// a bar fixed to the bottom on phones and a summary card from 760 px, one
-// element either way. The exact fee needs a signed-in consumer's default
-// address; until then it says "delivery from ₱50".
-export function BasketBar({ booth }: { booth: Booth }) {
+// "5 items from 3 booths · ₱2,400 + ₱80 delivery · 6.2 km" with Review order
+// (02 P5, §3.2; 05 §7.1), on the market page and every booth page: a bar
+// fixed to the bottom on phones and a summary card from 760 px, one element
+// either way, its items grouped by booth. The exact fee needs a signed-in
+// consumer's default address; until then it says "delivery from ₱50". On the
+// market page (`floating`) the card sits at the bottom right; on a booth page,
+// in the column beside the products.
+export function BasketBar({ eventSlug, floating = false }: { eventSlug: string; floating?: boolean }) {
   const basket = useBasket()
   const { status, banner } = useMarketOrdering()
   const { data: me } = useMe()
   const { data: address } = useDefaultAddress(Boolean(me))
-  const quote = useDeliveryQuote(booth.eventSlug, booth.vendorProfileId, address?.id, Boolean(banner?.open))
-  if (!basket || basket.eventSlug !== booth.eventSlug || basket.vendorSlug !== booth.vendorSlug) return null
-  const count = basket.items.reduce((n, i) => n + i.quantity, 0)
-  const subtotal = basket.items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  const quote = useDeliveryQuote(eventSlug, address?.id, Boolean(banner?.open))
+  if (!basket || basket.eventSlug !== eventSlug) return null
+  const items = basket.booths.flatMap((b) => b.items)
+  const count = items.reduce((n, i) => n + i.quantity, 0)
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
   const d = quote.data?.delivery
   const delivery = d
     ? d.inRange
@@ -141,27 +147,41 @@ export function BasketBar({ booth }: { booth: Booth }) {
     : status?.deliveryFeeFrom
       ? ` + delivery from ${formatPeso(status.deliveryFeeFrom)}`
       : " + delivery"
-  const summary = `${count} ${count === 1 ? "item" : "items"} · ${formatPeso(subtotal)}${delivery ?? ""}`
+  const booths = basket.booths.length > 1 ? ` from ${basket.booths.length} booths` : ""
+  const summary = `${count} ${count === 1 ? "item" : "items"}${booths} · ${formatPeso(subtotal)}${delivery ?? ""}`
 
   return (
+    <>
+    {/* On the market page nothing else makes room for the bar fixed at the bottom on phones. */}
+    {floating && <div aria-hidden="true" className="h-24 md:hidden" />}
     <aside
       aria-label="Your basket"
       data-basket
       className={cn(
         "z-20 flex flex-col gap-3 bg-surface",
         "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:border-t max-md:border-border max-md:px-4 max-md:pt-3 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:shadow-up max-md:animate-sheet",
-        "md:sticky md:top-6 md:rounded-lg md:border md:border-border md:p-5 md:shadow-md"
+        "md:rounded-lg md:border md:border-border md:p-5 md:shadow-md",
+        floating ? "md:fixed md:right-6 md:bottom-6 md:w-[320px]" : "md:sticky md:top-6"
       )}
     >
       <h2 className="text-h3 max-md:sr-only">Your basket</h2>
-      {/* Capped, so with 20 lines Review order stays on screen while the card sticks. */}
-      <ul className="flex flex-col gap-2 text-sm max-md:hidden md:max-h-[40dvh] md:overflow-y-auto">
-        {basket.items.map((i) => (
-          <li key={i.productId} className="flex justify-between gap-3">
-            <span className="min-w-0 break-words">
-              {i.name} <span className="text-muted tabular-nums">× {i.quantity}</span>
-            </span>
-            <span className="flex-none tabular-nums">{formatPeso(i.price * i.quantity)}</span>
+      {/* Capped, so with many lines Review order stays on screen while the card sticks. */}
+      <ul className="flex flex-col gap-3 text-sm max-md:hidden md:max-h-[40dvh] md:overflow-y-auto">
+        {basket.booths.map((b) => (
+          <li key={b.vendorProfileId} className="flex flex-col gap-1">
+            <p id={`basket-${b.vendorProfileId}`} className="text-label break-words">
+              {b.shopName}
+            </p>
+            <ul aria-labelledby={`basket-${b.vendorProfileId}`} className="flex flex-col gap-1">
+              {b.items.map((i) => (
+                <li key={i.productId} className="flex justify-between gap-3">
+                  <span className="min-w-0 break-words">
+                    {i.name} <span className="text-muted tabular-nums">× {i.quantity}</span>
+                  </span>
+                  <span className="flex-none tabular-nums">{formatPeso(i.price * i.quantity)}</span>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
@@ -171,9 +191,10 @@ export function BasketBar({ booth }: { booth: Booth }) {
           {d && !d.inRange && <span className="block text-warning-ink">Too far for delivery from this market.</span>}
         </p>
         <Button asChild className="max-md:flex-none">
-          <Link href={`${boothPath(booth.eventSlug, booth.vendorSlug)}/checkout?${basketQuery(basket)}`}>Review order</Link>
+          <Link href={`${marketPath(eventSlug)}/checkout?${basketQuery(basketLines(basket))}`}>Review order</Link>
         </Button>
       </div>
     </aside>
+    </>
   )
 }

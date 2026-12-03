@@ -37,6 +37,7 @@ const job: DeliveryJob = {
     { name: 'Woven tote', quantity: 2 },
     { name: 'Clay mug', quantity: 1 },
   ],
+  stops: [{ shopName: 'Tiangge Finds', slotLabel: 'A-12', vendorName: 'Lola Reyes Cruz', vendorPhone: '+639000000001', items: [{ name: 'Woven tote', quantity: 2 }, { name: 'Clay mug', quantity: 1 }] }],
   goodsValue: '1250.00',
 };
 

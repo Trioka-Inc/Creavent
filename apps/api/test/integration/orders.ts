@@ -1,5 +1,5 @@
 import { manilaInstant, manilaParts } from '@creavent/shared';
-import type { OrderStatus, PrismaClient } from '../../src/generated/prisma/client.js';
+import type { MarketOrderStatus, OrderStatus, PrismaClient } from '../../src/generated/prisma/client.js';
 import { assignedSlot, eventParts } from './applications.js';
 import { readyEvent } from './events.js';
 import { createAddress, createOrganizer, createProduct, createUser, createVendor } from './factories.js';
@@ -49,6 +49,39 @@ export async function createLiveMarket(
 
 export type LiveMarket = Awaited<ReturnType<typeof createLiveMarket>>;
 
+// Another booth at the same market, on another of its three slots, taking
+// orders, with one product (05: a basket across booths).
+export async function addBooth(prisma: PrismaClient, market: LiveMarket, input: { slot: number; shopName: string; product: { name: string; price: number } }) {
+  const vendor = await createVendor(prisma);
+  await prisma.vendorProfile.update({ where: { id: vendor.profile.id }, data: { shopName: input.shopName, ordersEnabledAt: new Date() } });
+  const parts = await eventParts(prisma, market.event.id);
+  const { assignment } = await assignedSlot(prisma, {
+    eventId: market.event.id,
+    vendorProfileId: vendor.profile.id,
+    categoryId: parts.preloved.id,
+    slotId: parts.slots[input.slot]!.id,
+    organizerUserId: market.organizer.user.id,
+  });
+  await prisma.slotAssignment.update({ where: { id: assignment.id }, data: { status: 'reserved', reservedAt: new Date() } });
+  const product = await createProduct(prisma, vendor.profile.id, input.product);
+  return { vendor, assignment, product };
+}
+
+export type Booth = Awaited<ReturnType<typeof addBooth>>;
+
+// The market order a single booth order sits in, by the booth order's status (05 §4.7, as the backfill maps it).
+const MARKET_STATUS: Record<OrderStatus, MarketOrderStatus> = {
+  placed: 'waiting',
+  accepted: 'awaiting_payment',
+  declined: 'unfulfilled',
+  expired: 'unfulfilled',
+  canceled: 'canceled',
+  paid: 'paid',
+  payment_expired: 'payment_expired',
+  completed: 'completed',
+  failed: 'failed',
+};
+
 // A consumer with a phone and a default address in Matina (2.47 km from the
 // market's pin in a straight line).
 export async function createConsumer(prisma: PrismaClient, overrides: { phone?: string | null } = {}) {
@@ -58,8 +91,9 @@ export async function createConsumer(prisma: PrismaClient, overrides: { phone?: 
 }
 
 // An order straight in the database, in any status, as placing it would
-// store it: 1 Denim jacket at ₱450 and 1 Vintage tote at ₱800, ₱65 delivery.
-// An accepted one has its pay_by and its pending payment, as accept makes them.
+// store it: one booth order in its own market order, 1 Denim jacket at ₱450
+// and 1 Vintage tote at ₱800, ₱65 delivery. An accepted one has its market
+// order's pay_by and pending payment, as the last answer makes them.
 export async function createOrder(
   prisma: PrismaClient,
   market: LiveMarket,
@@ -70,21 +104,16 @@ export async function createOrder(
   const status = overrides.status ?? 'placed';
   const ended = { accepted: 'acceptedAt', declined: 'declinedAt', expired: 'expiredAt', canceled: 'canceledAt' } as Record<string, string>;
   const accepted = status === 'accepted';
-  return prisma.order.create({
+  const acceptBy = overrides.acceptBy ?? new Date(placedAt.getTime() + 5 * 60_000);
+  const marketStatus = MARKET_STATUS[status];
+  const marketOrder = await prisma.marketOrder.create({
     data: {
       eventId: market.event.id,
-      slotAssignmentId: market.assignment.id,
-      vendorProfileId: market.vendor.profile.id,
       consumerUserId,
-      status,
-      subtotal: 1250,
+      status: marketStatus,
       deliveryFee: 65,
       deliveryDistanceKm: 3.46,
       deliveryFeeBasis: 'formula',
-      commissionRate: 0.1,
-      commissionAmount: 125,
-      total: 1315,
-      pickupSnapshot: { shopName: "Lola's Ukay", vendorName: 'Lola Reyes', vendorPhone: '+639000000002', slotLabel: 'A-01', latitude: 7.07, longitude: 125.61 },
       dropoffSnapshot: {
         label: 'Home',
         recipientName: 'Ana Reyes',
@@ -101,11 +130,29 @@ export async function createOrder(
       },
       courierConsentAt: placedAt,
       placedAt,
-      acceptBy: overrides.acceptBy ?? new Date(placedAt.getTime() + 5 * 60_000),
+      acceptBy,
+      ...(marketStatus === 'canceled' ? { canceledBy: overrides.canceledBy ?? 'consumer', canceledAt: new Date() } : {}),
+      ...(marketStatus === 'unfulfilled' ? { unfulfilledAt: new Date() } : {}),
+      ...(accepted ? { paymentOpenedAt: new Date(), payBy: overrides.payBy ?? new Date(Date.now() + 10 * 60_000), payment: { create: { amount: 1315 } } } : {}),
+    },
+  });
+  return prisma.order.create({
+    data: {
+      marketOrderId: marketOrder.id,
+      eventId: market.event.id,
+      slotAssignmentId: market.assignment.id,
+      vendorProfileId: market.vendor.profile.id,
+      consumerUserId,
+      status,
+      subtotal: 1250,
+      commissionRate: 0.1,
+      commissionAmount: 125,
+      pickupSnapshot: { shopName: "Lola's Ukay", vendorName: 'Lola Reyes', vendorPhone: '+639000000002', slotLabel: 'A-01', latitude: 7.07, longitude: 125.61 },
+      placedAt,
+      acceptBy,
       ...(ended[status] ? { [ended[status]]: new Date() } : {}),
       ...(status === 'declined' ? { declineReason: 'out_of_stock' as const } : {}),
       ...(status === 'canceled' ? { canceledBy: overrides.canceledBy ?? 'consumer' } : {}),
-      ...(accepted ? { payBy: overrides.payBy ?? new Date(Date.now() + 10 * 60_000), payment: { create: { amount: 1315 } } } : {}),
       items: {
         create: [
           { productId: market.products[0].id, nameSnapshot: 'Denim jacket', unitPrice: 450, quantity: 1, lineTotal: 450 },

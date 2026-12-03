@@ -9,7 +9,7 @@ import { api } from "@/lib/api"
 import { renderWithQuery } from "@/test-utils"
 import { DeliveriesConsole } from "./console"
 import { DeliveryPage } from "./delivery-page"
-import { adminDelivery, deliveries, deliveryRow, DELIVERY_ID } from "./fixtures"
+import { adminDelivery, deliveries, deliveryRow, DELIVERY_ID, stop } from "./fixtures"
 
 vi.mock("@/lib/api", () => ({ api: { GET: vi.fn(), POST: vi.fn() } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -300,6 +300,49 @@ describe("DeliveryPage (/admin/deliveries/[id])", () => {
     expect(within(log).getByText("Booked · Glenn Staff")).toBeInTheDocument()
     expect(within(log).getByText("Waiting · Created on payment")).toBeInTheDocument()
   })
+
+  // One rider for several booths (05 §7.4).
+  const stops = [
+    stop(),
+    stop({ orderId: "0b100000-0000-4000-8000-000000000043", orderNumber: "ORD-0043", status: "failed", shopName: "Thrift Tita", slotLabel: "K-02", vendorName: "Tita Cruz", vendorPhone: "+639000000002", items: [{ name: "Rattan bag", quantity: 2 }] }),
+    stop({ orderId: "0b100000-0000-4000-8000-000000000044", orderNumber: "ORD-0044", shopName: "Kape't Kahoy", slotLabel: "L-01", vendorName: "Ben Ramos", vendorPhone: "+639000000004", items: [{ name: "Wooden tray", quantity: 1 }] }),
+  ]
+
+  it("lists every booth the rider collects from, with the vendor to call, striking through one that failed", async () => {
+    serve(adminDelivery({ stops }))
+    renderWithQuery(<DeliveryPage id={DELIVERY_ID} />)
+
+    const booths = await screen.findByRole("region", { name: "Booths to collect from" })
+    const items = within(booths).getAllByRole("listitem")
+    expect(items).toHaveLength(3)
+    expect(within(items[0]!).getByText("K-01 (Covered court) · Lola's Ukay")).toBeInTheDocument()
+    expect(within(items[0]!).getByText("Lola Reyes · 3 items")).toBeInTheDocument()
+    expect(within(items[0]!).getByRole("link", { name: "Call Lola Reyes" })).toHaveAttribute("href", "tel:+639000000001")
+    expect(within(items[1]!).getByText("K-02 · Thrift Tita")).toHaveClass("line-through")
+    expect(within(items[1]!).getByText("Failed")).toBeInTheDocument()
+    expect(within(items[1]!).queryByRole("button")).not.toBeInTheDocument()
+  })
+
+  it("closes one booth as failed with a reason, and the delivery carries on for the others", async () => {
+    serve(adminDelivery({ stops }))
+    vi.mocked(api.POST).mockImplementation((async () => {
+      current = adminDelivery({ stops: stops.map((s) => (s.shopName === "Kape't Kahoy" ? { ...s, status: "failed" } : s)) })
+      return { data: { ok: true }, response: { status: 200 } }
+    }) as never)
+    renderWithQuery(<DeliveryPage id={DELIVERY_ID} />)
+
+    const booths = await screen.findByRole("region", { name: "Booths to collect from" })
+    await userEvent.click(within(booths).getByRole("button", { name: "Close Kape't Kahoy as failed" }))
+    const sheet = await screen.findByRole("dialog", { name: "Close ORD-0044 as failed?" })
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Out of stock" }))
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close this booth as failed" }))
+
+    expect(api.POST).toHaveBeenCalledWith("/api/admin/orders/{id}/booths/{orderId}/fail", {
+      params: { path: { id: adminDelivery().order.id, orderId: "0b100000-0000-4000-8000-000000000044" } },
+      body: { reason: "Out of stock" },
+    })
+    expect(await within(booths).findByText("L-01 · Kape't Kahoy")).toHaveClass("line-through")
+  })
 })
 
 // B8: a delivery the test courier books and moves on its own (03 §3.6, §3.8).
@@ -344,4 +387,5 @@ describe("DeliveryPage, a courier's delivery", () => {
     expect(screen.queryByRole("button", { name: "Book it by hand instead" })).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Close as failed" })).toBeInTheDocument()
   })
+
 })

@@ -23,12 +23,15 @@ export type Place = {
 
 export type DeliveryJob = {
   deliveryId: string;
-  orderReference: string; // ORD-0001
+  orderReference: string; // MKT-0001
   attempt: number; // deliveries.attempts after the claim
+  // The venue: every booth of a market order shares it (05 §8.1).
   pickup: Place;
+  // Each booth the rider collects from, in slot label order. Until the pickup point is decided (05 Q1).
+  stops: { shopName: string; slotLabel: string; vendorName: string | null; vendorPhone: string | null; items: { name: string; quantity: number }[] }[];
   dropoff: Place;
   items: { name: string; quantity: number }[];
-  goodsValue: string; // the subtotal, "1250.00"
+  goodsValue: string; // the booths' subtotals, "1250.00"
 };
 
 export type QuoteInput = Pick<DeliveryJob, 'pickup' | 'dropoff' | 'items' | 'goodsValue'>;

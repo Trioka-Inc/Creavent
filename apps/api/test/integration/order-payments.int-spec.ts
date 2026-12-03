@@ -50,7 +50,9 @@ describe('order payments', () => {
 
   const shopper = () => signInAs(app, consumer.user.email);
   const emails = (type: string) => prisma.emailNotification.findMany({ where: { type: type as never }, orderBy: { toEmail: 'asc' } });
-  const payment = (orderId: string) => prisma.orderPayment.findUniqueOrThrow({ where: { orderId } });
+  // A booth order's payment and pay_by are its market order's (05 §4.1).
+  const shared = (order: { marketOrderId: string }) => prisma.marketOrder.findUniqueOrThrow({ where: { id: order.marketOrderId } });
+  const payment = (orderId: string) => prisma.orderPayment.findFirstOrThrow({ where: { marketOrder: { orders: { some: { id: orderId } } } } });
   const jobs = (now = new Date()) => runPaymentJobs({ prisma, outbox: app.get(OutboxService), maya }, now);
   const accepted = (overrides: Parameters<typeof createOrder>[3] = {}) => createOrder(prisma, market, consumer.user.id, { status: 'accepted', ...overrides });
 
@@ -74,12 +76,15 @@ describe('order payments', () => {
       const res = await (await signInAs(app, market.vendor.user.email)).post(`/api/vendor/orders/${order.id}/accept`);
 
       expect(res.status).toBe(200);
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { payment: true } });
-      expect(row.payBy!.getTime() - row.acceptedAt!.getTime()).toBe(10 * 60_000);
-      expect(res.body.payBy).toBe(row.payBy!.toISOString());
-      expect(row.payment).toMatchObject({ status: 'pending', currency: 'PHP', providerCheckoutId: null });
-      expect(row.payment!.amount.toFixed(2)).toBe('1315.00');
-      const [email] = await emails('order_accepted');
+      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { marketOrder: { include: { payment: true } } } });
+      const shared = row.marketOrder;
+      // The only booth answered, so payment opens with its accept (05 §5.1).
+      expect(shared.paymentOpenedAt!.getTime()).toBe(row.acceptedAt!.getTime());
+      expect(shared.payBy!.getTime() - row.acceptedAt!.getTime()).toBe(10 * 60_000);
+      expect(res.body.payBy).toBe(shared.payBy!.toISOString());
+      expect(shared.payment).toMatchObject({ status: 'pending', currency: 'PHP', providerCheckoutId: null });
+      expect(shared.payment!.amount.toFixed(2)).toBe('1315.00');
+      const [email] = await emails('market_order_payable');
       expect(email!.payload).toMatchObject({ total: '₱1,315', payBy: expect.stringMatching(/^\d{1,2}(:\d{2})? [AP]M$/) });
     });
 
@@ -107,9 +112,9 @@ describe('order payments', () => {
           { name: 'Delivery', quantity: 1, amount: '65.00', totalAmount: '65.00' },
         ],
         redirectUrl: {
-          success: `http://localhost:3100/orders/${order.id}?payment=success`,
-          failure: `http://localhost:3100/orders/${order.id}?payment=failure`,
-          cancel: `http://localhost:3100/orders/${order.id}?payment=cancel`,
+          success: `http://localhost:3100/orders/${order.marketOrderId}?payment=success`,
+          failure: `http://localhost:3100/orders/${order.marketOrderId}?payment=failure`,
+          cancel: `http://localhost:3100/orders/${order.marketOrderId}?payment=cancel`,
         },
         metadata: { orderPaymentId: (await payment(order.id)).id },
       });
@@ -169,7 +174,7 @@ describe('order payments', () => {
       const order = await accepted();
       const browser = await shopper();
       // Taps more than 15 seconds apart: a closer one is answered "already being prepared" (P4 below).
-      const later = () => prisma.orderPayment.update({ where: { orderId: order.id }, data: { updatedAt: new Date(Date.now() - 60_000) } });
+      const later = () => prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { updatedAt: new Date(Date.now() - 60_000) } });
       maya.nextCreate = 'error';
       expect(await browser.post(`/api/orders/${order.id}/pay`)).toMatchObject({ status: 503, body: { message: expect.stringContaining("couldn't reach Maya") } });
 
@@ -198,9 +203,9 @@ describe('order payments', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ status: 'paid', canPay: false, canCancel: false, paidAt: expect.any(String), payment: { status: 'paid', method: 'card', amount: 1315, inProgress: false } });
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { payment: true } });
+      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(row.paidAt).not.toBeNull();
-      expect(row.payment).toMatchObject({ status: 'paid', method: 'card', providerStatus: 'PAYMENT_SUCCESS' });
+      expect(await payment(order.id)).toMatchObject({ status: 'paid', method: 'card', providerStatus: 'PAYMENT_SUCCESS' });
       expect([row.commissionRate.toFixed(4), row.commissionAmount.toFixed(2)]).toEqual(['0.1000', '125.00']);
       const sent = await emails('order_paid');
       expect(sent).toHaveLength(2);
@@ -232,7 +237,7 @@ describe('order payments', () => {
       const order = await accepted();
       const browser = await shopper();
       await pay(order.id, browser);
-      await prisma.orderPayment.update({ where: { orderId: order.id }, data: { checkedAt: null } });
+      await prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { checkedAt: null } });
 
       expect((await browser.post(`/api/orders/${order.id}/payment/check`)).status).toBe(200);
       expect((await browser.post(`/api/orders/${order.id}/payment/check`)).status).toBe(429);
@@ -246,7 +251,7 @@ describe('order payments', () => {
       maya.set(first.id, 'PAYMENT_FAILED');
 
       const res = await browser.post(`/api/orders/${order.id}/payment/check`);
-      expect(res.body).toMatchObject({ status: 'accepted', canPay: true, payment: { status: 'failed' } });
+      expect(res.body).toMatchObject({ status: 'awaiting_payment', canPay: true, payment: { status: 'failed' } });
 
       const url = await pay(order.id, browser);
       const second = maya.last();
@@ -259,7 +264,7 @@ describe('order payments', () => {
       expect((await signed({ id: first.id, isPaid: false, status: 'PAYMENT_FAILED', amount: '1315', currency: 'PHP' })).status).toBe(200);
       expect((await payment(order.id)).status).toBe('pending');
       maya.pay(second.id);
-      await prisma.orderPayment.update({ where: { orderId: order.id }, data: { checkedAt: null } });
+      await prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { checkedAt: null } });
       await browser.post(`/api/orders/${order.id}/payment/check`);
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('paid');
     });
@@ -302,7 +307,7 @@ describe('order payments', () => {
 
       expect(await browser.post(`/api/orders/${order.id}/pay`)).toMatchObject({ status: 409, body: { message: expect.stringContaining('being confirmed') } });
       const res = await browser.get(`/api/orders/${order.id}`);
-      expect(res.body).toMatchObject({ status: 'accepted', canPay: false, payment: { status: 'pending', inProgress: true } });
+      expect(res.body).toMatchObject({ status: 'awaiting_payment', canPay: false, payment: { status: 'pending', inProgress: true } });
       expect(maya.count('create')).toBe(1);
     });
 
@@ -314,7 +319,7 @@ describe('order payments', () => {
       maya.set(maya.last().id, 'PAYMENT_SUCCESS', { amount: '1.00' });
 
       await browser.post(`/api/orders/${order.id}/payment/check`);
-      await prisma.orderPayment.update({ where: { orderId: order.id }, data: { checkedAt: null } });
+      await prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { checkedAt: null } });
       await browser.post(`/api/orders/${order.id}/payment/check`);
 
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('accepted');
@@ -378,7 +383,7 @@ describe('order payments', () => {
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('paid');
       expect(await emails('order_paid')).toHaveLength(2);
       // And one delivery (03 §10.3).
-      expect(await prisma.delivery.count({ where: { orderId: order.id } })).toBe(1);
+      expect(await prisma.delivery.count({ where: { marketOrderId: order.marketOrderId } })).toBe(1);
       expect(await prisma.paymentWebhookEvent.findMany()).toMatchObject([{ providerEventId: `${event.id}:PAYMENT_SUCCESS`, type: 'PAYMENT_SUCCESS', processedAt: expect.any(Date) }]);
     });
 
@@ -420,18 +425,18 @@ describe('order payments', () => {
 
     it('waits the 2-minute grace, then cancels the checkout at Maya and ends the order and its payment, emailing both sides', async () => {
       const order = await accepted({ payBy: new Date(Date.now() - 1000) });
-      await prisma.orderPayment.update({ where: { orderId: order.id }, data: { providerCheckoutId: 'c1', checkoutUrl: 'https://payments-web-sandbox.maya.ph/v2/checkout?id=c1', providerReference: 'r1' } });
+      await prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { providerCheckoutId: 'c1', checkoutUrl: 'https://payments-web-sandbox.maya.ph/v2/checkout?id=c1', providerReference: 'r1' } });
       maya.checkouts.set('c1', { id: 'c1', input: { requestReferenceNumber: 'r1' } as never, status: 'PENDING_TOKEN', amount: '1315', currency: 'PHP', method: null });
 
       expect(await jobs()).toMatchObject({ expired: 0 });
       expect(maya.count('cancel')).toBe(0);
 
-      expect(await jobs(afterGrace(order))).toMatchObject({ expired: 1 });
+      expect(await jobs(afterGrace(await shared(order)))).toMatchObject({ expired: 1 });
       expect(maya.checkouts.get('c1')!.status).toBe('PAYMENT_CANCELLED');
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { payment: true } });
-      expect(row).toMatchObject({ status: 'payment_expired', paymentExpiredAt: expect.any(Date), payment: { status: 'expired', expiredAt: expect.any(Date) } });
+      expect(await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).toMatchObject({ status: 'payment_expired', paymentExpiredAt: expect.any(Date) });
+      expect(await prisma.marketOrder.findUniqueOrThrow({ where: { id: order.marketOrderId }, include: { payment: true } })).toMatchObject({ status: 'payment_expired', paymentExpiredAt: expect.any(Date), payment: { status: 'expired', expiredAt: expect.any(Date) } });
       expect(await emails('order_payment_expired')).toHaveLength(2);
-      expect(await jobs(afterGrace(order))).toMatchObject({ expired: 0 });
+      expect(await jobs(afterGrace(await shared(order)))).toMatchObject({ expired: 0 });
     });
 
     it('ends an order that never opened a checkout without calling Maya', async () => {
@@ -447,7 +452,7 @@ describe('order payments', () => {
       await pay(order.id);
       maya.pay(maya.last().id);
 
-      await jobs(afterGrace(await prisma.order.findUniqueOrThrow({ where: { id: order.id } })));
+      await jobs(afterGrace(await shared(order)));
 
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('paid');
     });
@@ -457,7 +462,7 @@ describe('order payments', () => {
       await pay(order.id);
       const id = maya.last().id;
       maya.set(id, 'AUTHENTICATING');
-      const later = afterGrace(await prisma.order.findUniqueOrThrow({ where: { id: order.id } }));
+      const later = afterGrace(await shared(order));
 
       expect(await jobs(later)).toMatchObject({ expired: 0 });
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('accepted');
@@ -480,7 +485,7 @@ describe('order payments', () => {
       expect((await payment(order.id)).status).toBe('failed');
       maya.pay(id);
 
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      const row = await shared(order);
       await jobs(new Date(row.payBy!.getTime() + PAY_GRACE_MS + 1000));
 
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('paid');
@@ -495,7 +500,7 @@ describe('order payments', () => {
       maya.set(maya.last().id, 'PAYMENT_SUCCESS', { amount: '1314.99' });
       await browser.post(`/api/orders/${order.id}/payment/check`);
 
-      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      const row = await shared(order);
       await jobs(new Date(row.payBy!.getTime() + PAY_GRACE_MS + 1000));
       await jobs(new Date(row.payBy!.getTime() + 3_600_000));
 
@@ -590,14 +595,18 @@ describe('order payments', () => {
       await pay(order.id);
       // A system cancel (event hidden) doesn't call Maya.
       await prisma.order.update({ where: { id: order.id }, data: { status: 'canceled', canceledBy: 'system', canceledAt: new Date() } });
-      await prisma.orderPayment.update({ where: { orderId: order.id }, data: { status: 'expired', expiredAt: new Date() } });
+      await prisma.marketOrder.update({ where: { id: order.marketOrderId }, data: { status: 'canceled', canceledBy: 'system', canceledAt: new Date() } });
+      await prisma.orderPayment.update({ where: { marketOrderId: order.marketOrderId }, data: { status: 'expired', expiredAt: new Date() } });
       maya.pay(maya.last().id);
 
       await signed({ id: maya.last().id, isPaid: true, status: 'PAYMENT_SUCCESS', amount: '1315', currency: 'PHP' });
 
       expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('canceled');
       expect((await payment(order.id)).status).toBe('paid');
-      expect(await emails('staff_alert')).toMatchObject([{ payload: { reason: 'late_payment', orderNumbers: [expect.stringMatching(/^ORD-/)] } }]);
+      expect(await emails('staff_alert')).toMatchObject([{ payload: { reason: 'late_payment', orderNumbers: ['MKT-0001'] } }]);
+      // Owed back in full, for staff to record (05 §5.4).
+      expect(await prisma.orderRefund.findMany()).toMatchObject([{ kind: 'late_payment', status: 'due' }]);
+      expect((await prisma.orderRefund.findFirstOrThrow()).amount.toFixed(2)).toBe('1315.00');
     });
   });
 });

@@ -109,6 +109,21 @@ export function CancelSheet({ number, ...props }: SheetProps & { number: string 
   )
 }
 
+// Can't hand it over, after payment and before pickup (05 §7.3): the booth's part fails and its goods are refunded.
+export function HandOverSheet({ number, subtotal, ...props }: SheetProps & { number: string; subtotal: string }) {
+  return (
+    <ReasonSheet
+      {...props}
+      title={`Can't hand over ${number}?`}
+      description={`The buyer gets ${subtotal} back. The rest of their order still goes out.`}
+      picks={["Out of stock", "Just sold at the booth"]}
+      otherLabel="Reason for the buyer"
+      submit="Can't hand it over"
+      busy="Sending…"
+    />
+  )
+}
+
 // A required reason: quick picks that fill it, or Other to write one.
 export function ReasonSheet({
   open,

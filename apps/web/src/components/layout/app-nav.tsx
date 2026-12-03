@@ -2,6 +2,7 @@ import type { Icon } from "@phosphor-icons/react"
 import {
   CalendarBlankIcon,
   ChartBarIcon,
+  CurrencyCircleDollarIcon,
   FileTextIcon,
   FlagIcon,
   MagnifyingGlassIcon,
@@ -60,6 +61,7 @@ export const appNav: Record<Area, NavItem[]> = {
     { label: "Overview", href: "/admin", exact: true, icon: SquaresFourIcon },
     { label: "Deliveries", href: "/admin/deliveries", icon: TruckIcon },
     { label: "Counts", href: "/admin/counts", icon: ChartBarIcon },
+    { label: "Refunds", href: "/admin/refunds", icon: CurrencyCircleDollarIcon },
     { label: "Approvals", href: "/admin/approvals", icon: SealCheckIcon },
     { label: "Reports", href: "/admin/reports", icon: FlagIcon },
     { label: "Users", href: "/admin/users", icon: UsersIcon },

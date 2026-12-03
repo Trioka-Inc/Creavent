@@ -229,6 +229,28 @@ describe('order emails', () => {
     expect(bySystem.subject).toBe('ORD-0042 was canceled');
     expect(bySystem.text).not.toContain('Put the items back.');
   });
+  // Orders across booths (05 §8.2).
+  it('tells the shopper the new total when one booth drops out and the rest still wait for payment', async () => {
+    const email = await renderEmail('order_canceled', { ...order, items: ['Denim jacket x 1'], reason: 'Sold at the booth', wasAccepted: true, audience: 'consumer', canceledBy: 'vendor', newTotal: '₱680' });
+    expect(email.text).toContain("Lola's Ukay canceled their part. The rest of your order still waits for payment: the new total is ₱680.");
+    expect(email.text).not.toContain('Nothing was charged.');
+  });
+
+  it('tells the vendor the buyer ordered from several booths, and that one rider collects from all', async () => {
+    const placedEmail = await renderEmail('order_placed', { ...placed, audience: 'vendor', boothCount: 3 });
+    expect(placedEmail.text).toContain('The buyer also ordered from 2 other booths. They pay once every booth has answered.');
+    const paid = await renderEmail('order_paid', { ...order, audience: 'vendor', items: ['Denim jacket x 1'], slotLabel: 'B-04', boothCount: 3 });
+    expect(paid.text).toContain('One rider collects from 3 booths.');
+    const one = await renderEmail('order_paid', { ...order, audience: 'vendor', items: ['Denim jacket x 1'], slotLabel: 'B-04', boothCount: 1 });
+    expect(one.text).not.toContain('One rider collects');
+  });
+
+  it("tells the shopper one booth couldn't hand over, what is refunded, and that the rest still goes out", async () => {
+    const email = await renderEmail('order_failed', { ...order, audience: 'consumer', reason: 'Sold out', refund: '₱450' });
+    expect(email.subject).toBe("Lola's Ukay couldn't hand over part of ORD-0042");
+    expect(email.text).toContain("Lola's Ukay couldn't hand over your items. ₱450 will be refunded. The rest of your order still goes out.");
+    expect(email.text).toContain('This was a test payment, so no money moved.');
+  });
 });
 
 // Delivery emails (docs/event-shop/02-flows-and-pages.md §5, 01-data-and-api.md §7). No phone number or

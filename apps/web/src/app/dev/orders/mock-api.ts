@@ -32,7 +32,7 @@ if (typeof window !== "undefined") {
       return json(view === "alert" && inboxCalls === 1 ? inbox("empty") : inbox(d))
     }
     if (path.startsWith("/api/vendor/orders/")) return json(view === "vendor-order" && state !== "placed" ? vendorOrderFor(d, state) : inbox(d === "empty" ? "demo" : d).orders[0])
-    if (path === "/api/orders") return json({ serverTime: new Date().toISOString(), orders: d === "empty" ? [] : ["placed", "accepted", "paid", "payment_expired", "declined", "expired", "canceled"].map((s, i) => ({ ...consumerOrder(d, s), id: `0d000000-0000-4000-8000-00000000050${i}`, number: `ORD-00${50 + i}` })) })
+    if (path === "/api/orders") return json({ serverTime: new Date().toISOString(), orders: d === "empty" ? [] : ["multi-waiting", "placed", "accepted", "paid", "payment_expired", "declined", "expired", "canceled"].map((s, i) => ({ ...consumerOrder(d, s), id: `0d000000-0000-4000-8000-00000000050${i}`, number: `MKT-00${50 + i}` })) })
     // The harness never leaves for Maya: Pay answers like a refused attempt.
     if (path.endsWith("/pay")) return json({ statusCode: 409, error: "Conflict", message: "Not in the harness" }, 409)
     if (path.startsWith("/api/orders/")) return json(consumerOrder(d, state))

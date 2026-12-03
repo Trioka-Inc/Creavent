@@ -5,7 +5,7 @@ import type { Tx } from '../prisma/prisma.service.js';
 export const RESERVED_SLUGS = new Set([
   'new', 'edit', 'admin', 'api', 'login', 'logout', 'signup', 'account', 'settings', 'onboarding',
   'vendor', 'vendors', 'organizer', 'organizers', 'event', 'events', 'approved', 'support',
-  'terms', 'privacy', 'help', 'creavent',
+  'terms', 'privacy', 'help', 'creavent', 'checkout',
 ]);
 
 type Kind = 'vendor' | 'organizer' | 'event';

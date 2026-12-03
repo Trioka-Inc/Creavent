@@ -75,12 +75,15 @@ describe('automatic delivery booking (test_courier)', () => {
   // An accepted order paid through the API, as in deliveries.int-spec.ts. notes: the address's notes for the rider.
   async function paidOrder(notes: string | null = null) {
     const order = await createOrder(prisma, market, consumer.user.id, { status: 'accepted' });
-    if (notes) await prisma.order.update({ where: { id: order.id }, data: { dropoffSnapshot: { ...(order.dropoffSnapshot as object), notes } } });
+    if (notes) {
+      const shared = await prisma.marketOrder.findUniqueOrThrow({ where: { id: order.marketOrderId } });
+      await prisma.marketOrder.update({ where: { id: order.marketOrderId }, data: { dropoffSnapshot: { ...(shared.dropoffSnapshot as object), notes } } });
+    }
     const shopper = await signInAs(app, consumer.user.email);
     expect((await shopper.post(`/api/orders/${order.id}/pay`)).status).toBe(200);
     maya.pay(maya.last().id, 'card');
     expect((await shopper.post(`/api/orders/${order.id}/payment/check`)).body.status).toBe('paid');
-    const delivery = await prisma.delivery.findFirstOrThrow({ where: { orderId: order.id } });
+    const delivery = await prisma.delivery.findFirstOrThrow({ where: { marketOrderId: order.marketOrderId } });
     return { order, delivery, shopper };
   }
 
@@ -106,7 +109,7 @@ describe('automatic delivery booking (test_courier)', () => {
       await bookDelivery(prisma, deps(), delivery.id);
 
       const booked = await row(delivery.id);
-      expect(booked).toMatchObject({ status: 'booked', attempts: 1, lastError: null, bookedAt: expect.any(Date), externalRef: expect.stringMatching(/^TEST-ORD-0001-[0-9A-Z]+$/) });
+      expect(booked).toMatchObject({ status: 'booked', attempts: 1, lastError: null, bookedAt: expect.any(Date), externalRef: expect.stringMatching(/^TEST-MKT-0001-[0-9A-Z]+$/) });
       // 3.46 road km: 50 + 7 x 1.46 = 60.22, charged as 65.
       expect(booked.fareAmount!.toFixed(2)).toBe('60.22');
       expect((await log(delivery.id)).map((e) => [e.kind, e.fromStatus, e.toStatus])).toEqual([
@@ -124,7 +127,7 @@ describe('automatic delivery booking (test_courier)', () => {
       await Promise.all([bookDelivery(prisma, deps(fake), delivery.id), bookDelivery(prisma, deps(fake), delivery.id)]);
 
       expect(fake.booked()).toBe(1);
-      expect(await row(delivery.id)).toMatchObject({ status: 'booked', attempts: 1, externalRef: 'FAKE-ORD-0001-1' });
+      expect(await row(delivery.id)).toMatchObject({ status: 'booked', attempts: 1, externalRef: 'FAKE-MKT-0001-1' });
     });
 
     it('tries again after the courier confirms nothing was booked, then books', async () => {
@@ -135,7 +138,7 @@ describe('automatic delivery booking (test_courier)', () => {
       expect(await row(delivery.id)).toMatchObject({ status: 'pending', attempts: 1, lastError: 'No courier answered' });
       await bookDelivery(prisma, deps(fake), delivery.id);
 
-      expect(await row(delivery.id)).toMatchObject({ status: 'booked', attempts: 2, lastError: null, externalRef: 'FAKE-ORD-0001-2' });
+      expect(await row(delivery.id)).toMatchObject({ status: 'booked', attempts: 2, lastError: null, externalRef: 'FAKE-MKT-0001-2' });
       expect(fake.booked()).toBe(2);
     });
 
@@ -152,7 +155,7 @@ describe('automatic delivery booking (test_courier)', () => {
       expect(await row(delivery.id)).toMatchObject({ status: 'needs_staff', attempts: 3, lastError: 'No courier answered (after 3 tries)' });
       const [alert, ...more] = await emails('staff_alert');
       expect(more).toEqual([]);
-      expect(alert).toMatchObject({ toEmail: admin.email, relatedEntityId: order.id, payload: { reason: 'needs_staff', orderNumbers: ['ORD-0001'], url: `http://localhost:3100/admin/deliveries/${delivery.id}` } });
+      expect(alert).toMatchObject({ toEmail: admin.email, relatedEntityId: order.marketOrderId, payload: { reason: 'needs_staff', orderNumbers: ['MKT-0001'], url: `http://localhost:3100/admin/deliveries/${delivery.id}` } });
       expect((alert!.payload as { detail: string }).detail).toContain('No courier answered (after 3 tries)');
     });
 
@@ -177,8 +180,8 @@ describe('automatic delivery booking (test_courier)', () => {
       await run;
 
       expect(await row(delivery.id)).toMatchObject({ status: 'needs_staff', externalRef: null });
-      expect(fake.calls.filter((c) => c.method === 'cancel')).toEqual([{ method: 'cancel', arg: 'FAKE-ORD-0001-1' }]);
-      expect((await log(delivery.id)).at(-1)).toMatchObject({ kind: 'job', toStatus: null, note: "Canceled FAKE-ORD-0001-1: the courier booked it after it went to staff" });
+      expect(fake.calls.filter((c) => c.method === 'cancel')).toEqual([{ method: 'cancel', arg: 'FAKE-MKT-0001-1' }]);
+      expect((await log(delivery.id)).at(-1)).toMatchObject({ kind: 'job', toStatus: null, note: "Canceled FAKE-MKT-0001-1: the courier booked it after it went to staff" });
     });
 
     it('hands an unclear answer (the call threw) to staff, never back to pending', async () => {
@@ -274,7 +277,7 @@ describe('automatic delivery booking (test_courier)', () => {
 
       await refreshDeliveries(deps(fake));
 
-      expect(await row(problem.delivery.id)).toMatchObject({ status: 'needs_staff', lastError: 'The rider canceled', externalRef: 'FAKE-ORD-0001-1' });
+      expect(await row(problem.delivery.id)).toMatchObject({ status: 'needs_staff', lastError: 'The rider canceled', externalRef: 'FAKE-MKT-0001-1' });
       expect(await row(failed.delivery.id)).toMatchObject({ status: 'needs_staff', lastError: 'The courier reported FAILED' });
       expect((await emails('staff_alert')).map((e) => (e.payload as { reason: string }).reason)).toEqual(['needs_staff', 'needs_staff']);
     });
@@ -312,7 +315,7 @@ describe('automatic delivery booking (test_courier)', () => {
       const res = await act(delivery.id, { action: 'rebook', from: 'needs_staff' });
 
       expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({ provider: 'staff_maxim', status: 'needs_staff', lastError: null, order: { id: order.id } });
+      expect(res.body).toMatchObject({ provider: 'staff_maxim', status: 'needs_staff', lastError: null, order: { id: order.marketOrderId } });
       expect(res.body.id).not.toBe(delivery.id);
       expect(await row(delivery.id)).toMatchObject({ status: 'canceled', canceledAt: expect.any(Date) });
       expect((await log(res.body.id)).map((e) => [e.kind, e.fromStatus, e.toStatus, e.actorUserId])).toEqual([
@@ -344,8 +347,8 @@ describe('automatic delivery booking (test_courier)', () => {
       fake.cancelAnswer = { canceled: true };
       expect((await act(delivery.id, { action: 'rebook', from: 'needs_staff' })).status).toBe(200);
       expect(fake.calls.filter((c) => c.method === 'cancel')).toEqual([
-        { method: 'cancel', arg: 'FAKE-ORD-0001-1' },
-        { method: 'cancel', arg: 'FAKE-ORD-0001-1' },
+        { method: 'cancel', arg: 'FAKE-MKT-0001-1' },
+        { method: 'cancel', arg: 'FAKE-MKT-0001-1' },
       ]);
     });
 
@@ -359,7 +362,7 @@ describe('automatic delivery booking (test_courier)', () => {
       const refused = await act(delivery.id, { action: 'rebook', from: 'needs_staff' });
 
       expect(refused).toMatchObject({ status: 409, body: { message: "The rider already has the order, so it can't be booked again. Close it as failed if it doesn't arrive." } });
-      expect(await prisma.delivery.count({ where: { orderId: delivery.orderId } })).toBe(1);
+      expect(await prisma.delivery.count({ where: { marketOrderId: delivery.marketOrderId } })).toBe(1);
       expect(fake.calls.filter((c) => c.method === 'cancel')).toEqual([]);
     });
 

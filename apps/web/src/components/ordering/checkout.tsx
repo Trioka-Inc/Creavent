@@ -21,28 +21,32 @@ import { KeyValue } from "@/components/ui/key-value"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { sheetMotion } from "@/components/vendor-orders/reason-sheet"
 import { api } from "@/lib/api"
-import { basketQuery, clearBasket, parseBasketQuery, readBasket, setQuantity } from "@/lib/basket"
-import { boothPath } from "@/lib/market"
+import { basketQuery, clearBasket, parseBasketQuery, readBasket, removeBooth, setQuantity, type BasketBooth } from "@/lib/basket"
+import { marketPath } from "@/lib/market"
 import { useOrderingStatus } from "@/lib/ordering"
 import { googleReturn, legalPath, meQueryKey, useMe, usePublicConfig } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
 type Line = { productId: string; quantity: number }
 type QuoteError = { message: string; details: { path: string; message: string }[] }
+type Item = { productId: string; name: string; quantity: number; unitPrice: number; lineTotal: number; photoUrl: string | null }
+type Group = { vendorProfileId: string | null; shopName: string | null; slotLabel: string | null; items: Item[]; subtotal: number | null }
 
-// /events/[slug]/shop/[vendorSlug]/checkout (docs/event-shop/02-flows-and-pages.md
-// P5, §3.2). The basket comes from the address (?items=), checked by the
-// quote; the order is placed with the prices and fee the page showed, and the
-// API refuses it if either changed.
-export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: string }) {
+// /events/[slug]/shop/checkout (docs/event-shop/02-flows-and-pages.md P5,
+// §3.2; 05 §7.2): items from any booths at the market, grouped by booth, with
+// one delivery fee. The basket comes from the address (?items=), checked by
+// the quote; the order is placed with the prices and fee the page showed, and
+// the API refuses it if either changed. A booth that refuses refuses the whole
+// order, so the page names it and offers Remove from basket.
+export function Checkout({ slug }: { slug: string }) {
   const params = useSearchParams()
   const router = useRouter()
   const queryClient = useQueryClient()
   const lines = React.useMemo(() => parseBasketQuery(params.get("items")), [params])
-  const here = `${boothPath(slug, vendorSlug)}/checkout${lines.length ? `?${basketQuery({ items: lines })}` : ""}`
+  const at = (next: Line[]) => `${marketPath(slug)}/checkout${next.length ? `?${basketQuery(next)}` : ""}`
+  const here = at(lines)
   const { data: me } = useMe()
   const { status, banner, isError: noStatus } = useOrderingStatus(slug)
-  const booth = status?.booths.find((b) => b.slug === vendorSlug)
   const { data: addresses } = useAddresses()
   const [addressId, setAddressId] = React.useState<string | null>(null)
   const address = addresses?.find((a) => a.id === addressId) ?? addresses?.find((a) => a.isDefault) ?? addresses?.[0] ?? null
@@ -50,12 +54,12 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
   const [refusal, setRefusal] = React.useState<string | null>(null)
 
   const quote = useQuery({
-    queryKey: ["quote", slug, booth?.vendorProfileId, address?.id, lines],
+    queryKey: ["quote", slug, address?.id, lines],
     // With no address yet, the quote still checks the items and answers their subtotal (02 P5).
-    enabled: Boolean(me && booth && addresses && lines.length),
+    enabled: Boolean(me && status && addresses && lines.length),
     retry: false,
     queryFn: async (): Promise<OrderQuote> => {
-      const { data, error } = await api.POST("/api/events/{slug}/orders/quote", { params: { path: { slug } }, body: { vendorProfileId: booth!.vendorProfileId, addressId: address?.id, items: lines } })
+      const { data, error } = await api.POST("/api/events/{slug}/orders/quote", { params: { path: { slug } }, body: { addressId: address?.id, items: lines } })
       if (!data) throw saveError(error) as QuoteError
       return data
     },
@@ -69,8 +73,7 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
   // A canceled, hidden or ended market answers 404 (01 §5.2).
   if (noStatus && !status) return <p className="text-body-lg">This market isn&apos;t taking orders online right now.</p>
   if (!me || !status || !addresses) return <p role="status" className="text-sm text-muted">Loading…</p>
-  if (!booth) return <p className="text-body-lg">This booth isn&apos;t at this market.</p>
-  const back = { href: boothPath(slug, vendorSlug), label: `Back to ${booth.shopName}` }
+  const back = { href: marketPath(slug), label: `Back to ${status.eventName}` }
   if (!lines.length) {
     return (
       <div className="flex max-w-[560px] flex-col items-start gap-4 py-8">
@@ -85,25 +88,38 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
   const q = quote.data
   const quoteError = quote.error as QuoteError | null
   const gone = new Set(quoteError?.details.map((d) => d.path) ?? [])
-  // A refused quote has no items: show the basket's own names, marking the gone ones.
   const stored = readBasket()
-  const items = q?.items ?? lines.map((l) => ({ ...l, name: stored?.items.find((i) => i.productId === l.productId)?.name ?? "An item", photoUrl: null, unitPrice: 0, lineTotal: 0 }))
+  const storedItems = stored?.booths.flatMap((b) => b.items) ?? []
+  // A refused quote has no booths: group the lines by this browser's basket, with the basket's own names.
+  const groups: Group[] = q?.booths
+    ? q.booths.map((b) => ({ vendorProfileId: b.vendorProfileId, shopName: b.shopName, slotLabel: b.slotLabel, items: b.items, subtotal: b.subtotal }))
+    : groupStored(lines, stored?.booths ?? [], status.booths)
   const d = q?.delivery
   // A price the vendor changed after the item went in this browser's basket (02 P5). The quote's price is the one shown and placed.
   const repriced = (q?.items ?? []).flatMap((i) => {
-    const was = stored?.items.find((b) => b.productId === i.productId)?.price
+    const was = storedItems.find((b) => b.productId === i.productId)?.price
     return was !== undefined && was !== i.unitPrice ? [`The price of ${i.name} changed from ${formatPeso(was)} to ${formatPeso(i.unitPrice)}. Check your basket and place the order again.`] : []
   })
-  const ready = Boolean(q && d?.inRange && me.phone && address && banner?.open && booth.takingOrders && !placing)
+  const closed = groups.flatMap((g) => (status.booths.some((b) => b.vendorProfileId === g.vendorProfileId && !b.takingOrders) ? [g.vendorProfileId] : []))
+  // A refusal naming a booth (closed, not at the market) shows in that booth's group.
+  const named = (text: string | null | undefined) => (text ? (groups.find((g) => g.shopName && text.includes(g.shopName))?.vendorProfileId ?? null) : null)
+  const refusedBooth = named(refusal) ?? (gone.size ? null : named(quoteError?.message))
+  const ready = Boolean(q && d?.inRange && me.phone && address && banner?.open && !closed.length && !placing)
 
   function setLines(next: Line[]) {
     for (const l of lines) if (!next.some((n) => n.productId === l.productId)) setQuantity(l.productId, 0)
     for (const n of next) setQuantity(n.productId, n.quantity)
-    router.replace(next.length ? `${boothPath(slug, vendorSlug)}/checkout?${basketQuery({ items: next })}` : `${boothPath(slug, vendorSlug)}/checkout`)
+    setRefusal(null)
+    router.replace(at(next))
+  }
+
+  function removeGroup(g: Group) {
+    if (g.vendorProfileId) removeBooth(g.vendorProfileId)
+    setLines(lines.filter((l) => !g.items.some((i) => i.productId === l.productId)))
   }
 
   async function place() {
-    if (!q || !d?.inRange || !address || !booth) return
+    if (!q || !d?.inRange || !address) return
     // The tap lets the order page play the accepted chime without another one (02 P5).
     void turnOnSound()
     setPlacing(true)
@@ -111,7 +127,7 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
     const res = await api
       .POST("/api/events/{slug}/orders", {
         params: { path: { slug } },
-        body: { vendorProfileId: booth.vendorProfileId, addressId: address.id, items: q.items!.map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.unitPrice })), deliveryFee: d.fee! },
+        body: { addressId: address.id, items: q.items!.map((i) => ({ productId: i.productId, quantity: i.quantity, unitPrice: i.unitPrice })), deliveryFee: d.fee! },
       })
       .catch(() => ({ data: undefined, error: { message: "We couldn't reach Creavent. Check your connection and try again." } }))
     if (!res.data) {
@@ -124,46 +140,41 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
     router.push(`/orders/${res.data.id}`)
   }
 
+  const several = groups.length > 1
   const placeLabel = `Place order${q?.total ? ` · ${formatPeso(q.total)}` : ""}`
   return (
-    <div className="flex flex-col gap-6 max-md:pb-56 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-8">
+    <div className="flex flex-col gap-6 max-md:pb-64 md:grid md:grid-cols-[minmax(0,1fr)_360px] md:items-start md:gap-8">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <Link href={back.href} className="-ml-1 inline-flex min-h-11 items-center self-start px-1 text-label text-muted no-underline hover:text-ink">
             {back.label}
           </Link>
           <h1 className="text-h1">Review your order</h1>
-          <p className="text-sm text-muted break-words">{`${booth.shopName} · ${booth.slotLabel} · ${status.eventName}${status.venueName ? `, ${status.venueName}` : ""}`}</p>
+          <p className="text-sm text-muted break-words">{`${status.eventName}${status.venueName ? `, ${status.venueName}` : ""}`}</p>
         </div>
         {banner && !banner.open && <Alert tone="info">{banner.text}</Alert>}
-        {!booth.takingOrders && <Alert tone="warning">{`${booth.shopName} isn't taking orders right now.`}</Alert>}
 
-        <section aria-labelledby="items-h" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
-          <h2 id="items-h" className="text-h3">
-            Items
-          </h2>
-          {quote.isPending && !quoteError ? (
-            <p className="text-sm text-muted">Checking your basket…</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {items.map((i) => (
-                <ItemRow
-                  key={i.productId}
-                  item={i}
-                  gone={gone.has(i.productId)}
-                  onQuantity={(quantity) => setLines(lines.map((l) => (l.productId === i.productId ? { ...l, quantity } : l)))}
-                  onRemove={() => setLines(lines.filter((l) => l.productId !== i.productId))}
-                />
-              ))}
-            </ul>
-          )}
-          {quoteError && !gone.size && <Alert tone="danger">{quoteError.message}</Alert>}
-          {repriced.map((text) => (
-            <Alert key={text} tone="warning">
-              {text}
-            </Alert>
-          ))}
-        </section>
+        {quote.isPending && !quoteError ? (
+          <p className="text-sm text-muted">Checking your basket…</p>
+        ) : (
+          groups.map((g) => (
+            <BoothGroup
+              key={g.vendorProfileId ?? "other"}
+              group={g}
+              gone={gone}
+              problem={closed.includes(g.vendorProfileId) ? `${g.shopName} isn't taking orders right now.` : refusedBooth === g.vendorProfileId ? (named(refusal) ? refusal : quoteError?.message) : null}
+              onQuantity={(productId, quantity) => setLines(lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)))}
+              onRemove={(productId) => setLines(lines.filter((l) => l.productId !== productId))}
+              onRemoveBooth={() => removeGroup(g)}
+            />
+          ))
+        )}
+        {quoteError && !gone.size && !refusedBooth && <Alert tone="danger">{quoteError.message}</Alert>}
+        {repriced.map((text) => (
+          <Alert key={text} tone="warning">
+            {text}
+          </Alert>
+        ))}
 
         <DeliverTo addresses={addresses} address={address} onPick={setAddressId} next={here} />
         {!me.phone && <PhoneField fullName={me.fullName} />}
@@ -189,9 +200,9 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
         <div className="rounded-lg bg-sunken p-4 text-sm md:p-5">
           <p className="mb-2 font-semibold">How it works</p>
           <ol className="flex list-decimal flex-col gap-1 pl-5">
-            <li>{`${booth.shopName} has ${status.acceptMinutes} ${status.acceptMinutes === 1 ? "minute" : "minutes"} to accept.`}</li>
-            <li>When they accept, you pay. Keep the order page open and we&apos;ll play a sound.</li>
-            <li>We book a rider to bring it to you. Nothing is charged until you pay.</li>
+            <li>{`${several || !groups[0]?.shopName ? "Each booth has" : `${groups[0].shopName} has`} ${status.acceptMinutes} ${status.acceptMinutes === 1 ? "minute" : "minutes"} to accept.`}</li>
+            <li>When they answer, you pay. Keep the order page open and we&apos;ll play a sound.</li>
+            <li>{`We book ${several ? "one rider to bring everything" : "a rider to bring it"} to you. Nothing is charged until you pay.`}</li>
           </ol>
         </div>
       </div>
@@ -213,14 +224,15 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
         <p className="text-help text-muted">Test mode. No real money moves.</p>
         {/* The privacy notice and the vendor line sit right above Place order (02 P5, 00 §4): a notice, no check box. Draft wording, for the lawyer. */}
         <StickyActionBar className="flex-col items-stretch gap-2 md:static md:border-0 md:p-0 md:shadow-none">
+          {several && <p className="text-help">Each booth accepts its part. You pay only for what they accept, and one rider brings everything.</p>}
           <p className="text-help text-muted">
             To deliver this order, we share your name, mobile number, delivery address and map pin with the courier and the rider they assign. They use these details only to pick up and deliver this order.{" "}
             <Link href="/privacy" className="underline">
               Privacy notice
             </Link>
           </p>
-          <p className="text-help text-muted">The vendor will see your first name, barangay, city and mobile number so they can prepare your order and contact you about it.</p>
-          {refusal && (
+          <p className="text-help text-muted">{`${several ? "Each vendor" : "The vendor"} will see your first name, barangay, city and mobile number so they can prepare your order and contact you about it.`}</p>
+          {refusal && !named(refusal) && (
             <p role="alert" className="text-help text-danger-ink">
               {refusal}
             </p>
@@ -234,7 +246,63 @@ export function Checkout({ slug, vendorSlug }: { slug: string; vendorSlug: strin
   )
 }
 
-function ItemRow({ item: i, gone, onQuantity, onRemove }: { item: { productId: string; name: string; quantity: number; unitPrice: number; lineTotal: number; photoUrl: string | null }; gone: boolean; onQuantity: (q: number) => void; onRemove: () => void }) {
+// The lines grouped by this browser's basket when the quote can't say; lines it doesn't know go last, unnamed.
+function groupStored(lines: Line[], booths: BasketBooth[], atMarket: { vendorProfileId: string; slotLabel: string }[]): Group[] {
+  const item = (l: Line, name = "An item"): Item => ({ ...l, name, photoUrl: null, unitPrice: 0, lineTotal: 0 })
+  const groups: Group[] = booths.flatMap((b) => {
+    const mine = lines.flatMap((l) => {
+      const known = b.items.find((i) => i.productId === l.productId)
+      return known ? [item(l, known.name)] : []
+    })
+    return mine.length ? [{ vendorProfileId: b.vendorProfileId, shopName: b.shopName, slotLabel: atMarket.find((m) => m.vendorProfileId === b.vendorProfileId)?.slotLabel ?? null, items: mine, subtotal: null }] : []
+  })
+  const rest = lines.filter((l) => !groups.some((g) => g.items.some((i) => i.productId === l.productId)))
+  return rest.length ? [...groups, { vendorProfileId: null, shopName: null, slotLabel: null, items: rest.map((l) => item(l)), subtotal: null }] : groups
+}
+
+function BoothGroup({
+  group: g,
+  gone,
+  problem,
+  onQuantity,
+  onRemove,
+  onRemoveBooth,
+}: {
+  group: Group
+  gone: Set<string>
+  problem: string | null | undefined
+  onQuantity: (productId: string, quantity: number) => void
+  onRemove: (productId: string) => void
+  onRemoveBooth: () => void
+}) {
+  const id = React.useId()
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id={id} className="min-w-0 text-h3 break-words">
+          {g.shopName ?? "Items"}
+        </h2>
+        {g.slotLabel && <span className="font-mono text-sm text-muted">{g.slotLabel}</span>}
+      </div>
+      {problem && (
+        <Alert tone="danger" className="flex flex-col items-start gap-2">
+          <span>{problem}</span>
+          <Button variant="secondary" size="sm" className="h-11" onClick={onRemoveBooth}>
+            Remove from basket
+          </Button>
+        </Alert>
+      )}
+      <ul className="flex flex-col divide-y divide-border">
+        {g.items.map((i) => (
+          <ItemRow key={i.productId} item={i} gone={gone.has(i.productId)} onQuantity={(quantity) => onQuantity(i.productId, quantity)} onRemove={() => onRemove(i.productId)} />
+        ))}
+      </ul>
+      {g.subtotal !== null && <p className="self-end text-label tabular-nums">{`Subtotal ${formatPeso(g.subtotal)}`}</p>}
+    </section>
+  )
+}
+
+function ItemRow({ item: i, gone, onQuantity, onRemove }: { item: Item; gone: boolean; onQuantity: (q: number) => void; onRemove: () => void }) {
   return (
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-3">

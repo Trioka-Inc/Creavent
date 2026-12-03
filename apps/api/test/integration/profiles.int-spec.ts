@@ -108,6 +108,8 @@ describe('profile edit', () => {
 
       expect(taken.status).toBe(409);
       expect(reserved.status).toBe(409);
+      // The market's checkout sits at /events/<slug>/shop/checkout, beside the booths (05 §7.2).
+      expect((await browser.put('/api/vendor/profile').send({ ...base(), slug: 'checkout' })).status).toBe(409);
     });
 
     it('says whether a page link is available, counting the user own link as available', async () => {

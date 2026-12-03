@@ -10,14 +10,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Container } from "@/components/ui/container"
 import { api } from "@/lib/api"
-import { deliveryProblem, orderBadge } from "@/lib/order-labels"
+import { consumerBadge, deliveryProblem } from "@/lib/order-labels"
 import { clockTime } from "@/lib/server-clock"
 import { initialsOf } from "@/lib/shell-user"
 
 // The one-line next step on a card (02 §3.2).
 function nextStep(o: ConsumerOrder) {
-  if (o.status === "placed") return `Answer by ${clockTime(o.acceptBy)}`
-  if (o.status === "accepted" && o.payBy) return `Pay by ${clockTime(o.payBy)}`
+  if (o.status === "waiting") return `Answer by ${clockTime(o.acceptBy)}`
+  if (o.status === "awaiting_payment" && o.payBy) return `Pay by ${clockTime(o.payBy)}`
   if (o.status === "paid" && deliveryProblem(o)) return "We're on it"
   if (o.status === "paid" && o.delivery?.status === "rider_assigned") return `${o.delivery.riderName} is picking it up`
   if (o.status === "paid" && o.delivery?.status === "picked_up") return "Rider on the way"
@@ -65,22 +65,38 @@ export function OrdersList() {
   )
 }
 
+// "Lola's Ukay", "Lola's Ukay and Thrift Tita", "Lola's Ukay, Thrift Tita and 1 more" (05 §7.2).
+function shopsLine(names: string[]) {
+  if (names.length <= 2) return names.join(" and ")
+  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`
+}
+
 function OrderCard({ order: o }: { order: ConsumerOrder }) {
   const placed = manilaParts(o.placedAt)
-  const badge = orderBadge(o, "consumer")
+  const badge = consumerBadge(o)
   const next = nextStep(o)
+  const first = o.booths[0]
+  const shops = shopsLine(o.booths.map((b) => b.shopName))
   return (
-    <article aria-label={`${o.number}, ${o.shop.shopName}`} className="relative flex gap-3 rounded-lg border border-border bg-surface p-4">
+    <article aria-label={`${o.number}, ${shops}`} className="relative flex gap-3 rounded-lg border border-border bg-surface p-4">
       <Avatar className="flex-none">
-        {o.shop.avatarUrl && <AvatarImage src={o.shop.avatarUrl} alt="" />}
-        <AvatarFallback>{initialsOf(o.shop.shopName)}</AvatarFallback>
+        {first?.avatarUrl && <AvatarImage src={first.avatarUrl} alt="" />}
+        <AvatarFallback>{initialsOf(first?.shopName ?? "")}</AvatarFallback>
       </Avatar>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0 text-label font-semibold break-words">{o.shop.shopName}</p>
+          <p className="min-w-0 text-label font-semibold break-words">{shops}</p>
           <p className="flex-none text-label tabular-nums">{formatPeso(o.total)}</p>
         </div>
-        <p className="truncate text-sm text-muted">{o.event.name}</p>
+        <p className="truncate text-sm text-muted">
+          {o.event.name}
+          {o.booths.length > 1 && (
+            <>
+              {" · "}
+              <span>{`${o.booths.length} booths`}</span>
+            </>
+          )}
+        </p>
         <p className="text-cap text-muted">
           <Link href={`/orders/${o.id}`} className="font-mono text-mono text-ink no-underline after:absolute after:inset-0 after:rounded-lg hover:underline">
             {o.number}

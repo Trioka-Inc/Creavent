@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { orderNumber, type AdminCounts } from '@creavent/shared';
+import { marketOrderNumber, type AdminCounts } from '@creavent/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -15,7 +15,7 @@ const fees = (n: number, fee: number, fare: number) => ({
   averageDifference: n ? cents((fare - fee) / n) : null,
 });
 
-// /admin/counts (00 §1, H1 to H5; 01 §5.10, where each definition is written out). Admins only (AdminGuard).
+// /admin/counts (00 §1, H1 to H5, and H6 from 05 §1; 01 §5.10, where each definition is written out). Admins only (AdminGuard).
 // eventId narrows everything to one event, except H5, which is a share of events.
 @Injectable()
 export class AdminCountsService {
@@ -23,7 +23,7 @@ export class AdminCountsService {
 
   async counts(eventId: string | null): Promise<AdminCounts> {
     const at = (column: string) => Prisma.sql`(${eventId}::uuid IS NULL OR ${Prisma.raw(column)} = ${eventId}::uuid)`;
-    const [events, views, vendorOrders, [answers], [delivery], [slotPrices], deliveries, bands] = await Promise.all([
+    const [events, views, vendorOrders, [answers], [delivery], [slotPrices], deliveries, bands, [baskets]] = await Promise.all([
       this.prisma.$queryRaw<AdminCounts['events']>`
         SELECT e.id, e.name FROM events e
         WHERE EXISTS (SELECT 1 FROM orders o WHERE o.event_id = e.id) OR EXISTS (SELECT 1 FROM market_view_counts v WHERE v.event_id = e.id)
@@ -65,24 +65,31 @@ export class AdminCountsService {
             FILTER (WHERE d.rider_assigned_at IS NOT NULL) AS "medianPaidToRiderSeconds",
           (count(*) FILTER (WHERE d.status IN ('delivered', 'failed')))::int AS ended,
           (count(*) FILTER (WHERE d.status = 'failed'))::int AS failed
-        FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE ${at('o.event_id')}`,
+        FROM deliveries d JOIN market_orders o ON o.id = d.market_order_id WHERE ${at('o.event_id')}`,
       // H5: organizer events past draft (pop-ups have no slots).
       this.prisma.$queryRaw<{ events: number; approvedVendors: number }[]>`
         SELECT count(*)::int AS events, (count(*) FILTER (WHERE slot_price_visibility = 'approved_vendors'))::int AS "approvedVendors"
         FROM events WHERE organizer_profile_id IS NOT NULL AND status <> 'draft'`,
-      // Fee against fare: delivered deliveries, the fee charged (quote_amount) and what Troika paid (fare_amount).
+      // Fee against fare: delivered deliveries (one per market order, 05 §4.1), the fee charged (quote_amount) and what Troika paid (fare_amount).
       this.prisma.$queryRaw<{ number: number; eventName: string; distanceKm: number; fee: number; fare: number }[]>`
         SELECT o.number, e.name AS "eventName", o.delivery_distance_km::float8 AS "distanceKm", d.quote_amount::float8 AS fee, d.fare_amount::float8 AS fare
-        FROM deliveries d JOIN orders o ON o.id = d.order_id JOIN events e ON e.id = o.event_id
+        FROM deliveries d JOIN market_orders o ON o.id = d.market_order_id JOIN events e ON e.id = o.event_id
         WHERE d.status = 'delivered' AND d.quote_amount IS NOT NULL AND d.fare_amount IS NOT NULL AND ${at('o.event_id')}
         ORDER BY d.delivered_at DESC LIMIT 100`,
       this.prisma.$queryRaw<{ band: number; n: number; fee: number; fare: number }[]>`
         SELECT CASE WHEN o.delivery_distance_km <= 2 THEN 0 WHEN o.delivery_distance_km <= 5 THEN 1 WHEN o.delivery_distance_km <= 8 THEN 2
             WHEN o.delivery_distance_km <= 12 THEN 3 ELSE 4 END AS band,
           count(*)::int AS n, sum(d.quote_amount)::float8 AS fee, sum(d.fare_amount)::float8 AS fare
-        FROM deliveries d JOIN orders o ON o.id = d.order_id
+        FROM deliveries d JOIN market_orders o ON o.id = d.market_order_id
         WHERE d.status = 'delivered' AND d.quote_amount IS NOT NULL AND d.fare_amount IS NOT NULL AND ${at('o.event_id')}
         GROUP BY band`,
+      // H6: market orders by how many booths they hold. Paid: paid_at set.
+      this.prisma.$queryRaw<{ placed: number; multiBooth: number; averageBooths: number | null; paid: number; paidMultiBooth: number; paidAverageBooths: number | null }[]>`
+        SELECT count(*)::int AS placed, (count(*) FILTER (WHERE b.n > 1))::int AS "multiBooth", round(avg(b.n), 2)::float8 AS "averageBooths",
+          (count(*) FILTER (WHERE b.paid_at IS NOT NULL))::int AS paid,
+          (count(*) FILTER (WHERE b.paid_at IS NOT NULL AND b.n > 1))::int AS "paidMultiBooth",
+          round(avg(b.n) FILTER (WHERE b.paid_at IS NOT NULL), 2)::float8 AS "paidAverageBooths"
+        FROM (SELECT mo.paid_at, (SELECT count(*) FROM orders o WHERE o.market_order_id = mo.id) AS n FROM market_orders mo WHERE ${at('mo.event_id')}) b`,
     ]);
     const answered = answers!.accepted + answers!.declined + answers!.expired;
     const byBand = BANDS.map((_, i) => bands.find((b) => b.band === i) ?? { n: 0, fee: 0, fare: 0 });
@@ -94,8 +101,9 @@ export class AdminCountsService {
       answers: { ...answers!, acceptanceRate: share(answers!.accepted, answered), expiredShare: share(answers!.expired, answered) },
       delivery: { ...delivery!, withoutStaffShare: share(delivery!.bookedWithoutStaff, delivery!.booked), failedShare: share(delivery!.failed, delivery!.ended) },
       slotPrices: { ...slotPrices!, share: share(slotPrices!.approvedVendors, slotPrices!.events) },
+      baskets: { ...baskets!, multiBoothShare: share(baskets!.multiBooth, baskets!.placed), paidMultiBoothShare: share(baskets!.paidMultiBooth, baskets!.paid) },
       fees: {
-        deliveries: deliveries.map(({ number, ...d }) => ({ orderNumber: orderNumber(number), ...d })),
+        deliveries: deliveries.map(({ number, ...d }) => ({ orderNumber: marketOrderNumber(number), ...d })),
         bands: byBand.map((b, i) => ({ label: BANDS[i]!, ...fees(b.n, b.fee, b.fare) })),
         total: fees(sum('n'), sum('fee'), sum('fare')),
       },

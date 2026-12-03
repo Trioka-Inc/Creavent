@@ -1,10 +1,11 @@
 import { ConflictException } from '@nestjs/common';
-import { orderNumber } from '@creavent/shared';
+import { marketOrderNumber, orderNumber } from '@creavent/shared';
 import { writeAuditLog } from '../audit/audit-log.js';
 import { appConfig } from '../config.js';
 import type { DeliveryStatus, Prisma } from '../generated/prisma/client.js';
 import type { OutboxService } from '../notifications/outbox.service.js';
-import { changeOrderStatus, queueStaffAlert } from '../orders/order-status.js';
+import { changeMarketOrderStatus, shopList } from '../orders/market-order-status.js';
+import { queueStaffAlert } from '../orders/order-status.js';
 import type { Tx } from '../prisma/prisma.service.js';
 
 // The delivery status changes (docs/event-shop/01-data-and-api.md §3.4): the move to staff when a staff_maxim order
@@ -68,35 +69,52 @@ export async function changeDeliveryStatus(
     const toBook = delivery.provider === 'staff_maxim' && input.from === 'pending';
     await queueStaffAlert(tx, deps.outbox, {
       reason: toBook ? 'to_book' : 'needs_staff',
-      orderId: delivery.orderId,
+      marketOrderId: delivery.marketOrderId,
       deliveryId: delivery.id,
       detail: toBook ? (delivery.lastError ?? 'Book it in the Maxim app.') : `${delivery.lastError ?? 'The courier handed it to staff.'} Book it by hand in Maxim, or close it as failed.`,
     });
   }
-  if (input.action === 'deliver') await changeOrderStatus(tx, deps, { orderId: delivery.orderId, from: 'paid', action: 'complete', actorUserId: input.actorUserId, now });
+  if (input.action === 'deliver') await changeMarketOrderStatus(tx, deps, { marketOrderId: delivery.marketOrderId, from: 'paid', action: 'complete', actorUserId: input.actorUserId, now });
   if (input.action === 'assign_rider' || input.action === 'pick_up') await queueRiderEmails(tx, deps.outbox, delivery);
 }
 
-// "Your rider", "Rider for ORD-0042" and "ORD-0042 is on the way" (02 §5). No phone number or address in a
-// payload (01 §7): the order page has Call rider.
+// "Your rider", "Rider for ORD-0042" and "MKT-0007 is on the way" (02 §5): the shopper once, each booth still paid once.
+// No phone number or address in a payload (01 §7): the order page has Call rider.
 async function queueRiderEmails(tx: Tx, outbox: OutboxService, delivery: Prisma.DeliveryGetPayload<object>) {
-  const order = await tx.order.findUniqueOrThrow({ where: { id: delivery.orderId }, include: { event: true, consumer: true, vendorProfile: { include: { user: true } } } });
+  const mo = await tx.marketOrder.findUniqueOrThrow({
+    where: { id: delivery.marketOrderId },
+    include: { event: true, consumer: true, orders: { where: { status: 'paid' }, include: { vendorProfile: { include: { user: true } } }, orderBy: { number: 'asc' } } },
+  });
   const config = appConfig();
-  const base = {
-    orderNumber: orderNumber(order.number),
-    shopName: order.vendorProfile.shopName,
-    eventName: order.event.name,
-    supportEmail: config.supportEmail,
-    riderName: delivery.riderName,
-    vehiclePlate: delivery.vehiclePlate,
-    slotLabel: (order.pickupSnapshot as { slotLabel?: string } | null)?.slotLabel ?? null,
+  const base = { eventName: mo.event.name, supportEmail: config.supportEmail, riderName: delivery.riderName, vehiclePlate: delivery.vehiclePlate };
+  const consumer = {
+    userId: mo.consumer.id,
+    toEmail: mo.consumer.email,
+    payload: { ...base, audience: 'consumer', orderNumber: marketOrderNumber(mo.number), shopName: shopList(mo.orders.map((o) => o.vendorProfile.shopName)), slotLabel: null, name: mo.consumer.fullName, url: `${config.webUrl}/orders/${mo.id}` },
+    relatedEntityType: 'market_order',
+    relatedEntityId: mo.id,
   };
-  const consumer = { userId: order.consumer.id, toEmail: order.consumer.email, payload: { ...base, audience: 'consumer', name: order.consumer.fullName, url: `${config.webUrl}/orders/${order.id}` } };
-  const vendor = { userId: order.vendorProfile.user.id, toEmail: order.vendorProfile.user.email, payload: { ...base, audience: 'vendor', name: order.vendorProfile.user.fullName, url: `${config.webUrl}/vendor/orders/${order.id}` } };
-  const related = { relatedEntityType: 'order', relatedEntityId: order.id };
   if (delivery.status === 'rider_assigned') {
-    for (const to of [consumer, vendor]) await outbox.queue(tx, { ...to, type: 'delivery_rider_assigned', ...related });
+    await outbox.queue(tx, { ...consumer, type: 'delivery_rider_assigned' });
+    for (const o of mo.orders) {
+      await outbox.queue(tx, {
+        userId: o.vendorProfile.user.id,
+        toEmail: o.vendorProfile.user.email,
+        type: 'delivery_rider_assigned',
+        payload: {
+          ...base,
+          audience: 'vendor',
+          orderNumber: orderNumber(o.number),
+          shopName: o.vendorProfile.shopName,
+          slotLabel: (o.pickupSnapshot as { slotLabel?: string } | null)?.slotLabel ?? null,
+          name: o.vendorProfile.user.fullName,
+          url: `${config.webUrl}/vendor/orders/${o.id}`,
+        },
+        relatedEntityType: 'order',
+        relatedEntityId: o.id,
+      });
+    }
   } else {
-    await outbox.queue(tx, { ...consumer, type: 'delivery_picked_up', ...related });
+    await outbox.queue(tx, { ...consumer, type: 'delivery_picked_up' });
   }
 }

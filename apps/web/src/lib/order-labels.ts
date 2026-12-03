@@ -1,7 +1,7 @@
-import type { DeliveryProvider, DeliveryStatus, OrderCanceledBy, OrderPaymentStatus, OrderStatus } from "@creavent/shared"
+import type { DeliveryProvider, DeliveryStatus, MarketOrderStatus, OrderCanceledBy, OrderPaymentStatus, OrderStatus } from "@creavent/shared"
 
 type Tone = "neutral" | "info" | "success" | "warning" | "danger"
-type Order = { status: OrderStatus; canceledBy: OrderCanceledBy | null; delivery?: { status: DeliveryStatus; riderAssignedAt: string | null } | null }
+type Order = { status: OrderStatus | MarketOrderStatus; canceledBy: OrderCanceledBy | null; delivery?: { status: DeliveryStatus; riderAssignedAt: string | null } | null }
 
 // One badge per order for consumers and vendors (docs/event-shop/02-flows-and-pages.md
 // §4.1): the order and its delivery together.
@@ -48,8 +48,17 @@ export const paymentBadge: Record<OrderPaymentStatus, { label: string; tone: Ton
 export function orderBadge(o: Order, side: "consumer" | "vendor"): { label: string; tone: Tone } {
   if (o.status === "canceled") return { label: canceled[o.canceledBy ?? "system"][side], tone: "neutral" }
   if (deliveryProblem(o)) return { label: "Delivery problem", tone: "warning" }
-  const l = (o.status === "paid" && o.delivery && onTheWay[o.delivery.status]) || labels[o.status]
+  const l = (o.status === "paid" && o.delivery && onTheWay[o.delivery.status]) || labels[o.status as OrderStatus]
   return l ? { label: l[side], tone: l.tone } : { label: o.status, tone: "neutral" }
+}
+
+// The consumer's badge for a market order (05 §7.2): with one booth it reads as before; with several it speaks of the booths.
+export function consumerBadge(o: Order & { booths: { status: OrderStatus }[] }): { label: string; tone: Tone } {
+  const one = o.booths.length === 1 ? o.booths[0]! : null
+  if (o.status === "waiting") return { label: one ? "Waiting for the vendor" : "Waiting for the booths", tone: "warning" }
+  if (o.status === "awaiting_payment") return { label: "Accepted", tone: "warning" }
+  if (o.status === "unfulfilled") return one ? orderBadge({ ...o, status: one.status }, "consumer") : { label: "No booth could take it", tone: "danger" }
+  return orderBadge(o, "consumer")
 }
 
 // Staff see the delivery's own status (02 §4.2).

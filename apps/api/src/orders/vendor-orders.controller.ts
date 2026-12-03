@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { cancelOrderSchema, declineOrderSchema, vendorOrderingResponseSchema, vendorOrderingSchema, vendorOrderSchema, vendorOrdersQuerySchema, vendorOrdersSchema } from '@creavent/shared';
+import { cancelOrderSchema, declineOrderSchema, failBoothOrderSchema, vendorOrderingResponseSchema, vendorOrderingSchema, vendorOrderSchema, vendorOrdersQuerySchema, vendorOrdersSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
@@ -42,6 +42,13 @@ export class VendorOrdersController {
   @ResponseSchema(vendorOrderSchema)
   cancel(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: cancelOrderSchema }) body: z.output<typeof cancelOrderSchema>) {
     return this.orders.cancel(user.id, id, body.reason);
+  }
+
+  @Post('orders/:id/cannot-hand-over')
+  @HttpCode(200)
+  @ResponseSchema(vendorOrderSchema)
+  cannotHandOver(@CurrentUser() user: SessionUser, @Param('id', ParseUUIDPipe) id: string, @Body({ schema: failBoothOrderSchema }) body: z.output<typeof failBoothOrderSchema>) {
+    return this.orders.cannotHandOver(user.id, id, body.reason);
   }
 
   @Put('ordering')

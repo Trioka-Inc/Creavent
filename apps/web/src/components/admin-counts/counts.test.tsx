@@ -47,6 +47,15 @@ describe("CountsPage (/admin/counts)", () => {
     expect(within(h5).getByRole("group", { name: "Slot prices for approved vendors only" })).toHaveTextContent("50%1 of 2 events")
   })
 
+  it("shows H6, the baskets across booths, for every order placed and for the paid ones", async () => {
+    serve(demoCounts)
+    renderWithQuery(<CountsPage />)
+
+    const h6 = await screen.findByRole("region", { name: "H6 Shoppers buy from more than one booth when one basket covers the market" })
+    expect(within(h6).getByRole("group", { name: "Orders from 2 or more booths" })).toHaveTextContent("25%2 of 8 orders · 1.38 booths on average")
+    expect(within(h6).getByRole("group", { name: "Paid orders from 2 or more booths" })).toHaveTextContent("25%1 of 4 paid orders · 1.5 booths on average")
+  })
+
   it("compares the fee charged with the fare by distance band, and lists each delivered order", async () => {
     serve(demoCounts)
     renderWithQuery(<CountsPage />)
@@ -68,6 +77,7 @@ describe("CountsPage (/admin/counts)", () => {
     expect(await screen.findByText("No visits counted yet.")).toBeInTheDocument()
     expect(screen.getByText("No orders yet.")).toBeInTheDocument()
     expect(screen.getByText("No orders answered yet.")).toBeInTheDocument()
+    expect(screen.getByText("No baskets yet.")).toBeInTheDocument()
     expect(screen.getByText("No deliveries booked yet.")).toBeInTheDocument()
     expect(screen.getByText("No events yet.")).toBeInTheDocument()
     expect(screen.getByText("No delivered orders yet.")).toBeInTheDocument()
