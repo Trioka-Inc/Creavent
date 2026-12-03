@@ -2,7 +2,7 @@
 
 import { MAX_PRODUCT_PHOTOS, productInputSchema, type ProductInput, type VendorProduct, type VendorProducts } from "@creavent/shared"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PlusIcon, StarIcon, XIcon } from "@phosphor-icons/react"
+import { CameraIcon, PlusIcon, StarIcon } from "@phosphor-icons/react"
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -10,19 +10,17 @@ import * as React from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
-import { SetupPanel } from "@/components/events/parts"
 import { saveError } from "@/components/events/queries"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropZone } from "@/components/ui/drop-zone"
 import { Field, InputPrefix } from "@/components/ui/field"
 import { Input, inputClass } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
 import { useUpload } from "@/lib/use-upload"
 import { cn } from "@/lib/utils"
+import { DeleteProductDialog, useToggleListing } from "./listing-actions"
 import { productsKey, useProducts } from "./queries"
 
 type Form = ProductInput
@@ -43,15 +41,43 @@ function defaults(p: VendorProduct | null): Form {
   }
 }
 
-// The fields the API takes, from a saved product.
-const saved = (p: VendorProduct) => ({ name: p.name, description: p.description, price: p.price, categoryId: p.categoryId, isActive: p.isActive, photoFileIds: p.photos.map((x) => x.id) })
+const buyAtBoothHelp = "Customers can see this product, but they can't order it online yet. They buy it at your booth."
+
+// Next keeps a page you leave, hidden, with its state (cacheComponents), so the
+// form would come back with the last product still in it. It is removed on
+// leaving and starts over on return. Removed rather than reset: a hidden copy
+// would share its ids with the form on the next product page.
+function FreshEachVisit({ children }: { children: React.ReactNode }) {
+  const [shown, setShown] = React.useState(true)
+  React.useLayoutEffect(() => {
+    // Hiding and showing a kept page is what runs this effect and its cleanup.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShown(true)
+    return () => setShown(false)
+  }, [])
+  return shown ? children : null
+}
 
 // /vendor/products/new (docs/event-shop/02-flows-and-pages.md P2).
 export function NewProduct() {
   const { data, isError } = useProducts()
+  // Save and add another starts a new form on the same page.
+  const [added, setAdded] = React.useState(0)
   if (isError) return <Alert tone="danger">We couldn&apos;t load your products. Refresh to try again.</Alert>
   if (!data) return <p role="status" className="text-sm text-muted">Loading…</p>
-  return <ProductForm catalog={data} product={null} />
+  return (
+    <FreshEachVisit>
+      <ProductForm
+        key={added}
+        catalog={data}
+        product={null}
+        onAnother={() => {
+          setAdded((n) => n + 1)
+          window.scrollTo(0, 0)
+        }}
+      />
+    </FreshEachVisit>
+  )
 }
 
 // /vendor/products/[id]: the same form, plus Stop listing and Delete product.
@@ -71,15 +97,22 @@ export function EditProduct({ id }: { id: string }) {
       </div>
     )
   }
-  return <ProductForm key={p.id} catalog={data} product={p} />
+  return (
+    <FreshEachVisit>
+      <ProductForm key={p.id} catalog={data} product={p} />
+    </FreshEachVisit>
+  )
 }
 
-function ProductForm({ catalog, product: p }: { catalog: VendorProducts; product: VendorProduct | null }) {
+// onAnother, on a new product only, offers Save and add another.
+function ProductForm({ catalog, product: p, onAnother }: { catalog: VendorProducts; product: VendorProduct | null; onAnother?: () => void }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const photoUpload = useUpload("product_photo")
   const [images, setImages] = React.useState<Record<string, string>>(() => Object.fromEntries((p?.photos ?? []).map((x) => [x.id, x.url])))
   const [error, setError] = React.useState<string | null>(null)
+  // The description stays out of the way until asked for, or there already is one.
+  const [describing, setDescribing] = React.useState(false)
   const { register, control, handleSubmit, setValue, getValues, setError: setFieldError, formState } = useForm<Form>({
     resolver: zodResolver(productInputSchema, undefined, { raw: true }),
     defaultValues: defaults(p),
@@ -89,6 +122,14 @@ function ProductForm({ catalog, product: p }: { catalog: VendorProducts; product
   const photoIds = values.photoFileIds ?? []
   const description = values.description ?? ""
   const category = catalog.categories.find((c) => c.id === values.categoryId)
+  // The shop's categories, plus the product's own if the shop no longer lists it:
+  // it stays on its product until changed.
+  const choices = p && !catalog.categories.some((c) => c.id === p.categoryId) ? [{ id: p.categoryId, name: p.categoryName }, ...catalog.categories] : catalog.categories
+  // With one choice there is nothing to ask.
+  const onlyChoice = choices.length === 1 ? choices[0]!.id : null
+  React.useEffect(() => {
+    if (onlyChoice) setValue("categoryId", onlyChoice)
+  }, [onlyChoice, setValue])
   const err = (name: keyof Form) => formState.errors[name]?.message
   const described = (name: keyof Form) => (err(name) ? `${name}-error` : undefined)
 
@@ -106,7 +147,7 @@ function ProductForm({ catalog, product: p }: { catalog: VendorProducts; product
     }
   }
 
-  async function onSubmit(form: Form) {
+  async function save(form: Form, another: boolean) {
     setError(null)
     // Blank description as null, and the listing as it is saved now (Stop
     // listing may have changed it since the form opened).
@@ -120,149 +161,115 @@ function ProductForm({ catalog, product: p }: { catalog: VendorProducts; product
     }
     await queryClient.invalidateQueries({ queryKey: productsKey })
     toast.success(p ? `${res.data.name} is saved.` : `${res.data.name} is listed.`)
+    if (another) return onAnother?.()
     router.push("/vendor/products")
   }
 
   return (
-    <div className="flex max-w-160 flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <nav aria-label="Breadcrumb" className="text-sm text-muted">
-          <Link href="/vendor/products">Products</Link> / <span>{p ? "Edit" : "New"}</span>
+          {/* The way back, with a 44 px target that takes no extra room. */}
+          <Link href="/vendor/products" className="-my-3 inline-block py-3">
+            Products
+          </Link>{" "}
+          / <span>{p ? "Edit" : "New"}</span>
         </nav>
         <h1 className="text-h1 break-words">{p ? p.name : "Add a product"}</h1>
         {p && !p.isActive && <p className="text-sm text-muted">Not listed. Customers don&apos;t see it.</p>}
       </div>
 
       {/* A focused field and the error under it stay above the tab bar (72 px) and the
-          Save bar (73 px) on phones: 145 px plus the error line, rounded up to 192 px. */}
+          Save bar (125 px with two buttons) on phones: 197 px plus the error line,
+          rounded up to 240 px. */}
       <form
         noValidate
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col gap-6 [&_input]:scroll-mb-48 [&_select]:scroll-mb-48 [&_textarea]:scroll-mb-48"
+        onSubmit={handleSubmit((form) => save(form, false))}
+        className="flex flex-col gap-5 [&_input]:scroll-mb-60 [&_select]:scroll-mb-60 [&_textarea]:scroll-mb-60"
       >
-        <fieldset disabled={locked} className="flex min-w-0 flex-col gap-6">
-          <SetupPanel title="Photos" intro={`Up to ${MAX_PRODUCT_PHOTOS}. The first one is the cover.`}>
-            {/* At least 136 px a tile, so Remove and Make cover never overlap or clip (break-ui). */}
-            {photoIds.length > 0 && (
-              <ul aria-label="Photos" className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 md:gap-3">
-                {photoIds.map((id, i) => (
-                  <li key={id} className={cn("relative aspect-square overflow-hidden rounded-md bg-sunken", i === 0 && "outline-2 -outline-offset-2 outline-ink")}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
-                    {images[id] && <img src={images[id]} alt={`${values.name || "Product"}, photo ${i + 1}`} className="size-full object-cover" />}
-                    {i === 0 && (
-                      <Badge tone="ink" dot={false} className="absolute top-1.5 left-1.5">
-                        Cover
-                      </Badge>
-                    )}
-                    {!locked && (
-                      <button
-                        type="button"
-                        aria-label={`Remove photo ${i + 1}`}
-                        onClick={() => setPhotos(photoIds.filter((x) => x !== id))}
-                        className="absolute top-1 right-1 grid size-11 place-items-center rounded-pill bg-surface/90 text-ink transition-transform duration-120 ease-out active:scale-[0.97]"
-                      >
-                        <XIcon aria-hidden="true" className="size-4" />
-                      </button>
-                    )}
-                    {!locked && i > 0 && (
-                      <button
-                        type="button"
-                        aria-label={`Make cover (photo ${i + 1})`}
-                        onClick={() => setPhotos([id, ...photoIds.filter((x) => x !== id)])}
-                        className="absolute bottom-1 left-1 flex h-11 items-center gap-1 rounded-pill bg-surface/90 px-2.5 text-cap text-ink transition-transform duration-120 ease-out active:scale-[0.97]"
-                      >
-                        <StarIcon aria-hidden="true" className="size-4" />
-                        Make cover
-                      </button>
-                    )}
-                  </li>
-                ))}
-                {!locked && photoIds.length < MAX_PRODUCT_PHOTOS && (
-                  <li className="aspect-square">
-                    <label
-                      htmlFor="product-photos"
-                      className="flex size-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] border-dashed border-border-strong bg-surface text-center text-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
-                    >
-                      <PlusIcon aria-hidden="true" className="size-6" />
-                      <span className="text-cap">{photoUpload.pending ? "Uploading…" : "Add a photo"}</span>
-                      <input id="product-photos" type="file" multiple accept={accept} className="sr-only" disabled={photoUpload.pending} onChange={(e) => pick(e)} />
-                    </label>
-                  </li>
-                )}
-              </ul>
-            )}
-            {photoIds.length === 0 && !locked && (
-              <DropZone
-                id="product-photos"
-                multiple
-                accept={accept}
-                disabled={photoUpload.pending}
-                prompt={photoUpload.pending ? "Uploading…" : "Take a photo or choose one"}
-                hint={`JPEG, PNG or WebP, up to 10 MB each. Up to ${MAX_PRODUCT_PHOTOS} photos.`}
-                onChange={(e) => pick(e)}
-              />
-            )}
-            {photoIds.length === 0 && locked && <p className="text-sm text-muted">No photos.</p>}
-            {photoUpload.error && <Alert tone="danger">{photoUpload.error}. On iPhone, set Camera › Formats to Most Compatible, or choose a screenshot.</Alert>}
-          </SetupPanel>
+        <fieldset disabled={locked} className="min-w-0">
+          {/* One column, and photos beside the fields once both get 19rem. */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-5 md:rounded-lg md:border md:border-border md:bg-surface md:p-6">
+            <div className="flex min-w-0 flex-col gap-2">
+              <Photos ids={photoIds} images={images} productName={values.name} locked={locked} uploading={photoUpload.pending} onAdd={addPhotos} onChange={setPhotos} />
+              {photoUpload.error && <Alert tone="danger">{photoUpload.error}. On iPhone, set Camera › Formats to Most Compatible, or choose a screenshot.</Alert>}
+            </div>
 
-          <SetupPanel title="Details">
-            <Field label="Name" htmlFor="name" error={err("name")}>
-              <Input id="name" maxLength={80} aria-invalid={!!err("name")} aria-describedby={described("name")} {...register("name")} />
-            </Field>
-            <Field label="Price" htmlFor="price" error={err("price")}>
-              <InputPrefix prefix="₱" className="md:max-w-60">
-                <Input
-                  id="price"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  className="tabular-nums"
-                  aria-invalid={!!err("price")}
-                  aria-describedby={described("price")}
-                  {...register("price", { setValueAs: toPrice })}
-                />
-              </InputPrefix>
-            </Field>
-            <Field
-              label="Category"
-              htmlFor="categoryId"
-              error={err("categoryId")}
-              help={
-                category?.buyAtBooth
-                  ? "Customers can see this product, but they can't order it online yet. They buy it at your booth."
-                  : catalog.categories.length === 0
-                    ? "Add what you sell to your shop profile first."
-                    : "From the categories on your shop profile."
-              }
-            >
-              <select id="categoryId" className={cn(inputClass, "h-11 md:max-w-80")} aria-invalid={!!err("categoryId")} aria-describedby={described("categoryId") ?? "categoryId-help"} {...register("categoryId")}>
-                <option value="">Pick a category</option>
-                {/* A category the shop no longer lists stays on its product until changed. */}
-                {p && !catalog.categories.some((c) => c.id === p.categoryId) && <option value={p.categoryId}>{p.categoryName}</option>}
-                {catalog.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Description" optional htmlFor="description" error={err("description")}>
-              <Textarea id="description" maxLength={500} aria-describedby={described("description")} {...register("description")} />
-              <p className="text-right text-help text-muted tabular-nums">{description.length} / 500</p>
-            </Field>
-          </SetupPanel>
+            <div className="flex min-w-0 flex-col gap-4">
+              <Field label="Name" htmlFor="name" error={err("name")}>
+                <Input id="name" maxLength={80} placeholder="What are you selling?" aria-invalid={!!err("name")} aria-describedby={described("name")} {...register("name")} />
+              </Field>
+              <Field label="Price" htmlFor="price" error={err("price")}>
+                <InputPrefix prefix="₱">
+                  <Input
+                    id="price"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="0"
+                    className="tabular-nums"
+                    aria-invalid={!!err("price")}
+                    aria-describedby={described("price")}
+                    {...register("price", { setValueAs: toPrice })}
+                  />
+                </InputPrefix>
+              </Field>
+              {onlyChoice ? (
+                category?.buyAtBooth && <p className="text-sm text-muted">{buyAtBoothHelp}</p>
+              ) : (
+                <Field
+                  label="Category"
+                  htmlFor="categoryId"
+                  error={err("categoryId")}
+                  help={category?.buyAtBooth ? buyAtBoothHelp : choices.length === 0 ? "Add what you sell to your shop profile first." : "Your shop sells in more than one. Shoppers filter the market by this."}
+                >
+                  <select id="categoryId" className={cn(inputClass, "h-11")} aria-invalid={!!err("categoryId")} aria-describedby={described("categoryId") ?? "categoryId-help"} {...register("categoryId")}>
+                    <option value="">Pick a category</option>
+                    {choices.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {describing || p?.description ? (
+                <Field label="Description" optional htmlFor="description" error={err("description")}>
+                  <Textarea id="description" autoFocus={describing} maxLength={500} aria-describedby={described("description")} {...register("description")} />
+                  <p className="text-right text-help text-muted tabular-nums">{description.length} / 500</p>
+                </Field>
+              ) : (
+                !locked && (
+                  <Button type="button" variant="ghost" className="-ml-3 self-start px-3" onClick={() => setDescribing(true)}>
+                    <PlusIcon aria-hidden="true" />
+                    Add a description
+                  </Button>
+                )
+              )}
+            </div>
+          </div>
         </fieldset>
 
         {error && <Alert tone="danger">{error}</Alert>}
 
         {!locked && (
-          <div className="sticky bottom-18 z-10 -mx-4 flex items-center gap-3 border-t border-border bg-surface px-4 pt-3 pb-4 shadow-up md:bottom-0 md:mx-0 md:rounded-lg md:border md:px-5 md:pb-3">
-            <Button type="submit" disabled={formState.isSubmitting} className="flex-1 md:flex-none md:px-7">
+          <div
+            className={cn(
+              "sticky bottom-18 z-10 -mx-4 flex gap-2 border-t border-border bg-surface px-4 pt-3 pb-4 shadow-up md:bottom-0 md:mx-0 md:flex-row md:items-center md:gap-3 md:rounded-lg md:border md:px-5 md:pb-3",
+              onAnother ? "flex-col" : "items-center"
+            )}
+          >
+            <Button type="submit" disabled={formState.isSubmitting} className={cn("md:flex-none md:px-7", !onAnother && "flex-1")}>
               {formState.isSubmitting ? "Saving…" : "Save product"}
             </Button>
-            <Button asChild variant="ghost">
-              <Link href="/vendor/products">Cancel</Link>
-            </Button>
+            {onAnother ? (
+              <Button type="button" variant="secondary" disabled={formState.isSubmitting} onClick={handleSubmit((form) => save(form, true))}>
+                Save and add another
+              </Button>
+            ) : (
+              <Button asChild variant="ghost">
+                <Link href="/vendor/products">Cancel</Link>
+              </Button>
+            )}
           </div>
         )}
       </form>
@@ -270,67 +277,141 @@ function ProductForm({ catalog, product: p }: { catalog: VendorProducts; product
       {p && !locked && <EndActions product={p} />}
     </div>
   )
+}
 
-  function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files) void addPhotos(e.target.files)
-    e.target.value = ""
+// The cover in a large square and three more beside it. Picking a photo offers
+// what can be done with it below, so no control has to fit on a small tile.
+function Photos({
+  ids,
+  images,
+  productName,
+  locked,
+  uploading,
+  onAdd,
+  onChange,
+}: {
+  ids: string[]
+  images: Record<string, string>
+  productName: string
+  locked: boolean
+  uploading: boolean
+  onAdd: (files: FileList) => Promise<void>
+  onChange: (ids: string[]) => void
+}) {
+  const input = React.useRef<HTMLInputElement>(null)
+  const [picked, setPicked] = React.useState<string | null>(null)
+  const at = picked ? ids.indexOf(picked) : -1
+  const slots = locked ? ids.length : MAX_PRODUCT_PHOTOS
+  const empty = "flex size-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border-[1.5px] border-dashed border-border-strong bg-surface text-center text-muted"
+
+  function change(next: string[]) {
+    onChange(next)
+    setPicked(null)
   }
+
+  return (
+    <>
+      {slots > 0 && (
+        <ul aria-label="Photos" className="grid grid-cols-4 gap-2">
+          {Array.from({ length: slots }, (_, i) => {
+            const id = ids[i]
+            const adds = !locked && i === ids.length
+            return (
+              <li key={id ?? `empty-${i}`} aria-hidden={!id && !adds ? true : undefined} className={cn("aspect-square", i === 0 && "col-span-2 row-span-2")}>
+                {id ? (
+                  <button
+                    type="button"
+                    aria-label={`Photo ${i + 1}`}
+                    aria-pressed={id === picked}
+                    onClick={() => setPicked(id === picked ? null : id)}
+                    className={cn(
+                      "relative size-full overflow-hidden rounded-md bg-sunken transition-transform duration-120 ease-out active:scale-[0.97]",
+                      i === 0 && "border-2 border-ink",
+                      id === picked && "ring-2 ring-focus ring-offset-2"
+                    )}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
+                    {images[id] && <img src={images[id]} alt={`${productName || "Product"}, photo ${i + 1}`} className="size-full object-cover" />}
+                    {i === 0 && (
+                      <Badge tone="ink" dot={false} className="absolute top-1.5 left-1.5">
+                        Cover
+                      </Badge>
+                    )}
+                  </button>
+                ) : adds ? (
+                  <label htmlFor="product-photos" className={cn(empty, "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus")}>
+                    {i === 0 ? <CameraIcon aria-hidden="true" className="size-8" /> : <PlusIcon aria-hidden="true" className="size-6" />}
+                    <span className={i === 0 ? "text-label text-ink" : "sr-only"}>Add a photo</span>
+                    <input
+                      ref={input}
+                      id="product-photos"
+                      type="file"
+                      multiple
+                      accept={accept}
+                      className="sr-only"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        if (e.target.files) void onAdd(e.target.files)
+                        e.target.value = ""
+                      }}
+                    />
+                  </label>
+                ) : (
+                  // Tapping any empty square adds a photo; the one control above is
+                  // enough for the keyboard and screen readers.
+                  <button type="button" tabIndex={-1} onClick={() => input.current?.click()} className={empty}>
+                    <PlusIcon aria-hidden="true" className="size-6 text-subtle" />
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <div className="flex min-h-11 flex-wrap items-center gap-2">
+        {picked && at >= 0 && !locked ? (
+          <>
+            {at > 0 && (
+              <Button type="button" variant="secondary" className="px-3" onClick={() => change([picked, ...ids.filter((x) => x !== picked)])}>
+                <StarIcon aria-hidden="true" />
+                Make cover
+              </Button>
+            )}
+            <Button type="button" variant="danger-ghost" className="px-3" onClick={() => change(ids.filter((x) => x !== picked))}>
+              Remove photo
+            </Button>
+          </>
+        ) : (
+          <p role="status" className="text-help text-muted">
+            {uploading
+              ? "Uploading…"
+              : ids.length === 0
+                ? locked
+                  ? "No photos."
+                  : `Up to ${MAX_PRODUCT_PHOTOS} photos: JPEG, PNG or WebP, 10 MB each.`
+                : !locked && "The first photo is the cover. Tap a photo to change it."}
+          </p>
+        )}
+      </div>
+    </>
+  )
 }
 
 // Stop listing (or List again) and Delete product, apart from Save (02 §3.2).
 function EndActions({ product: p }: { product: VendorProduct }) {
   const router = useRouter()
-  const queryClient = useQueryClient()
+  const listing = useToggleListing(p)
   const [open, setOpen] = React.useState(false)
-  const [busy, setBusy] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-
-  async function toggleListing() {
-    setBusy(true)
-    const res = await api.PUT("/api/vendor/products/{id}", { params: { path: { id: p.id } }, body: { ...saved(p), isActive: !p.isActive } })
-    setBusy(false)
-    if (!res.data) return toast.error(saveError(res.error).message)
-    const updated = res.data
-    queryClient.setQueryData<VendorProducts>(productsKey, (old) => old && { ...old, products: old.products.map((x) => (x.id === updated.id ? updated : x)) })
-    toast.success(updated.isActive ? `${p.name} is listed again.` : `${p.name} is no longer listed.`)
-  }
-
-  async function remove() {
-    setBusy(true)
-    setError(null)
-    const res = await api.DELETE("/api/vendor/products/{id}", { params: { path: { id: p.id } } })
-    setBusy(false)
-    if (res.response.status !== 204) return setError(saveError(res.error).message)
-    queryClient.setQueryData<VendorProducts>(productsKey, (old) => old && { ...old, products: old.products.filter((x) => x.id !== p.id) })
-    toast.success(`${p.name} is deleted.`)
-    router.push("/vendor/products")
-  }
 
   return (
     <section aria-label="Listing" className="flex flex-col gap-3 border-t border-border pt-6 md:flex-row">
-      <Button type="button" variant="secondary" disabled={busy} onClick={toggleListing}>
+      <Button type="button" variant="secondary" disabled={listing.pending} onClick={listing.toggle}>
         {p.isActive ? "Stop listing" : "List again"}
       </Button>
-      <Button type="button" variant="danger-ghost" disabled={busy} onClick={() => setOpen(true)}>
+      <Button type="button" variant="danger-ghost" disabled={listing.pending} onClick={() => setOpen(true)}>
         Delete product
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="md:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle className="break-words">{`Delete ${p.name}?`}</DialogTitle>
-            <DialogDescription>It disappears from your list. Past orders keep its name and price.</DialogDescription>
-          </DialogHeader>
-          {error && <p className="text-help text-danger-ink">{error}</p>}
-          <DialogFooter className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Keep it
-            </Button>
-            <Button type="button" variant="danger" disabled={busy} onClick={remove}>
-              Delete product
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteProductDialog product={p} open={open} onOpenChange={setOpen} onDeleted={() => router.push("/vendor/products")} />
     </section>
   )
 }

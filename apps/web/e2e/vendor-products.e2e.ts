@@ -2,7 +2,8 @@ import { expect, test, type Browser } from "@playwright/test"
 import pg from "pg"
 
 // B2's milestone (docs/event-shop/04-build-plan-and-designs.md §2), on a phone:
-// a vendor adds three products with prices and categories, reorders them,
+// a vendor adds three products with prices (two in a row), reorders them, stops
+// and restarts listing one from its row,
 // marks one "Sold out today", and they show on the vendor's public page.
 // Uses the seeded vendor2@creavent.test (Tahi-Tahi PH, Handmade and crafts),
 // whose live products are deleted first so the test can run again. No photos: photo
@@ -54,14 +55,19 @@ test("a vendor lists three products, reorders them, marks one sold out, and they
   await expect(page.getByRole("heading", { level: 1, name: "Products" })).toBeVisible()
   await expect(page.getByText("Add the things you sell.", { exact: false })).toBeVisible()
 
-  for (const p of products) {
-    await page.getByRole("link", { name: "Add a product" }).click()
+  for (const [i, p] of products.entries()) {
+    // The third is typed straight after Save and add another.
+    if (i < 2) await page.getByRole("link", { name: "Add a product" }).click()
     await expect(page.getByRole("heading", { level: 1, name: "Add a product" })).toBeVisible()
+    // Empty each time, not holding the last product, and no category to pick:
+    // the shop has one.
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("")
+    await expect(page.getByLabel("Price")).toHaveValue("")
+    await expect(page.getByLabel("Category")).toHaveCount(0)
     if (p === products[0]) {
       // Saving without a price focuses Price, and its error stays above the
       // Save bar and the tab bar (02 §3.6: a sticky bar never hides a focused control).
       await page.getByLabel("Name", { exact: true }).fill(p.name)
-      await page.getByLabel("Category").selectOption({ label: "Handmade and crafts" })
       await page.getByRole("button", { name: "Save product" }).click()
       await expect(page.locator("#price-error")).toHaveText("Enter a price")
       await expect(page.getByLabel("Price")).toBeFocused()
@@ -71,12 +77,19 @@ test("a vendor lists three products, reorders them, marks one sold out, and they
     }
     await page.getByLabel("Name", { exact: true }).fill(p.name)
     await page.getByLabel("Price").fill(p.price)
-    await page.getByLabel("Category").selectOption({ label: "Handmade and crafts" })
-    await page.getByRole("button", { name: "Save product" }).click()
+    await page.getByRole("button", { name: i === 1 ? "Save and add another" : "Save product" }).click()
     await expect(page.getByText(`${p.name} is listed.`)).toBeVisible()
-    await expect(page.getByRole("article", { name: p.name })).toBeVisible()
+    if (i !== 1) await expect(page.getByRole("article", { name: p.name })).toBeVisible()
   }
   const names = page.getByRole("article").getByRole("link")
+  await expect(names).toHaveText(["Abaca tote", "Banig placemats", "Woven coin purse"])
+
+  // The search narrows the list as it is typed.
+  const box = page.getByRole("searchbox", { name: "Search your products" })
+  await box.fill("PURSE woven")
+  await expect(names).toHaveText(["Woven coin purse"])
+  await box.fill("lamp")
+  await page.getByRole("button", { name: "Clear search" }).click()
   await expect(names).toHaveText(["Abaca tote", "Banig placemats", "Woven coin purse"])
 
   // Move up on the third product swaps it with the second.
@@ -88,6 +101,23 @@ test("a vendor lists three products, reorders them, marks one sold out, and they
   await tote.getByRole("switch", { name: "Sold out today" }).click()
   await expect(page.getByText("Abaca tote is sold out until the end of today.")).toBeVisible()
   await expect(tote.getByRole("switch", { name: "Sold out today" })).toHaveAttribute("aria-checked", "true")
+
+  // Stop listing and List again from the row's menu; Delete asks first.
+  const purse = page.getByRole("article", { name: "Woven coin purse" })
+  const actions = purse.getByRole("button", { name: "Actions for Woven coin purse" })
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Stop listing" }).click()
+  await expect(purse.getByText("Not listed")).toBeVisible()
+  await actions.click()
+  await page.getByRole("menuitem", { name: "List again" }).click()
+  await expect(purse.getByText("Listed", { exact: true })).toBeVisible()
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Delete product" }).click()
+  await page.getByRole("dialog", { name: "Delete Woven coin purse?" }).getByRole("button", { name: "Keep it" }).click()
+  // The page takes taps again once the dialog is gone.
+  await actions.click()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await page.keyboard.press("Escape")
 
   // The public vendor page, in the vendor's order.
   await page.goto("/vendors/tahi-tahi-ph")

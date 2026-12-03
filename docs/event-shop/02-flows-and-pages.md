@@ -161,15 +161,15 @@ Today a vendor's products are a free-text field and up to 8 profile photos with 
 **Main path**
 1. The vendor opens **Products** (`/vendor/products`): from the side menu on desktop, and from the dashboard or the Profile page on phones (§3.4).
 2. The first time, the page is empty. It says: "Add the things you sell. Customers can order them during markets where your slot is confirmed." It ends with the **Take orders online** switch, off at first. Turning it on asks the vendor to accept the Vendor Terms (00 §4): a check box "I accept the Vendor Terms" (linked) with the line "When a buyer orders from your booth, we share your name, mobile number and booth location with the courier and its rider so they can collect the order." (a draft, for the lawyer to review). Accepting records `vendor_profiles.orders_enabled_at` (00 §4). While it is off, consumers see the products with "Buy at the booth". Then **Add a product**.
-3. `/vendor/products/new` asks for:
-   - **Photos:** up to 4 (proposed). The first one is the cover. "Take a photo or choose one" (brief §14), JPEG, PNG or WebP, up to 10 MB each, as for vendor photos (spec §1.1). Shown square (brief §12, vendor photos).
+3. `/vendor/products/new` starts empty each time it is opened, and asks for:
+   - **Photos:** up to 4 (proposed). The first one is the cover. **Add a photo** takes one with the camera or picks from the device: JPEG, PNG or WebP, up to 10 MB each, as for vendor photos (spec §1.1). Shown square (brief §12, vendor photos). Tapping a photo offers **Make cover** and **Remove photo** (changed 2026-12-03).
    - **Name** (required).
    - **Price** (required), with a "₱" prefix box (brief §10, input prefix).
-   - **Category** (required): one of the seeded categories (spec §4.1).
-   - **Description** (optional).
-   - Then **Save product**. The vendor lands back on the list with the toast "Denim jacket is listed."
-4. Each row in the list shows the cover, name, price, category, status badges, a **Sold out today** switch, **Move up** and **Move down**, and opens the edit form when tapped.
-5. The edit form (`/vendor/products/[id]`) is the same form, plus **Stop listing** (or **List again**) and **Delete product**.
+   - **Category** (required): one of the shop's own categories (the ones on its profile). Asked only when there is more than one to choose from; a shop with one category gets it on every product without being asked (changed 2026-12-03).
+   - **Description** (optional), behind **Add a description** until asked for (changed 2026-12-03).
+   - Then **Save product**. The vendor lands back on the list with the toast "Denim jacket is listed." Or **Save and add another**: the same toast, and an empty form on the same page for the next product (changed 2026-12-03).
+4. Each row in the list shows the cover, name, price, category, status badges, a **Sold out today** switch, **Move up** and **Move down**, and opens the edit form when tapped. A menu on the row ("Actions for Denim jacket") holds **Stop listing** (or **List again**) and **Delete product**, so neither needs the edit form (changed 2026-12-03). Above the status chips, **Search your products** narrows the list as the vendor types: every word must be in the product's name or category, in any order, ignoring case and accents. The chips count what the search leaves, nothing found offers **Clear search**, and Move up and Move down wait until the search is cleared (added 2026-12-04).
+5. The edit form (`/vendor/products/[id]`) is the same form, plus **Stop listing** (or **List again**) and **Delete product**. Leaving either form without saving drops what was typed (changed 2026-12-03).
 6. At the booth the last denim jacket sells. The vendor turns on **Sold out today** on its row, or from the **Sold out today** sheet on the Orders page (P6). Toast: "Denim jacket is sold out until the end of today."
 7. The next morning it can be ordered again without any action.
 
@@ -179,7 +179,7 @@ Today a vendor's products are a free-text field and up to 8 profile photos with 
 - Consumers see products in `sort_order`. Move up and Move down swap a product with its neighbour.
 
 **Edge cases**
-- **The product is food:** picking "Food and drinks" shows the help "Customers can see this product, but they can't order it online yet. They buy it at your booth." It shows on the booth page with a "Buy at the booth" tag and no Add button (00 §2: non-food first).
+- **The product is food:** picking "Food and drinks" shows the help "Customers can see this product, but they can't order it online yet. They buy it at your booth." A shop that sells only food sees the same words on the form, with no category to pick. It shows on the booth page with a "Buy at the booth" tag and no Add button (00 §2: non-food first).
 - **The vendor changes a price while orders are open:** orders already placed keep the price copied into `order_items.unit_price` (00 §4). Baskets are checked when the order is placed (P5).
 - **The vendor marks a product sold out while an order for it waits:** the switch doesn't change orders. The toast only confirms ("Denim jacket is sold out until the end of today."). The warning stays on the row, under the switch, as an `al-warn` line: "1 new order has Denim jacket. Answer it in Orders." with **Open orders**, until that order is answered (the count comes back with the switch, 01 §5.1). A toast would vanish before a busy vendor reads it. The vendor declines that order with "Out of stock" (P6).
 - **Stop listing:** consumers stop seeing the product at once. It stays in the vendor's list with a "Not listed" badge. Baskets that hold it are stopped at checkout (P5).
@@ -188,6 +188,7 @@ Today a vendor's products are a free-text field and up to 8 profile photos with 
 - **Reordering on a phone:** Move up and Move down buttons, 44 px each, rather than dragging (brief §13: touch targets, nothing that depends on hover) (inferred).
 - **The vendor has no confirmed slot yet:** they can still build the catalog. The list header says "Your products show online at markets where your slot is confirmed."
 - **The vendor role is suspended:** the list is read-only behind the suspension notice (spec §2.1, decision R8), and consumers stop seeing the booth (P10).
+- **The shop no longer lists a product's category:** the edit form asks again, offering that category and the shop's current ones, so the product keeps it until the vendor changes it.
 - **A product's category isn't one the organizer accepted for this vendor:** the catalog belongs to the vendor, not the event (00 §4 `products` has no event), so it still shows. See 04 §5 Q13.
 
 **Acceptance criteria**
@@ -721,12 +722,12 @@ B3c (approved by the founders on 2026-11-30) changes the market page and the boo
 - *Desktop:* the map on the left (about 60%) and the fields on the right, with **Save address** under them.
 
 **`/vendor/products`**
-- *Phone:* "Products" with **Add a product** (`btn-primary`). Chips: All, Listed, Sold out today, Not listed. One card per product: cover (56 px square), name, price, category, badges, the **Sold out today** switch, Move up, Move down. The vendor tab bar sits at the bottom.
-- *Desktop:* the same in a table (brief §10, `.tbl`). Columns: Order (with up and down), Photo, Name, Category, Price (right-aligned), Status, and Sold out today.
+- *Phone:* "Products" with **Add a product** (`btn-primary`). The search (`.search`), full width. Chips: All, Listed, Sold out today, Not listed. One card per product: cover (56 px square), name, price, category, badges, the **Sold out today** switch, Move up, Move down, and the actions menu in the card's top right corner. The vendor tab bar sits at the bottom.
+- *Desktop:* the same in a table (brief §10, `.tbl`). Columns: Order (with up and down), Photo, Name, Category, Price (right-aligned), Status, Sold out today, and the actions menu.
 
 **`/vendor/products/new` and `/vendor/products/[id]`**
-- *Phone:* one column: photos (a drop zone that accepts the camera, then thumbnails with remove and "Make cover"), name, price, category, description. **Save product** sits in the sticky action bar. On edit, **Stop listing** (`btn-secondary`) and **Delete product** (`btn-danger-ghost`) come at the end.
-- *Desktop:* the same form, 640 px wide (proposed), with the photos in a row.
+- *Phone:* one column, no cards: the photos as one large square (the cover) and three small ones beside it, with a line under them that holds the hint or the picked photo's **Make cover** and **Remove photo**; then name, price, category (only when there is more than one to choose from), and **Add a description**. The sticky action bar holds **Save product** above **Save and add another**; the way back is the "Products" breadcrumb. On edit the bar holds **Save product** and **Cancel**, and **Stop listing** (`btn-secondary`) and **Delete product** (`btn-danger-ghost`) come at the end. Changed 2026-12-03.
+- *Desktop:* the same form in one card, up to 896 px wide, with the photos beside the fields once both have 304 px, and the two buttons in a row.
 
 **`/vendor/orders`: the inbox**
 - *Phone:* the title "Orders" with "Updated 7:02 PM", the readiness strip (sound, screen, connection, P6), **Sold out today**, then the list: New (2) and In progress (3) as headed sections of one list, and a **Done** chip. A new order opens the full-screen alert over the list (P6), so nothing in the list moves for it. Cards fill the width. A new order card has a warning-colored left border while it waits, the countdown at the top right in tabular numerals, the items, and at the bottom **Accept** (`btn-primary`, two thirds of the width) and **Decline** (`btn-secondary`, one third), both 48 px tall and 12 px apart. After Accept, the full-screen "Order accepted" confirmation shows (P6). In-progress cards show their stage, the next step ("Set the items aside until 7:15 PM") and the rider.
@@ -1023,9 +1024,9 @@ There is no mockup step (00 §2): each screen is designed in code in its build p
 13. **Consumer emails:** order placed, accepted, declined, no answer, canceled by the vendor or by Creavent, payment received, payment expired, your rider, on the way, delivered, not delivered (§5).
 
 ### 6.2 Vendor
-14. **Products list.** States: first visit (empty, with the sharing note and **Take orders online** off, 14a), ordering on, with listed, not listed and sold-out products, a food product, the "Sold out today" toast and the open-order warning on the row ("1 new order has Denim jacket. Answer it in Orders."), suspended (read-only).
+14. **Products list.** States: first visit (empty, with the sharing note and **Take orders online** off, 14a), ordering on, with listed, not listed and sold-out products, a food product, the "Sold out today" toast and the open-order warning on the row ("1 new order has Denim jacket. Answer it in Orders."), the row's actions menu and its delete confirm, a search with results and with none, suspended (read-only).
 14a. **Take orders online** (the vendor's switch and the Vendor Terms, `orders_enabled_at`, P2). States: off, turning on (the Vendor Terms check box with its sharing line, 01 §5.5), terms not ticked (error), on, turning off ("New orders stop. Orders already placed carry on.", 00 §4), suspended (read-only).
-15. **Product form.** States: new, photo uploading, photos added (with "Make cover"), food category help, validation errors, edit with Stop listing and Delete, the delete confirm.
+15. **Product form.** States: new, photo uploading, photos added, a photo picked (with "Make cover"), the description asked for, food category help, validation errors, edit with Stop listing and Delete, the delete confirm.
 16. **Orders inbox.** States:
     - the readiness strip: sound off with **Turn on sound**, the test chime with "Did you hear it?", the hint after **No**, all ready (sound on, screen stays on, connected), screen may sleep (no wake lock), offline
     - no orders while ordering is open, no products yet

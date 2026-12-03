@@ -1,7 +1,7 @@
 "use client"
 
 import { formatPeso, type VendorProduct, type VendorProducts } from "@creavent/shared"
-import { ArrowDownIcon, ArrowUpIcon, ImageIcon, PlusIcon } from "@phosphor-icons/react"
+import { ArrowDownIcon, ArrowUpIcon, DotsThreeIcon, EyeIcon, EyeSlashIcon, ImageIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import * as React from "react"
@@ -12,10 +12,14 @@ import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Chip } from "@/components/ui/chip"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { SearchInput } from "@/components/ui/search-input"
 import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api"
+import { hasWords, searchWords } from "@/lib/market"
 import { SoldOutWarning, waitingFor } from "@/components/vendor-orders/inbox"
 import { useLiveOrders } from "@/components/vendor-orders/live"
+import { DeleteProductDialog, useToggleListing } from "./listing-actions"
 import { productsKey, useProducts } from "./queries"
 import { TakeOrdersPanel } from "./take-orders"
 
@@ -40,17 +44,24 @@ function AddButton() {
 }
 
 // /vendor/products (docs/event-shop/02-flows-and-pages.md P2, §3.2): the
-// catalog, with Sold out today and Move up and Move down on each row. One
+// catalog, with Sold out today, Move up and Move down, and a menu to stop
+// listing, list again or delete on each row. One
 // list on every width: cards on phones, table rows on desktop, so each control
 // renders once.
 export function ProductsPage() {
   const { data, isError } = useProducts()
   const [filter, setFilter] = React.useState<Filter>("all")
   const [moved, setMoved] = React.useState("")
+  const [q, setQ] = React.useState("")
+  const search = React.useRef<HTMLInputElement>(null)
   if (isError) return <Alert tone="danger">We couldn&apos;t load your products. Refresh to try again.</Alert>
   if (!data) return <p role="status" className="text-sm text-muted">Loading…</p>
   const none = data.products.length === 0
-  const shown = data.products.filter(filters.find((f) => f.key === filter)!.match)
+  // The search narrows the list first, and the chips count what it leaves.
+  const words = searchWords(q)
+  const found = data.products.filter((p) => hasWords(`${p.name} ${p.categoryName}`, words))
+  const shown = found.filter(filters.find((f) => f.key === filter)!.match)
+  const everything = filter === "all" && words.length === 0
 
   // The list turns into table rows by its own width (@min-[46rem]), not the
   // viewport: at 768 px the side menu leaves about 464 px, too narrow for them.
@@ -72,37 +83,66 @@ export function ProductsPage() {
         </section>
       ) : (
         <>
+          <SearchInput
+            ref={search}
+            id="product-search"
+            aria-label="Search your products"
+            placeholder="Search your products"
+            autoComplete="off"
+            enterKeyHint="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="md:w-80"
+          />
+          <p role="status" className="sr-only">
+            {words.length > 0 && `${shown.length} ${shown.length === 1 ? "product" : "products"} found`}
+          </p>
           <div role="group" aria-label="Show" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
             {filters.map((f) => (
-              <Chip key={f.key} pressed={filter === f.key} count={data.products.filter(f.match).length} onClick={() => setFilter(f.key)}>
+              <Chip key={f.key} pressed={filter === f.key} count={found.filter(f.match).length} onClick={() => setFilter(f.key)}>
                 {f.label}
               </Chip>
             ))}
           </div>
 
           {shown.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border-strong p-8 text-center text-sm text-muted">No products here.</p>
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong p-8 text-center text-sm text-muted">
+              <p className="max-w-full break-words">{words.length > 0 ? `No products match “${q.trim()}”.` : "No products here."}</p>
+              {words.length > 0 && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setQ("")
+                    search.current?.focus()
+                  }}
+                >
+                  Clear search
+                </Button>
+              )}
+            </div>
           ) : (
             <div className="flex flex-col gap-3 @min-[46rem]:gap-0 @min-[46rem]:overflow-hidden @min-[46rem]:rounded-lg @min-[46rem]:border @min-[46rem]:border-border @min-[46rem]:bg-surface">
-              <div aria-hidden="true" className="hidden items-center gap-4 bg-sunken px-4 py-2.5 text-sm font-medium text-muted @min-[46rem]:flex">
+              <div aria-hidden="true" className="hidden items-center gap-3 bg-sunken px-4 py-2.5 text-sm font-medium text-muted @min-[46rem]:flex">
                 <span className="w-24">Order</span>
                 <span className="w-14">Photo</span>
                 <span className="min-w-0 flex-1">Name</span>
                 <span className="w-24 text-right">Price</span>
-                <span className="w-44">Status</span>
-                <span className="w-40">Sold out today</span>
+                <span className="w-36">Status</span>
+                <span className="w-28">Sold out today</span>
+                <span className="w-11" />
               </div>
               <ul className="flex flex-col gap-3 @min-[46rem]:gap-0 @min-[46rem]:divide-y @min-[46rem]:divide-border">
-                {shown.map((p) => (
+                {shown.map((p, i) => (
                   <li key={p.id}>
-                    <ProductRow product={p} catalog={data} canMove={filter === "all"} onMoved={setMoved} />
+                    <ProductRow product={p} catalog={data} neighbourId={(shown[i + 1] ?? shown[i - 1])?.id} canMove={everything} onMoved={setMoved} />
                   </li>
                 ))}
               </ul>
             </div>
           )}
           {/* A move swaps neighbours in the whole list, so it needs every product on screen. */}
-          {filter !== "all" && shown.length > 0 && <p className="text-sm text-muted">Show all to change the order.</p>}
+          {!everything && shown.length > 0 && <p className="text-sm text-muted">{words.length > 0 ? "Clear the search to change the order." : "Show all to change the order."}</p>}
           <p role="status" className="sr-only">
             {moved}
           </p>
@@ -124,14 +164,17 @@ export function ProductBadges({ product: p, buyAtBooth }: { product: VendorProdu
   )
 }
 
-function ProductRow({ product: p, catalog, canMove, onMoved }: { product: VendorProduct; catalog: VendorProducts; canMove: boolean; onMoved: (text: string) => void }) {
+// neighbourId: the next product on screen, or the one before.
+function ProductRow({ product: p, catalog, neighbourId, canMove, onMoved }: { product: VendorProduct; catalog: VendorProducts; neighbourId: string | undefined; canMove: boolean; onMoved: (text: string) => void }) {
   const queryClient = useQueryClient()
   const [busy, setBusy] = React.useState(false)
+  const listing = useToggleListing(p)
+  const [deleting, setDeleting] = React.useState(false)
   const nameId = React.useId()
   const switchId = React.useId()
   const ids = catalog.products.map((x) => x.id)
   const index = ids.indexOf(p.id)
-  const locked = catalog.suspended || busy
+  const locked = catalog.suspended || busy || listing.pending
   const buyAtBooth = p.notOrderableReason === "category_excluded" || Boolean(catalog.categories.find((c) => c.id === p.categoryId)?.buyAtBooth)
   const cover = p.photos[0]
   // The warning stays on the row until no new order holds the product (02 P2).
@@ -166,10 +209,17 @@ function ProductRow({ product: p, catalog, canMove, onMoved }: { product: Vendor
     })
   }
 
+  // Closing the delete dialog returns the keyboard to this row. After a delete
+  // it stays where the list was, or goes to the search.
+  function focusOnClose(deleted: boolean) {
+    if (!deleted) return `${p.id}-actions`
+    return neighbourId ? `${neighbourId}-actions` : "product-search"
+  }
+
   return (
     <article
       aria-labelledby={nameId}
-      className="relative flex flex-wrap items-start rounded-lg border border-border bg-surface p-4 @min-[46rem]:flex-nowrap @min-[46rem]:items-center @min-[46rem]:gap-4 @min-[46rem]:rounded-none @min-[46rem]:border-0 @min-[46rem]:px-4 @min-[46rem]:py-3"
+      className="relative flex flex-wrap items-start rounded-lg border border-border bg-surface p-4 @min-[46rem]:flex-nowrap @min-[46rem]:items-center @min-[46rem]:gap-3 @min-[46rem]:rounded-none @min-[46rem]:border-0 @min-[46rem]:px-4 @min-[46rem]:py-3"
     >
       <div className="order-2 flex gap-1 border-t border-border pt-3 @min-[46rem]:order-none @min-[46rem]:w-24 @min-[46rem]:border-0 @min-[46rem]:pt-0">
         <Button id={`${p.id}-up`} type="button" variant="secondary" size="icon" aria-label={`Move ${p.name} up`} disabled={locked || !canMove || index <= 0} onClick={() => move(-1)} className="relative z-10">
@@ -190,23 +240,46 @@ function ProductRow({ product: p, catalog, canMove, onMoved }: { product: Vendor
       </div>
 
       <div className="flex min-w-0 flex-1 basis-[calc(100%-4.25rem)] flex-col gap-1.5 pb-3 @min-[46rem]:contents">
-        <div className="flex min-w-0 flex-col gap-0.5 @min-[46rem]:flex-1">
+        <div className="flex min-w-0 flex-col gap-0.5 pr-10 @min-[46rem]:flex-1 @min-[46rem]:pr-0">
           <Link id={nameId} href={`/vendor/products/${p.id}`} className="line-clamp-2 text-label font-semibold break-words after:absolute after:inset-0 after:rounded-lg hover:underline @min-[46rem]:after:rounded-none">
             {p.name}
           </Link>
           <p className="truncate text-cap text-muted">{p.categoryName}</p>
         </div>
         <p className="text-sm font-semibold tabular-nums @min-[46rem]:w-24 @min-[46rem]:text-right">{formatPeso(p.price)}</p>
-        <div className="@min-[46rem]:w-44">
+        <div className="@min-[46rem]:w-36">
           <ProductBadges product={p} buyAtBooth={buyAtBooth} />
         </div>
       </div>
 
-      <div className="order-1 flex min-h-11 flex-1 basis-[60%] items-center gap-3 border-t border-border pt-3 @min-[46rem]:order-none @min-[46rem]:w-40 @min-[46rem]:flex-none @min-[46rem]:basis-auto @min-[46rem]:border-0 @min-[46rem]:pt-0">
+      <div className="order-1 flex min-h-11 flex-1 basis-[60%] items-center gap-3 border-t border-border pt-3 @min-[46rem]:order-none @min-[46rem]:w-28 @min-[46rem]:flex-none @min-[46rem]:basis-auto @min-[46rem]:border-0 @min-[46rem]:pt-0">
         <Switch id={switchId} aria-label={`Sold out today: ${p.name}`} checked={p.soldOut} disabled={locked} onCheckedChange={setSoldOut} className="relative z-10" />
-        <label htmlFor={switchId} className="relative z-10 text-sm">
+        {/* The table's column heading says it there. */}
+        <label htmlFor={switchId} className="relative z-10 text-sm @min-[46rem]:sr-only">
           Sold out today
         </label>
+      </div>
+      {/* The corner of the card on phones, the last column of the table. */}
+      <div className="absolute top-2 right-2 z-10 @min-[46rem]:static @min-[46rem]:w-11 @min-[46rem]:flex-none">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button id={`${p.id}-actions`} type="button" variant="ghost" size="icon" aria-label={`Actions for ${p.name}`} disabled={catalog.suspended}>
+              <DotsThreeIcon aria-hidden="true" weight="bold" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem disabled={locked} onSelect={listing.toggle}>
+              {p.isActive ? <EyeSlashIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+              {p.isActive ? "Stop listing" : "List again"}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" disabled={locked} onSelect={() => setDeleting(true)}>
+              <TrashIcon aria-hidden="true" />
+              Delete product
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DeleteProductDialog product={p} open={deleting} onOpenChange={setDeleting} focusOnClose={focusOnClose} />
       </div>
       {p.soldOut && waiting > 0 && (
         <div className="relative z-10 order-3 mt-3 basis-full @min-[46rem]:mt-0 @min-[46rem]:mb-1">
