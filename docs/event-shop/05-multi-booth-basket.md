@@ -1,6 +1,6 @@
 # Event shop: multi-booth basket
 
-**Status:** spec for the build on `feat/multi-booth-basket`. **Not merged to main** until the pickup point is decided (§9, Q1).
+**Status:** built (M1 to M5). Merged on 2026-12-03 with the pickup point still open (§9, Q1): the build has the rider collect at each booth.
 
 Last updated: 2026-12-02
 
@@ -39,7 +39,7 @@ All booths at a market are at **one venue**, and the delivery fee is the distanc
 | 2026-12-02 | **Payment opens when every booth has answered, or when the 5 minutes run out**, whichever comes first. A booth that didn't answer expires and drops out | The shopper never waits more than 5 minutes |
 | 2026-12-02 | **The same delivery fee** as a one-booth order: the venue-to-address distance formula, charged once per market order | No per-booth extra |
 | 2026-12-02 | **Refunds when something fails after payment.** A booth that can't hand over is refunded its goods; a delivery that fails is refunded in full, delivery fee included | Refunds stay a record in test mode (00 §4). No money moves |
-| 2026-12-02 | **Pickup point undecided.** Build with the venue's pin as the one pickup and the booth list as the rider's stops (§8.1) | Q1 before merging |
+| 2026-12-02 | **Pickup point undecided.** Build with the venue's pin as the one pickup and the booth list as the rider's stops (§8.1) | Q1 open. Until 2026-12-03 it held the merge to main |
 
 ## 3. The model in one picture
 
@@ -307,14 +307,14 @@ Reads the market order and its booth orders and makes at most one move:
 
 | # | Question | Proposed until decided |
 |---|---|---|
-| Q1 | **Pickup point:** the rider collects at each booth, or vendors bring items to a collection point (organizer's or Creavent's desk)? | The rider collects at each booth (8.1). **Blocks merging to main** |
+| Q1 | **Pickup point:** the rider collects at each booth, or vendors bring items to a collection point (organizer's or Creavent's desk)? | The rider collects at each booth (8.1). Held the merge to main until 2026-12-03, when it was merged with this still open |
 | Q2 | Refunds through Maya's sandbox refund or void API, or a staff record only? | A record only, as 00 §4 |
 | Q3 | Does a vendor's **Can't hand it over** after payment need staff approval first? | No: the vendor's tap fails the booth order and the refund is due at once |
 | Q4 | Should the shopper be able to drop one booth while waiting or before paying? | No: they pay for what was accepted or cancel the whole order |
 
 ## 10. Build plan
 
-One branch, `feat/multi-booth-basket`, test first (CLAUDE.md), one commit per step, a draft PR that stays unmerged until Q1:
+One branch, `feat/multi-booth-basket`, test first (CLAUDE.md), one commit per step, one PR, squash-merged on 2026-12-03 with Q1 still open:
 
 | Step | What | Done when |
 |---|---|---|

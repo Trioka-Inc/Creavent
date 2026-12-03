@@ -57,14 +57,14 @@ What we want to learn. The prototype runs on seed and test data. A real pilot wa
 | F2 | Vendor product catalog: products with a price, photo, category, and a "sold out today" switch | 01, 02 |
 | F3 | The market's online page: consumers see an event's vendors and what they sell, before and during the market | 01, 02 |
 | F4 | Consumer accounts: sign up, phone, delivery addresses with a map pin | 01, 02 |
-| F5 | Ordering: a basket from one booth, place the order, the vendor accepts or declines with a reason, time limits. On `feat/multi-booth-basket`: one basket across every booth at a market, one payment and one delivery | 01, 02, 05 |
+| F5 | Ordering: a basket from one booth, place the order, the vendor accepts or declines with a reason, time limits. Since 05: one basket across every booth at a market, one payment and one delivery | 01, 02, 05 |
 | F6 | Payment in test mode: pay after acceptance through Maya Checkout's sandbox, confirmed by asking Maya (and by webhook when one arrives) | 01, 03 |
 | F7 | Delivery: one provider interface with `test_courier` (built, books on its own, B8), `staff_maxim` (built, by hand and the fallback), `grabexpress` (sandbox) and `maxim_business` (reserved), a staff delivery console, and tracking shown to the consumer | 01, 02, 03 |
 | F8 | Order alerts: the vendor's order inbox refreshes every few seconds and plays a sound. Email at every step | 02, 03 |
 | F9 | Staff tools: all orders, deliveries that need staff, and the delivery log | 02 |
 | F10 | Commission bookkeeping: the rate is copied onto each order. No money moves | 01 |
 
-**Not in the prototype:** real money (live payments, payouts, refunds), food ordering, cash on delivery, orders outside market hours or before the market, multi-booth baskets (built on `feat/multi-booth-basket`, not merged: 05), **ordering from pop-ups** (they have no slot assignment, so ordering covers organizer events only), reviews and ratings, chat, push and SMS, a native app, and production deployment.
+**Not in the prototype:** real money (live payments, payouts, refunds), food ordering, cash on delivery, orders outside market hours or before the market, **ordering from pop-ups** (they have no slot assignment, so ordering covers organizer events only), reviews and ratings, chat, push and SMS, a native app, and production deployment.
 
 ## 4. Canonical names
 
@@ -262,4 +262,4 @@ The 30-day and 90-day periods are business choices, not legal requirements. Befo
 | `02-flows-and-pages.md` | User flows with edge cases, new and changed pages, acceptance criteria |
 | `03-payments-and-delivery.md` | Maya Checkout in its sandbox, the delivery provider interface, the test courier, staff_maxim, GrabExpress sandbox, maxim_business (reserved), maxim_web (on hold), webhooks, alerts |
 | `04-build-plan-and-designs.md` | Build phases and milestones, the screens to design, open questions |
-| `05-multi-booth-basket.md` | One basket across every booth at a market: market orders, one payment, one delivery, refunds. Built on `feat/multi-booth-basket`, not merged until the pickup point is decided |
+| `05-multi-booth-basket.md` | One basket across every booth at a market: market orders, one payment, one delivery, refunds. The pickup point is still open (05 §9, Q1) |
