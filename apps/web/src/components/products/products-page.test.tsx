@@ -10,7 +10,7 @@ import { VendorOrdersProvider } from "@/components/vendor-orders/live"
 import { catalog, FOOD, product } from "./fixtures"
 import { ProductsPage } from "./products-page"
 
-vi.mock("@/lib/api", () => ({ api: { GET: vi.fn(), PUT: vi.fn() } }))
+vi.mock("@/lib/api", () => ({ api: { GET: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("next/navigation", () => ({ usePathname: () => "/vendor/products", useRouter: () => ({ push: vi.fn() }) }))
 
@@ -25,6 +25,15 @@ const brew = product({ name: "Cold brew", price: 120, categoryId: FOOD, category
 
 const row = (name: string) => screen.getByRole("article", { name })
 
+const search = () => screen.findByRole("searchbox", { name: "Search your products" })
+const names = () => screen.queryAllByRole("article").map((a) => within(a).getByRole("link").textContent)
+
+// The row's quick actions.
+async function pick(product: string, action: string) {
+  await userEvent.click(await screen.findByRole("button", { name: `Actions for ${product}` }))
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }))
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
 })
@@ -38,6 +47,7 @@ describe("ProductsPage (/vendor/products)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Products" })).toBeInTheDocument()
     expect(screen.getByText("Add the things you sell. Customers can order them during markets where your slot is confirmed.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Add a product" })).toHaveAttribute("href", "/vendor/products/new")
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument()
   })
 
   it("lists each product with its photo, name, price, category and status, opening its form", async () => {
@@ -71,6 +81,75 @@ describe("ProductsPage (/vendor/products)", () => {
 
     expect(screen.getAllByRole("article")).toHaveLength(1)
     expect(row("Barong shirt")).toBeInTheDocument()
+  })
+
+  it("searches by name or category, ignoring case, accents and word order", async () => {
+    serve(catalog([jacket, tote, brew, product({ name: "Piña fan" })]))
+    renderWithQuery(<ProductsPage />)
+
+    const box = await search()
+    await userEvent.type(box, "TOTE")
+    expect(names()).toEqual(["Vintage tote"])
+    await userEvent.clear(box)
+    await userEvent.type(box, "jacket den")
+    expect(names()).toEqual(["Denim jacket"])
+    await userEvent.clear(box)
+    await userEvent.type(box, "drinks")
+    expect(names()).toEqual(["Cold brew"])
+    await userEvent.clear(box)
+    await userEvent.type(box, "pina")
+    expect(names()).toEqual(["Piña fan"])
+    expect(screen.getByText("1 product found")).toBeInTheDocument()
+  })
+
+  it("searches within the picked status, and counts what matches on each chip", async () => {
+    serve(catalog([jacket, shirt, product({ name: "Denim cap", isActive: false }), tote]))
+    renderWithQuery(<ProductsPage />)
+
+    await userEvent.type(await search(), "denim")
+    const filters = screen.getByRole("group", { name: "Show" })
+    expect(within(filters).getByRole("button", { name: /^All/ })).toHaveTextContent("All2")
+    expect(within(filters).getByRole("button", { name: /^Not listed/ })).toHaveTextContent("Not listed1")
+    await userEvent.click(within(filters).getByRole("button", { name: /^Not listed/ }))
+
+    expect(names()).toEqual(["Denim cap"])
+  })
+
+  it("says when nothing matches, and clears the search", async () => {
+    serve(catalog([jacket, tote]))
+    renderWithQuery(<ProductsPage />)
+
+    const box = await search()
+    await userEvent.type(box, "lamp")
+    expect(screen.getByText("No products match “lamp”.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }))
+
+    expect(box).toHaveValue("")
+    expect(box).toHaveFocus()
+    expect(names()).toEqual(["Denim jacket", "Vintage tote"])
+  })
+
+  it("changes the order only with no search, where every product shows", async () => {
+    serve(catalog([jacket, tote]))
+    renderWithQuery(<ProductsPage />)
+
+    await userEvent.type(await search(), "tote")
+
+    expect(screen.getByRole("button", { name: "Move Vintage tote up" })).toBeDisabled()
+    expect(screen.getByText("Clear the search to change the order.")).toBeInTheDocument()
+  })
+
+  it("moves on to the next product found after deleting one", async () => {
+    const cap = product({ name: "Denim cap" })
+    serve(catalog([jacket, tote, cap]))
+    vi.mocked(api.DELETE).mockResolvedValue({ data: undefined, response: { status: 204 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await userEvent.type(await search(), "denim")
+    await pick("Denim jacket", "Delete product")
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete product" }))
+
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Actions for Denim cap" })).toHaveFocus())
   })
 
   it("names each Sold out today switch after its product", async () => {
@@ -138,6 +217,81 @@ describe("ProductsPage (/vendor/products)", () => {
     expect(screen.getByText("Show all to change the order.")).toBeInTheDocument()
   })
 
+  it("stops listing a product from its row", async () => {
+    serve(catalog([jacket, tote]))
+    vi.mocked(api.PUT).mockResolvedValue({ data: { ...jacket, isActive: false, orderable: false, notOrderableReason: "inactive" }, response: { status: 200 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await pick("Denim jacket", "Stop listing")
+
+    expect(api.PUT).toHaveBeenCalledWith("/api/vendor/products/{id}", {
+      params: { path: { id: jacket.id } },
+      body: { name: "Denim jacket", description: jacket.description, price: 450, categoryId: jacket.categoryId, isActive: false, photoFileIds: [jacket.photos[0]!.id] },
+    })
+    expect(await within(row("Denim jacket")).findByText("Not listed")).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledWith("Denim jacket is no longer listed.")
+  })
+
+  it("lists a product again from its row", async () => {
+    serve(catalog([shirt]))
+    vi.mocked(api.PUT).mockResolvedValue({ data: { ...shirt, isActive: true, orderable: true, notOrderableReason: null }, response: { status: 200 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await pick("Barong shirt", "List again")
+
+    expect(api.PUT).toHaveBeenCalledWith("/api/vendor/products/{id}", expect.objectContaining({ body: expect.objectContaining({ isActive: true }) }))
+    expect(await within(row("Barong shirt")).findByText("Listed")).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledWith("Barong shirt is listed again.")
+  })
+
+  it("says why when the listing can't be changed", async () => {
+    serve(catalog([jacket]))
+    vi.mocked(api.PUT).mockResolvedValue({ data: undefined, error: { message: "Product not found" }, response: { status: 404 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await pick("Denim jacket", "Stop listing")
+
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Product not found"))
+    expect(within(row("Denim jacket")).getByText("Listed")).toBeInTheDocument()
+  })
+
+  it("deletes a product from its row only after a confirm", async () => {
+    serve(catalog([jacket, tote]))
+    vi.mocked(api.DELETE).mockResolvedValue({ data: undefined, response: { status: 204 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await pick("Denim jacket", "Delete product")
+    const dialog = await screen.findByRole("dialog", { name: "Delete Denim jacket?" })
+    expect(within(dialog).getByText("It disappears from your list. Past orders keep its name and price.")).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep it" }))
+    expect(api.DELETE).not.toHaveBeenCalled()
+    // Back on the button the dialog came from.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Actions for Denim jacket" })).toHaveFocus())
+
+    await pick("Denim jacket", "Delete product")
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete product" }))
+
+    expect(api.DELETE).toHaveBeenCalledWith("/api/vendor/products/{id}", { params: { path: { id: jacket.id } } })
+    await vi.waitFor(() => expect(screen.queryByRole("article", { name: "Denim jacket" })).not.toBeInTheDocument())
+    expect(row("Vintage tote")).toBeInTheDocument()
+    expect(toast.success).toHaveBeenCalledWith("Denim jacket is deleted.")
+    // Focus moves on to the next product, not to the top of the page.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Actions for Vintage tote" })).toHaveFocus())
+  })
+
+  it("keeps the product and says why when it can't be deleted", async () => {
+    serve(catalog([jacket]))
+    vi.mocked(api.DELETE).mockResolvedValue({ data: undefined, error: { message: "Product not found" }, response: { status: 404 } } as never)
+    renderWithQuery(<ProductsPage />)
+
+    await pick("Denim jacket", "Delete product")
+    const dialog = await screen.findByRole("dialog")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete product" }))
+
+    expect(await within(dialog).findByText("Product not found")).toBeInTheDocument()
+    expect(screen.getByText("Denim jacket", { selector: "a" })).toBeInTheDocument()
+  })
+
   it("only shows the list while the vendor role is suspended", async () => {
     serve(catalog([jacket, tote], { suspended: true }))
     renderWithQuery(<ProductsPage />)
@@ -145,6 +299,7 @@ describe("ProductsPage (/vendor/products)", () => {
     const first = await screen.findByRole("article", { name: "Denim jacket" })
     expect(within(first).getByRole("switch", { name: "Sold out today: Denim jacket" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Move Vintage tote up" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Actions for Denim jacket" })).toBeDisabled()
     expect(screen.queryByRole("link", { name: "Add a product" })).not.toBeInTheDocument()
   })
 
