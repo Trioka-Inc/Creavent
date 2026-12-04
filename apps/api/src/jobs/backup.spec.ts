@@ -41,9 +41,18 @@ describe('backupDatabase', () => {
     expect(store.removed).toEqual(['db/creavent-2026-11-18.dump']);
   });
 
-  it('dumps in the compressed custom format, without owners or grants, and keeps the password off the command line', () => {
+  // Only our schemas: the API role can't read Supabase's own (auth, storage, vault).
+  it('dumps our schemas in the compressed custom format, without owners or grants, and keeps the password off the command line', () => {
     expect(pgDumpCommand('postgres://u:s3cret@db:5432/creavent?sslmode=require')).toEqual({
-      args: ['--format=custom', '--no-owner', '--no-acl', '--dbname=postgres://u@db:5432/creavent?sslmode=require'],
+      args: [
+        '--format=custom',
+        '--no-owner',
+        '--no-acl',
+        '--schema=public',
+        '--schema=pgboss',
+        '--extension=citext',
+        '--dbname=postgres://u@db:5432/creavent?sslmode=require',
+      ],
       password: 's3cret',
     });
   });
