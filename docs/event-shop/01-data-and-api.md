@@ -673,7 +673,7 @@ CREATE UNIQUE INDEX "market_view_counts_product_key" ON "market_view_counts" ("e
 ALTER TABLE "market_view_counts" ENABLE ROW LEVEL SECURITY;
 ```
 
-Two partial indexes rather than one `NULLS NOT DISTINCT` index: Prisma doesn't know that option and its next migration would drop the index, while it leaves partial indexes alone (2.1). Migration `20261130120000_market_view_counts`, after `20261130090000_rls_on_public_tables`, with row level security on like every table in `public`.
+Two partial indexes rather than one `NULLS NOT DISTINCT` index: Prisma doesn't know that option and its next migration would drop the index, while it leaves partial indexes alone (2.1). Migration `20261130120000_market_view_counts`, with row level security on like every table in `public` (`20261205090000_rls_and_api_role` turns it on for the rest).
 
 **What counts** (02 P3's acceptance line, 5.2): the web page sends one count after it renders in a browser: the market page (`/events/:slug/shop`) each time it opens, and a product sheet each time it opens on a booth page (by a tap, or a link with `?product=`). Server renders, link prefetches and crawlers that don't run JavaScript never count. Filters and searches on the market page don't count again. The booth page itself doesn't count as a market visit.
 

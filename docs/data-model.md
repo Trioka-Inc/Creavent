@@ -26,6 +26,7 @@ Last updated: 2026-11-17
 - Money is `numeric(10,2)` in PHP. A `currency char(3)` column defaults to `PHP` so other currencies can be added later.
 - Emails use `citext` so matching ignores case.
 - Status columns use PostgreSQL enums (section 4).
+- Every table has row level security on, with no policies ([Deployment §6](deployment.md#6-migrations)).
 - Rows that people may need as records are not hard-deleted. They change status (for example, a released assignment) or get `deleted_at` / `archived_at`.
 - Key: **PK** primary key, **FK** foreign key, **UK** unique, **null** = optional.
 

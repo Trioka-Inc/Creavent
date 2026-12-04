@@ -23,8 +23,10 @@ projects:
             # NODE_ENV=production makes pnpm skip devDependencies (prisma, the
             # Nest CLI), which the build and the pre-deploy migration need.
             buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
-            # A failed migration stops the deploy (architecture §5.3).
-            preDeployCommand: pnpm --filter @creavent/api exec prisma migrate deploy
+            # A failed migration stops the deploy (architecture §5.3). Migrations
+            # run as the database owner (MIGRATION_DATABASE_URL), the app as
+            # creavent_api (docs/deployment.md §6).
+            preDeployCommand: DATABASE_URL="${MIGRATION_DATABASE_URL:-$DATABASE_URL}" pnpm --filter @creavent/api exec prisma migrate deploy
             startCommand: pnpm --filter @creavent/api run start:prod
             healthCheckPath: /api/health
             buildFilter:
@@ -75,7 +77,8 @@ projects:
           # Secrets for the pilot, filled in the Render Dashboard and never
           # committed (docs/deployment.md §3). Render ignores `sync: false`
           # inside a group, so no placeholders can be declared here.
-          # DATABASE_URL is the Supabase session pooler address.
+          # DATABASE_URL is the Supabase session pooler address as creavent_api,
+          # MIGRATION_DATABASE_URL the same as postgres.
           - name: creavent-pilot-secrets
             envVars: []
           # The worker's own secrets: R2_BACKUPS_BUCKET, R2_BACKUPS_ACCESS_KEY_ID
