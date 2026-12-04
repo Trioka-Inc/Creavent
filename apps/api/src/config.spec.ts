@@ -18,6 +18,14 @@ describe('assertOrderConfig', () => {
     expect(() => assertOrderConfig({ ...appConfig(), mayaApiBase: 'https://pg.maya.ph' })).toThrow("Maya's production API");
   });
 
+  it('keeps the per-address sign-in limits as they are by default', () => {
+    expect(appConfig().authIpLimitMultiplier).toBe(1);
+  });
+
+  it.each([0, 1.5, 21, NaN])('refuses AUTH_IP_LIMIT_MULTIPLIER=%j', (authIpLimitMultiplier) => {
+    expect(() => assertOrderConfig({ ...appConfig(), authIpLimitMultiplier })).toThrow('AUTH_IP_LIMIT_MULTIPLIER must be a whole number from 1 to 20');
+  });
+
   it('never stops the app for a bad delivery fee value', () => {
     expect(() => assertOrderConfig({ ...appConfig(), deliveryPerKm: '', deliveryRoadFactor: '0.5', deliveryMaxKm: '1' })).not.toThrow();
   });

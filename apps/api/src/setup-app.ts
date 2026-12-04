@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { toNodeHandler } from 'better-auth/node';
 import { ApiExceptionFilter } from './api-exception.filter.js';
 import { AUTH, type Auth } from './auth/auth.js';
+import { trustWebProxy } from './auth/trusted-proxy.js';
 
 // Shared by main.ts, the e2e tests, and the OpenAPI script, so all three
 // build the app the same way.
@@ -22,6 +23,12 @@ export function setupApp(app: INestApplication) {
   const isProduction = process.env.NODE_ENV === 'production';
 
   app.useSecurityHeaders();
+  // First, so Better Auth and the API's own limits see the visitor's address (auth/trusted-proxy.ts).
+  const proxySecret = process.env.PROXY_SECRET;
+  app.use((req: { headers: Record<string, string | string[] | undefined> }, _res: unknown, next: () => void) => {
+    trustWebProxy(req.headers, proxySecret);
+    next();
+  });
   // Better Auth handles /api/auth/*. It reads the raw body, so it is mounted
   // before Nest's body parser, which is added when the app initializes.
   const authHandler = toNodeHandler(app.get<Auth>(AUTH));

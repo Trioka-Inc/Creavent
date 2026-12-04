@@ -1,51 +1,25 @@
 # Render Blueprint for Creavent. See docs/deployment.md before creating it.
 # Spec: https://render.com/docs/blueprint-spec
 #
-# Only staging is defined. Production is added as a second environment
-# before launch (docs/development-plan.md §6).
+# The pilot (decided 2026-12-04, docs/deployment.md): the web app is on Vercel,
+# the database is the Supabase project creavent-pilot, files are in Cloudflare
+# R2. Render runs the API and the worker. Production is added as a second
+# environment before launch (docs/development-plan.md §6).
 
 projects:
   - name: creavent
     environments:
-      - name: staging
+      - name: pilot
         services:
-          # Next.js. The browser only talks to this service; /api/* is
-          # forwarded to the API over the private network (architecture §4.3).
+          # NestJS. Public: the web app on Vercel reaches it over the internet
+          # through its /api rewrite (architecture §4.3), and proves itself
+          # with PROXY_SECRET so sign-in limits see the visitor's address.
+          # A paid plan: the free one sleeps and has no pre-deploy command.
           - type: web
-            name: creavent-web-staging
+            name: creavent-api-pilot
             runtime: node
             region: singapore
-            plan: 0.5c-512mb # Placeholder: the team chooses the plan.
-            # Blueprints have no variable interpolation, so API_URL is built
-            # from API_HOSTPORT in the commands. It is set for the build too,
-            # because Next.js reads its rewrites when it builds.
-            buildCommand: pnpm install --frozen-lockfile && API_URL=http://$API_HOSTPORT pnpm --filter "@creavent/web..." run build
-            startCommand: API_URL=http://$API_HOSTPORT pnpm --filter @creavent/web run start
-            buildFilter:
-              paths:
-                - apps/web/**
-                - packages/shared/**
-                - package.json
-                - pnpm-lock.yaml
-                - pnpm-workspace.yaml
-                - .nvmrc
-              ignoredPaths:
-                - "**/*.md"
-            envVars:
-              - key: API_HOSTPORT
-                fromService:
-                  type: web
-                  name: creavent-api-staging
-                  property: hostport
-              - fromGroup: creavent-staging-secrets
-
-          # NestJS. A paid plan is required: the pre-deploy command and
-          # receiving private network traffic are not available on free.
-          - type: web
-            name: creavent-api-staging
-            runtime: node
-            region: singapore
-            plan: 0.5c-512mb # Placeholder: the team chooses the plan.
+            plan: starter
             buildCommand: pnpm install --frozen-lockfile && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
             # A failed migration stops the deploy (architecture §5.3).
             preDeployCommand: pnpm --filter @creavent/api exec prisma migrate deploy
@@ -64,21 +38,17 @@ projects:
             envVars:
               - key: NODE_ENV
                 value: production
-              - key: DATABASE_URL
-                fromDatabase:
-                  name: creavent-db-staging
-                  property: connectionString
-              - fromGroup: creavent-staging-secrets
+              - fromGroup: creavent-pilot-secrets
 
-          # NestJS worker from the same codebase: pg-boss jobs (emails now,
-          # scheduled jobs and backups later). Never serves HTTP (architecture §1).
+          # NestJS worker from the same codebase: pg-boss jobs (emails,
+          # scheduled jobs, the nightly backup). Never serves HTTP (architecture §1).
           # Docker, so pg_dump matches Postgres 17 for the nightly backup
           # (architecture §9.3). The image builds and starts the worker.
           - type: worker
-            name: creavent-worker-staging
+            name: creavent-worker-pilot
             runtime: docker
             region: singapore
-            plan: 0.5c-512mb # Placeholder: the team chooses the plan.
+            plan: starter
             dockerfilePath: ./apps/api/Dockerfile.worker
             dockerContext: .
             buildFilter:
@@ -95,35 +65,20 @@ projects:
             envVars:
               - key: NODE_ENV
                 value: production
-              - key: DATABASE_URL
-                fromDatabase:
-                  name: creavent-db-staging
-                  property: connectionString
-              - fromGroup: creavent-staging-secrets
+              - fromGroup: creavent-pilot-secrets
               # The backups bucket's own key: only the worker gets it (architecture §9.3).
-              - fromGroup: creavent-staging-worker-secrets
-
-        databases:
-          - name: creavent-db-staging
-            postgresMajorVersion: "17"
-            region: singapore
-            # Placeholder: the team chooses the plan. Staging and production
-            # need a paid plan; the free database is not meant for real data
-            # (architecture §9.3).
-            plan: 0.1c-256mb
-            ipAllowList: [] # Private network only. Add an IP to connect from outside Render.
+              - fromGroup: creavent-pilot-worker-secrets
 
         envVarGroups:
-          # Secrets for staging, one group per environment (architecture §9.1).
-          # Render ignores `sync: false` inside a group, so no placeholders can
-          # be declared here: secret values are added to this group in the
-          # Render Dashboard and never committed. Non-secret shared settings
-          # can be listed with `value`.
-          - name: creavent-staging-secrets
+          # Secrets for the pilot, filled in the Render Dashboard and never
+          # committed (docs/deployment.md §3). Render ignores `sync: false`
+          # inside a group, so no placeholders can be declared here.
+          # DATABASE_URL is the Supabase session pooler address.
+          - name: creavent-pilot-secrets
             envVars: []
           # The worker's own secrets: R2_BACKUPS_BUCKET, R2_BACKUPS_ACCESS_KEY_ID
           # and R2_BACKUPS_SECRET_ACCESS_KEY, for an R2 token scoped to the
-          # backups bucket. Kept out of the shared group so the web app and API
-          # can't read the dumps.
-          - name: creavent-staging-worker-secrets
+          # backups bucket. Kept out of the shared group so the API can't read
+          # the dumps.
+          - name: creavent-pilot-worker-secrets
             envVars: []

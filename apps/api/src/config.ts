@@ -21,6 +21,9 @@ export function appConfig() {
     // Placeholder until the support address exists (development plan §9).
     supportEmail: process.env.SUPPORT_EMAIL ?? 'support@creavent.example',
     minimumAge: Number(process.env.MINIMUM_AGE ?? 18),
+    // Multiplies the per-address limits on sign-in, sign-up and the auth emails (auth.ts), for a pilot where
+    // many people share one venue Wi-Fi or carrier NAT address. The per-email lockout is not changed.
+    authIpLimitMultiplier: Number(process.env.AUTH_IP_LIMIT_MULTIPLIER ?? 1),
     // Days after an event (or its cancellation) that payment records and
     // application documents are kept (spec §6.7). Placeholder until the legal review.
     proofRetentionDays: Number(process.env.PROOF_RETENTION_DAYS ?? 90),
@@ -101,6 +104,7 @@ export function assertOrderConfig(config: AppConfig = appConfig()) {
   else if (!['test_courier', 'staff_maxim', 'grabexpress'].includes(config.deliveryProvider)) bad.push('DELIVERY_PROVIDER must be test_courier, staff_maxim or grabexpress');
   else if (config.deliveryProvider === 'test_courier' && config.paymentsMode !== 'test') bad.push('DELIVERY_PROVIDER: test_courier runs in test mode only');
   minutes(config.testCourierStepSeconds, 'TEST_COURIER_STEP_SECONDS', 1, 3600);
+  minutes(config.authIpLimitMultiplier, 'AUTH_IP_LIMIT_MULTIPLIER', 1, 20);
   if (bad.length) throw new Error(bad.join('. '));
   assertPaymentsTestMode(config);
 }

@@ -196,6 +196,80 @@ describe('accounts: sign up and sign in', () => {
     expect(otherClient.status).toBe(401);
   });
 
+  describe('with AUTH_IP_LIMIT_MULTIPLIER (a crowd on one venue Wi-Fi or carrier NAT)', () => {
+    beforeEach(async () => {
+      await app.close();
+      process.env.AUTH_IP_LIMIT_MULTIPLIER = '2';
+      app = await createTestApp();
+    });
+
+    afterEach(() => {
+      delete process.env.AUTH_IP_LIMIT_MULTIPLIER;
+    });
+
+    it('allows that many times the sign-in tries from one address', async () => {
+      const tries = [];
+      for (let i = 0; i < 11; i += 1) {
+        tries.push(await agent(app).post('/api/auth/sign-in/email').send({ email: `someone${i}@example.com`, password: 'wrong-password' }));
+      }
+
+      expect(tries[9]?.status).toBe(401);
+      expect(tries[10]?.status).toBe(429);
+    });
+
+    it('still locks one email after 5 failed tries', async () => {
+      await signUpAndVerify();
+      const tries = [];
+      for (let i = 0; i < 6; i += 1) {
+        tries.push(await agent(app).post('/api/auth/sign-in/email').send({ email: maria.email, password: 'wrong-password' }));
+      }
+
+      expect(tries.at(-1)?.status).toBe(429);
+      expect(tries.at(-1)?.body.code).toBe('SIGN_IN_LOCKED');
+    });
+  });
+
+  describe('behind the web app on a public host (PROXY_SECRET)', () => {
+    const SECRET = 'a-proxy-secret-of-at-least-32-characters';
+    // Every request arrives from the web host's one public address, as from Vercel.
+    const WEB_HOST = '76.76.21.9';
+
+    beforeEach(async () => {
+      await app.close();
+      process.env.PROXY_SECRET = SECRET;
+      app = await createTestApp();
+    });
+
+    afterEach(() => {
+      delete process.env.PROXY_SECRET;
+    });
+
+    function tryFrom(visitor: string, secret: string, email: string) {
+      return agent(app)
+        .set('X-Forwarded-For', WEB_HOST)
+        .set('X-Creavent-Proxy-Secret', secret)
+        .set('X-Creavent-Client-Ip', visitor)
+        .post('/api/auth/sign-in/email')
+        .send({ email, password: 'wrong-password' });
+    }
+
+    it('limits sign-ins per visitor, not per web host address', async () => {
+      const tries = [];
+      for (let i = 0; i < 6; i += 1) tries.push(await tryFrom('112.198.0.7', SECRET, `someone${i}@example.com`));
+      const otherVisitor = await tryFrom('112.198.0.8', SECRET, 'another@example.com');
+
+      expect(tries.at(-1)?.status).toBe(429);
+      expect(otherVisitor.status).toBe(401);
+    });
+
+    it('ignores the visitor address without the right secret', async () => {
+      const tries = [];
+      for (let i = 0; i < 6; i += 1) tries.push(await tryFrom(`112.198.0.${i}`, 'wrong', `someone${i}@example.com`));
+
+      expect(tries.at(-1)?.status).toBe(429);
+    });
+  });
+
   it('locks one email after 5 failed tries, even from different addresses', async () => {
     await signUpAndVerify();
     for (let i = 0; i < 5; i += 1) {

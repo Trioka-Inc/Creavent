@@ -1,75 +1,115 @@
 # Creavent Deployment
 
-**Status:** Written, not used yet. Development stays local until the team decides to deploy (decided 2026-11-13). Nothing in this guide has been created on Render.
+**Status:** The pilot setup (decided 2026-12-04). A few testers, test payments only. Production is added before launch. The background is in [Architecture §9](architecture.md#9-environments-deploys-and-backups).
 
-Last updated: 2026-11-13
+Last updated: 2026-12-04
 
-This guide covers the staging setup in `render.yaml` at the repo root. The background is in [Architecture §9](architecture.md#9-environments-deploys-and-backups).
+## 1. The pilot
 
-## 1. What render.yaml creates
-
-One Render project, `creavent`, with one environment, `staging`, in Singapore:
-
-| Resource | Type | What it does |
+| Piece | Where | Notes |
 |---|---|---|
-| `creavent-web-staging` | Web service (Node) | Next.js. Public. Forwards `/api/*` to the API over the private network. |
-| `creavent-api-staging` | Web service (Node) | NestJS. Runs migrations before each deploy. Health check at `/api/health`. |
-| `creavent-worker-staging` | Background worker (Docker) | The same NestJS codebase, built by `apps/api/Dockerfile.worker` with `pg_dump` 17. Runs pg-boss jobs: queued emails, the hourly "mark completed" job, the daily retention and file cleanup jobs, and the nightly backup. Serves no HTTP. |
-| `creavent-db-staging` | Postgres 17 | The database. Reachable only from Render's private network. |
-| `creavent-staging-secrets` | Environment group | Secret values, filled in the Render Dashboard. Attached to every service. |
+| Web (Next.js) | Vercel, project root `apps/web`, functions in `sin1` (Singapore) | Free plan for the pilot. Vercel's free plan is for non-commercial use: move to Pro before real customers or real money. `apps/web/vercel.json` sets the region and builds from the monorepo root. |
+| API (NestJS) | Render web service `creavent-api-pilot`, Singapore | Public. Runs migrations before each deploy. Health check at `/api/health`. |
+| Worker (NestJS) | Render background worker `creavent-worker-pilot`, Singapore (Docker) | Emails, scheduled jobs, the nightly backup. Serves no HTTP. |
+| Database | Supabase project `creavent-pilot` (ref `rzrjscbrsypilzlcgovt`), Singapore, Postgres 17 | Free plan: pauses after 7 days with no activity, 500 MB, no Supabase backups (our nightly backup covers it). Temporary: its data is exported to the production database later. |
+| Files | Cloudflare R2: `creavent-public`, `creavent-private`, `creavent-backups` | The production buckets, kept after the pilot (section 4). |
+| Email | Resend, sending from the pilot domain | |
 
 How they connect:
 
-- **Web to API:** the web service gets `API_HOSTPORT` (the API's private `host:port`) from the Blueprint. Its build and start commands turn it into `API_URL=http://<host:port>`, which `apps/web/next.config.ts` uses for the `/api` rewrite ([Architecture §4.3](architecture.md#43-sessions)). Blueprints have no variable interpolation, so this is done in the commands.
-- **API and worker to database:** `DATABASE_URL` comes from the database's internal connection string.
-- **Builds:** each service installs from the repo root with pnpm and builds its app and `packages/shared` with a pnpm filter. Node 24 comes from `.nvmrc`.
-- **Build filters:** a service only rebuilds when its app, `packages/shared`, or the root package files change. Markdown changes, including everything in `docs/`, never trigger a build.
-- **Auto-deploy:** a merge to `main` deploys staging ([Development plan §6](development-plan.md#6-branches-pull-requests-and-deploys)).
+- **Browser to API:** the browser only talks to the web app. Its `/api/*` rewrite forwards to `API_URL`, the Render API's public address, so login cookies stay on one site ([Architecture §4.3](architecture.md#43-sessions)).
+- **The visitor's address:** requests reach the API from Vercel's public addresses, not Render's private network. The web app's proxy (`apps/web/src/proxy.ts`) sends the visitor's address and `PROXY_SECRET`; the API believes the address only when the secret matches (`apps/api/src/auth/trusted-proxy.ts`). Without the secret, every visitor would share one sign-in limit, and market views would count as one visitor.
+- **API and worker to database:** `DATABASE_URL`, the Supabase **session pooler** address (Supabase Dashboard, Connect, Session pooler). Not the direct address (IPv6 only, which Render can't reach) and not the transaction pooler (port 6543), which breaks pg-boss and migrations.
+- **Deploys:** a merge to `main` deploys the API and worker on Render and the web app on Vercel. Render's build filters skip changes outside the API and `packages/shared`, and Markdown changes never trigger a build.
 
 ## 2. One-time setup
 
-Done once, by a workspace admin, when the team decides to deploy.
+1. **Domain:** buy it and put its DNS on Cloudflare (needed for `files.<domain>` on R2).
+2. **R2:** the buckets, rules and tokens in section 4.
+3. **Resend:** add the domain, add its DNS records in Cloudflare, and make an API key.
+4. **Google sign-in (optional):** an OAuth client with the redirect URI `https://<domain>/api/auth/callback/google`.
+5. **Supabase:** reset the database password (Project Settings, Database) and copy the session pooler address. Turn off the Data API (Project Settings, Data API) until RLS is set up: our tables are in `public`, which it exposes.
+6. **Render:** New, Blueprint, this repo, branch `main`. Fill `creavent-pilot-secrets` and `creavent-pilot-worker-secrets` (section 3), then deploy. The pre-deploy step creates the tables in Supabase.
+7. **Vercel:** import the repo, root directory `apps/web`, Node 24, add the web settings (section 3), add the domain. Point the domain's DNS at Vercel from Cloudflare (DNS only, not proxied).
+8. **Seed (optional):** run the seed once against the pilot database from a laptop, with `DATABASE_URL`, `ALLOW_SEED=staging`, `SEED_PASSWORD` and the R2 settings ([Architecture §5.3](architecture.md#53-migrations-and-seed-data)). Its demo pictures go into `creavent-public`.
 
-1. **Check the health endpoint exists.** The API's health check is `/api/health`. Render will not mark a deploy healthy without it.
-2. **Choose plans.** Every `plan` in `render.yaml` is a placeholder. Edit them on `main` before creating the Blueprint:
-   - All three services need a paid plan. The API needs one for the pre-deploy command and to receive private network traffic.
-   - The database needs a paid plan ([Architecture §9.3](architecture.md#93-backups)). Render's free database is not meant for real data.
-3. **Create the Blueprint.** In the Render Dashboard: New, Blueprint, connect the GitHub repo, branch `main`. Render reads `render.yaml` and shows what it will create. Check the list matches section 1.
-4. **Fill the secrets.** Open the `creavent-staging-secrets` environment group and add each secret value. Values are typed in the Dashboard only, never committed. Render does not allow `sync: false` placeholders inside a group, so the group starts empty. Each phase that needs a secret lists its keys in its PR.
-5. **First deploy.** Check the build logs show Node 24 and pnpm 9, the pre-deploy step runs the migrations, and the health check passes.
-6. **Seed staging.** Run the seed script once against the staging database ([Architecture §5.3](architecture.md#53-migrations-and-seed-data)), once the seed script exists.
+Changes after setup go through `render.yaml` and `apps/web/vercel.json` on `main`, except secret values.
 
-Changes after setup go through `render.yaml` on `main`, not the Dashboard, except secret values.
+## 3. Settings
 
-## 3. Secrets and settings (Phase 1)
+Secret values are typed into the Render and Vercel dashboards only, never committed. `apps/api/.env.example` and `apps/web/.env.example` describe each one.
 
-Add these to `creavent-staging-secrets`. `apps/api/.env.example` describes each one.
+**Vercel (web)**
 
-| Key | Used by | Notes |
+| Key | Notes |
+|---|---|
+| `API_URL` | `https://creavent-api-pilot.onrender.com`. Read at build time too: change it, then redeploy. |
+| `REVALIDATE_SECRET` | The same value as on Render. |
+| `PROXY_SECRET` | `openssl rand -base64 32`. The same value as on Render. |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Built into the page: redeploy after a change. Restrict it to the domain. |
+
+**Render, `creavent-pilot-secrets` (API and worker)**
+
+| Key | Notes |
+|---|---|
+| `DATABASE_URL` | The Supabase session pooler address, with the password. |
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32`. |
+| `WEB_URL` | `https://<domain>`. Email links and Google's redirect use it. |
+| `PROXY_SECRET`, `REVALIDATE_SECRET` | The same values as on Vercel. |
+| `AUTH_IP_LIMIT_MULTIPLIER` | `5` for the pilot: testers often share a venue Wi-Fi or carrier NAT address. The per-email lockout stays at 5 tries in 15 minutes. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | `Creavent <notifications@<domain>>`. The worker refuses to start without the key. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | The `creavent-app` token (section 4). |
+| `R2_PUBLIC_BUCKET`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_URL` | `creavent-public`, `creavent-private`, `https://files.<domain>`. Leave `R2_PUBLIC_URL` empty until the custom domain is live: the API then serves pictures itself. |
+| `SUPPORT_EMAIL` | Required in practice: the default is a placeholder. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. |
+| `LOCATIONIQ_KEY` | Optional: address search without Google Maps. |
+| `PAYMENTS_MODE`, `MAYA_PUBLIC_KEY`, `MAYA_SECRET_KEY`, `MAYA_WEBHOOK_KEYS` | `test` and Maya's sandbox keys only. The API and worker refuse anything else. |
+| `DELIVERY_PROVIDER`, `STAFF_ALERT_EMAILS` | Optional, see `apps/api/.env.example`. |
+
+**Render, `creavent-pilot-worker-secrets` (worker only)**
+
+| Key | Notes |
+|---|---|
+| `R2_BACKUPS_BUCKET` | `creavent-backups` |
+| `R2_BACKUPS_ACCESS_KEY_ID`, `R2_BACKUPS_SECRET_ACCESS_KEY` | The `creavent-backups` token, which can reach no other bucket. |
+
+**Never set on the pilot or production:** `SEED_PASSWORD`, `ALLOW_SEED`, `EMAIL_DRIVER=log`, `MAYA_API_BASE`.
+
+## 4. Cloudflare R2
+
+The pilot uses the production buckets, so its files stay where the production database will point after the export (decided 2026-12-04, an exception to spec §11.2's one set of buckets per environment). If production starts from an empty database instead, the pilot's files stay behind and nothing deletes them on its own. All buckets use the Asia-Pacific location hint.
+
+| Bucket | Access | Rules |
 |---|---|---|
-| `BETTER_AUTH_SECRET` | API | 32+ random characters. Required in production. |
-| `WEB_URL` | API, worker | The web service's address. Email links and Google's redirect use it. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Worker | The worker refuses to start without the key. |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | API | An R2 API token for the two staging buckets. |
-| `R2_BACKUPS_BUCKET`, `R2_BACKUPS_ACCESS_KEY_ID`, `R2_BACKUPS_SECRET_ACCESS_KEY` | Worker only | Phase 5. Put these in `creavent-staging-worker-secrets`, not the shared group. The third private bucket holds the nightly database dump; add a lifecycle rule that deletes objects after 30 days (architecture §9.3). Make a separate R2 token with write access to this bucket only, and keep the backups bucket out of the shared token's scope, so the web app and API can't read the dumps (decision R13). Without the bucket the backup is off and the worker logs a warning. |
-| `PROOF_RETENTION_DAYS` | Worker | Optional, 90 by default (data model §5.11). |
-| `R2_PUBLIC_BUCKET`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_URL` | API | The private bucket needs a CORS rule allowing `PUT` from `WEB_URL` with the `Content-Type` header. `R2_PUBLIC_URL` is the public bucket's custom domain. Leave it empty until one exists: the API then serves pictures at `/api/files/public/...`. Don't use the r2.dev address, which some networks block. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API | Optional. Redirect URI: `<WEB_URL>/api/auth/callback/google`. |
-| `REVALIDATE_SECRET` | Web, API, worker | Phase 4. 32+ random characters, the same for all three (the group gives them one value). The API and worker send it when they ask the web app to refresh cached public pages (decision Q1). Without it, public pages stay cached until their next time-based refresh. |
-| `SUPPORT_EMAIL`, `TERMS_VERSION`, `PRIVACY_VERSION`, `MINIMUM_AGE` | API | Configuration with defaults (data model §5.11). |
-| `SEED_PASSWORD`, `ALLOW_SEED=staging` | One-off seed run | Only when seeding staging. |
+| `creavent-public` | Public through the custom domain `files.<domain>` only. The r2.dev address stays off. | None. Paths are random and never reused, so long caching is safe. |
+| `creavent-private` | None | CORS: `PUT` from `https://<domain>`, header `Content-Type`, max age 3600. Lifecycle: delete `incoming/` after 1 day. |
+| `creavent-backups` | None | Lifecycle: delete after 30 days. |
+| `creavent-dev-public`, `creavent-dev-private` | Local development | The same CORS rule for `http://localhost:3100`. |
 
-## 4. Migrations
+| Token | Permission | Goes to |
+|---|---|---|
+| `creavent-app` | Object Read and Write, `creavent-public` and `creavent-private` only | `creavent-pilot-secrets` |
+| `creavent-backups` | Object Read and Write, `creavent-backups` only | `creavent-pilot-worker-secrets` |
+
+## 5. Checks after the first deploy
+
+1. `https://creavent-api-pilot.onrender.com/api/health` answers, and the deploy log shows the migrations ran.
+2. Sign up on `https://<domain>`: the verification email arrives.
+3. Sign-in limits are per visitor: failed tries from one phone don't block another on a different network.
+4. A photo upload works, and the picture loads.
+5. The next morning, `creavent-backups` has `db/creavent-<date>.dump`.
+
+## 6. Migrations
 
 - The API's pre-deploy command runs `prisma migrate deploy`. It runs after the build and before the new version starts.
 - A failed migration stops the deploy, and the old version keeps running.
 - Migrations are never edited after merge. Risky changes are split into two releases ([Development plan §6](development-plan.md#6-branches-pull-requests-and-deploys)).
 
-## 5. Not covered yet
+## 7. Not covered yet
 
 | Item | Brought by |
 |---|---|
-| Resend sending domain | Resend's test sender until open question E1. |
-| Domain | Open question H1, item 6.2. Until then, services use `*.onrender.com`. |
-| Restore drill | Item 6.5. The nightly backup is in place (feature 5.5). |
-| Production | Item 6.3: a second environment in `render.yaml`, with its own database and environment group. |
+| Restore drill | Item 6.5. Restore a dump into a fresh database once before launch. |
+| Supabase RLS | After the pilot. Until then the Data API is off. |
+| Production | Item 6.3: a second environment in `render.yaml`, its own database and environment groups. The pilot database is exported into it. |
+| Sentry | Listed in architecture §10, not in the code yet. |
