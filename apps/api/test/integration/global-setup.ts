@@ -10,9 +10,9 @@ declare module 'vitest' {
 }
 
 // What a Supabase database has before our migrations run: the Data API's
-// roles, which Supabase grants everything in `public` by default, and the
-// pg-boss schema, made by the worker as the migrating role.
-const SUPABASE_ROLES = `
+// roles, which Supabase grants everything in `public` by default. The pg-boss
+// schema is made below, by the worker as the migrating role.
+const SUPABASE_DEFAULTS = `
   CREATE ROLE anon NOLOGIN;
   CREATE ROLE authenticated NOLOGIN;
   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
@@ -34,9 +34,9 @@ export default async function setup(project: TestProject) {
     '-d',
     container.getDatabase(),
     '-c',
-    SUPABASE_ROLES,
+    SUPABASE_DEFAULTS,
   ]);
-  if (psql.exitCode !== 0) throw new Error(`Supabase roles: ${psql.output}`);
+  if (psql.exitCode !== 0) throw new Error(`Supabase defaults: ${psql.output}`);
   const boss = new PgBoss({ connectionString: databaseUrl });
   await boss.start();
   await boss.stop({ graceful: false });

@@ -108,6 +108,22 @@ describe('database security', () => {
       },
     );
 
+    // Until DATABASE_URL moves to creavent_api, the worker still runs as the
+    // migrating role, and pg-boss may add a table then.
+    it('can use pg-boss tables the migrating role makes later', async () => {
+      await admin.$executeRawUnsafe(
+        'CREATE TABLE pgboss.later_queue (id int PRIMARY KEY)',
+      );
+      try {
+        await api.$executeRawUnsafe(
+          'INSERT INTO pgboss.later_queue VALUES (1)',
+        );
+        await api.$executeRawUnsafe('DELETE FROM pgboss.later_queue');
+      } finally {
+        await admin.$executeRawUnsafe('DROP TABLE pgboss.later_queue');
+      }
+    });
+
     it('runs pg-boss as the API role', async () => {
       const boss = new PgBoss({ connectionString: apiUrl });
       await boss.start();

@@ -3,8 +3,10 @@
 -- 1. Row level security on every table in public, with no policies: Supabase's
 --    Data API (roles anon and authenticated) sees no rows even if it is turned
 --    on. Every new table enables it in its own migration; a test checks.
--- 2. The Data API roles lose every privilege in public, now and for tables
---    made later. They exist only on Supabase, so local and CI skip this.
+-- 2. The Data API roles lose every privilege granted to them in public, now
+--    and for tables made later. They exist only on Supabase, so local and CI
+--    skip this. (Functions keep Postgres's default EXECUTE for everyone: here
+--    only citext's.)
 -- 3. creavent_api, the role the API and worker connect as: rows only in
 --    public, read-only migration history, and the owner of the pg-boss schema.
 --    It bypasses row level security, as the server does all access checks.
@@ -87,3 +89,9 @@ BEGIN
     EXECUTE format('ALTER TYPE pgboss.%I OWNER TO creavent_api', o.typname);
   END LOOP;
 END $$;
+
+-- Until DATABASE_URL moves to creavent_api, the worker runs as this role, and
+-- anything pg-boss makes then must still be usable afterwards.
+ALTER DEFAULT PRIVILEGES IN SCHEMA pgboss GRANT ALL ON TABLES TO creavent_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA pgboss GRANT ALL ON SEQUENCES TO creavent_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA pgboss GRANT EXECUTE ON FUNCTIONS TO creavent_api;
