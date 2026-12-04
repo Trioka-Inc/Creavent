@@ -43,7 +43,7 @@ Secret values are typed into the Render and Vercel dashboards only, never commit
 
 | Key | Notes |
 |---|---|
-| `API_URL` | `https://creavent-api-pilot.onrender.com`. Read at build time too: change it, then redeploy. |
+| `API_URL` | `https://creavent-api-pilot-pq7a.onrender.com`. Read at build time too: change it, then redeploy. |
 | `REVALIDATE_SECRET` | The same value as on Render. |
 | `PROXY_SECRET` | `openssl rand -base64 32`. The same value as on Render. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Built into the page: redeploy after a change. Restrict it to the domain. |
@@ -93,7 +93,7 @@ The pilot uses the production buckets, so its files stay where the production da
 
 ## 5. Checks after the first deploy
 
-1. `https://creavent-api-pilot.onrender.com/api/health` answers, and the deploy log shows the migrations ran.
+1. `https://creavent-api-pilot-pq7a.onrender.com/api/health` answers, and the deploy log shows the migrations ran.
 2. Sign up on `https://<domain>`: the verification email arrives.
 3. Sign-in limits are per visitor: failed tries from one phone don't block another on a different network.
 4. A photo upload works, and the picture loads.
