@@ -6,9 +6,14 @@ Spec first (`docs/feature-specification.md` and the other docs in `docs/`, or `d
 
 ## Branches and pull requests
 
-- `main` is the only long-lived branch. Branch from it: `feat/<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`.
+- Two long-lived branches:
+  - `staging`: where development happens, and the default branch. It isn't deployed: it runs locally, with the R2 dev buckets (`creavent-dev-public`, `creavent-dev-private`).
+  - `main`: production. Every merge to `main` deploys the pilot (`docs/deployment.md`), so it changes only through releases and hotfixes.
+- **Work:** branch from `staging` (`feat/<name>`, `fix/<name>`, `docs/<name>`, `chore/<name>`) and open the pull request into `staging`.
+- **Release:** a pull request from `staging` into `main`, titled `release: <what it ships>`, merged with a **merge commit**, never squashed, so the two branches stay in step.
+- **Hotfix:** for an urgent production bug, branch `hotfix/<name>` from `main` and open the pull request into `main`. After it merges, merge `main` into `staging` so the fix isn't lost at the next release.
 - Every change goes through a pull request using the template: Summary, Evidence, Merge danger.
-- The PR title follows Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore: ...`). PRs are squash-merged, so the title becomes the commit on `main`.
+- The PR title follows Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`, `chore: ...`). Work and hotfix PRs are squash-merged, so the title becomes the commit.
 - **Merge only when CI is green.** The free GitHub plan can't enforce this on a private repo, so it's a team rule. The PR author merges.
 - Run Claude's code review on the branch before merging, and read the diff against the acceptance criteria.
 

@@ -226,12 +226,12 @@ A phase is done when all of these are true:
 
 ## 6. Branches, pull requests, and deploys
 
-- **Trunk-based.** `main` is the only long-lived branch. Each phase gets a short-lived branch named `feat/phase-<number>-<short-name>` (for example, `feat/phase-3-core-loop`). Fixes use `fix/<short-name>`, docs use `docs/<short-name>`.
+- **Staging and main.** Development happens on `staging`, and `main` is production; `CONTRIBUTING.md` has the release and hotfix steps (decided 2026-12-05). Each phase gets a short-lived branch named `feat/phase-<number>-<short-name>` (for example, `feat/phase-3-core-loop`). Fixes use `fix/<short-name>`, docs use `docs/<short-name>`.
 - **One phase per PR.** The PR body follows the team's PR template (summary, evidence, merge danger), links the phase's issue, and lists the features with their commits. Evidence includes phone and desktop screenshots for screen changes.
 - **Review.** Before merging, run Claude's code review on the branch, read the diff yourself against the acceptance criteria, and fix what it finds.
 - **Merge commit**, not squash, so each feature's commit stays readable on `main`.
-- **Deploys.** Merging to `main` deploys to staging automatically, with migrations in the pre-deploy step. Before launch there is no production. After launch, production deploys follow the same path, and risky migrations (dropping or renaming columns) are split into two releases: add the new shape, move the code, then remove the old shape.
-- **Local first.** Development runs locally until the team decides to deploy (decided 2026-11-13). Until staging exists, every "works on staging" check in this plan means "works on a local run from `main`".
+- **Deploys.** Merging to `main` (a release) deploys the pilot automatically, with migrations in the pre-deploy step. `staging` is not deployed: it runs locally with the R2 dev buckets. Risky migrations (dropping or renaming columns) are split into two releases: add the new shape, move the code, then remove the old shape.
+- **Local first.** Development runs locally until the team decides to deploy (decided 2026-11-13). Every "works on staging" check in this plan means "works on a local run from `staging`".
 - **Migrations are never edited after merge.** A mistake is fixed with a new migration.
 
 ## 7. Testing per feature
