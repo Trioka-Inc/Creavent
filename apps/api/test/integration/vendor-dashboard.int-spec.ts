@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { manilaInstant, manilaParts } from '@creavent/shared';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestApp, signInAs } from './app.js';
@@ -29,9 +30,10 @@ describe('the vendor dashboard', () => {
     await prisma.$disconnect();
   });
 
-  // Ends a day and a minute later, so the closing time is always after the
-  // opening time whatever the hour the tests run (data model §6.13).
-  const days = (n: number) => ({ startsAt: new Date(Date.now() + n * 86_400_000), endsAt: new Date(Date.now() + (n + 1) * 86_400_000 + 60_000) });
+  // Opens at 10 AM on the Manila day n days from now and closes at 6 PM the next, so the closing time is
+  // after the opening time whatever the hour the tests run (data model §6.13).
+  const onDay = (n: number) => manilaParts(new Date(Date.now() + n * 86_400_000)).date;
+  const days = (n: number) => ({ startsAt: manilaInstant(onDay(n), '10:00'), endsAt: manilaInstant(onDay(n + 1), '18:00') });
 
   it('shows the payment due, the applications, the next confirmed event, and events open to vendors', async () => {
     const organizer = await createOrganizer(prisma, { displayName: 'Sari-Sari Collective' });

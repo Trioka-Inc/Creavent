@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { manilaInstant, manilaParts } from '@creavent/shared';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestApp, signInAs } from './app.js';
@@ -85,7 +86,7 @@ describe('organizer dashboard', () => {
 
   it('counts what needs doing per open event, and how the slots are filled', async () => {
     const { user, profile } = await createOrganizer(prisma);
-    const eventId = await readyEvent(prisma, profile.id, { status: 'open_to_vendors', startsAt: new Date(Date.now() + 10 * 86_400_000), endsAt: new Date(Date.now() + 11 * 86_400_000 + 60_000) });
+    const eventId = await readyEvent(prisma, profile.id, { status: 'open_to_vendors', startsAt: manilaInstant(manilaParts(new Date(Date.now() + 10 * 86_400_000)).date, '10:00'), endsAt: manilaInstant(manilaParts(new Date(Date.now() + 11 * 86_400_000)).date, '18:00') });
     const parts = await eventParts(prisma, eventId);
     const base = { eventId, categoryId: parts.preloved.id, organizerUserId: user.id };
     const v = await Promise.all([0, 1, 2, 3, 4].map(() => createVendor(prisma, [parts.preloved.id])));

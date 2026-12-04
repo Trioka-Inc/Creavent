@@ -11,8 +11,8 @@ import { PublicPagesService } from './public-pages.service.js';
 // can't inflate the view counts. The named limits are the app's (PLACE_SEARCH_LIMITS), set again here, and
 // loose: a crowd on one venue Wi-Fi or carrier NAT shares an address. No day limit, so a record lasts a
 // minute at most.
-// shortcut: a caller who skips the proxies can pick its X-Forwarded-For and dodge the limit, as with sign-ins;
-// the daily caps (VIEW_CAPS) bound what they can add. Authenticate the proxy before a pilot's numbers matter.
+// Behind a web app on a public host (Vercel), the address comes from the web app's proxy, believed only with
+// PROXY_SECRET (auth/trusted-proxy.ts). The daily caps (VIEW_CAPS) bound what any one caller can add.
 @Injectable()
 class ClientThrottler extends ThrottlerGuard {
   protected async getTracker(req: { ip?: string; headers: Record<string, string | string[] | undefined> }) {

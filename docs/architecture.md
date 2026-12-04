@@ -50,7 +50,7 @@ Next.js (web)  ── /api/* rewrite ──►  NestJS (api)  ──►  Postgre
 | Job queue | pg-boss (runs on Postgres, no Redis) |
 | Email | Resend, templates in React Email |
 | Files | Cloudflare R2 through the S3 SDK, images processed with sharp |
-| Hosting | Render, Singapore region |
+| Hosting | Render, Singapore region. For the pilot (2026-12-04): the web app on Vercel (`sin1`), the database on Supabase (Singapore), the API and worker on Render ([Deployment](deployment.md)) |
 | Errors and logs | Sentry, Nest's built-in JSON logger |
 | Tests | Vitest, Testcontainers (real Postgres), Playwright |
 | CI | GitHub Actions |
@@ -108,7 +108,7 @@ Users sign up and sign in in one of two ways:
 Password accounts also need:
 
 - A **forgot password** flow: an email with a reset link that expires.
-- **Rate limits and a short lockout** on failed logins: per client IP, and per email (5 failed tries lock that email for 15 minutes, from any address; a password reset lifts the lock). The per-email lock means someone who knows an email can lock it out for 15 minutes; that is accepted for the MVP, because it is what stops guessing from many addresses. The client IP is the right-most `X-Forwarded-For` entry not added by our own proxies (the Next.js server and Render's private network), so addresses a client makes up are ignored. Check on staging that Render's proxy hops are private addresses, or the IP limit falls back to one shared bucket.
+- **Rate limits and a short lockout** on failed logins: per client IP, and per email (5 failed tries lock that email for 15 minutes, from any address; a password reset lifts the lock). The per-email lock means someone who knows an email can lock it out for 15 minutes; that is accepted for the MVP, because it is what stops guessing from many addresses. The client IP is the right-most `X-Forwarded-For` entry not added by our own proxies (the Next.js server and Render's private network), so addresses a client makes up are ignored. Check on staging that Render's proxy hops are private addresses, or the IP limit falls back to one shared bucket. When the web app runs outside Render's private network (the pilot on Vercel), its proxy (`apps/web/src/proxy.ts`) sends the visitor's address with `PROXY_SECRET`, and the API believes it only when the secret matches (`apps/api/src/auth/trusted-proxy.ts`). `AUTH_IP_LIMIT_MULTIPLIER` raises the per-IP limits for a crowd on one venue Wi-Fi or carrier NAT; the per-email lock never changes.
 - Password hashing, which Better Auth handles.
 
 There is no magic-link sign-in.
@@ -220,6 +220,7 @@ Delivery addresses and the event venue are placed with a map pin (`docs/event-sh
 | Environment | Where | Notes |
 |---|---|---|
 | Local | Docker Compose for Postgres, apps run with pnpm | R2 dev buckets, or a local S3-compatible store |
+| Pilot | Web on Vercel (`sin1`), API and worker on Render, database on Supabase (`creavent-pilot`), all in Singapore | A few testers, test payments only. Uses the production R2 buckets, so its files carry over ([Deployment](deployment.md)) |
 | Staging | Render, Singapore | Seed data. Set up before launch |
 | Production | Render, Singapore | Real users |
 

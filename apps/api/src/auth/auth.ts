@@ -181,13 +181,13 @@ export function createAuth(prisma: PrismaService, outbox: OutboxService, config:
       enabled: true,
       storage: 'memory',
       window: 60,
-      max: 100,
+      max: 100 * config.authIpLimitMultiplier,
       customRules: {
         // 5 tries from one address, then none until 5 minutes pass after the last one allowed (architecture §4.1).
-        '/sign-in/email': { window: 5 * 60, max: 5 },
-        '/sign-up/email': { window: 60 * 60, max: 10 },
-        '/request-password-reset': { window: 60 * 60, max: 5 },
-        '/send-verification-email': { window: 60 * 60, max: 5 },
+        '/sign-in/email': { window: 5 * 60, max: 5 * config.authIpLimitMultiplier },
+        '/sign-up/email': { window: 60 * 60, max: 10 * config.authIpLimitMultiplier },
+        '/request-password-reset': { window: 60 * 60, max: 5 * config.authIpLimitMultiplier },
+        '/send-verification-email': { window: 60 * 60, max: 5 * config.authIpLimitMultiplier },
       },
     },
     hooks: {
