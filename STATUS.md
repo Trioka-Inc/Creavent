@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-04. One row per piece of work. Update it in the same PR that changes the state.
+Updated: 2026-12-05. One row per piece of work. Update it in the same PR that changes the state.
 
 The MVP phases and their progress are in `docs/development-plan.md` §10. This file tracks the event shop. It was built in the prototype repo, `Trioka-Inc/creavent-prototype`: a number like "proto #13" is a pull request there.
 
@@ -26,6 +26,7 @@ The MVP phases and their progress are in `docs/development-plan.md` §10. This f
 | Multi-booth basket: one basket across a market's booths, one payment and one delivery, refunds when a booth or the delivery fails, H6 (`docs/event-shop/05-multi-booth-basket.md`) | Built (M1 to M5) on `feat/multi-booth-basket` and merged 2026-12-03 with the pickup point still open. Browser tests brought up to date and one added for a basket across two booths (they run locally, not in CI) | Decide the pickup point (05 Q1). A collection desk would be a follow-up change. Phone screenshots (05 M4) were not added to the PR | Founders: the pickup point. An existing database needs `prisma migrate deploy` (a one-way migration) |
 | Product form: Add and Edit start fresh on each visit; category asked only when a shop has more than one; compact one-screen layout with Save and add another; a menu on each product row to stop listing, list again or delete; a search on the products list (`02-flows-and-pages.md` P2) | PR open (`fix/product-form`) | Review and merge | Review, and founder approval of the spec change |
 | Pilot deployment: web on Vercel, API and worker on Render, Supabase `creavent-pilot`, production R2 buckets; the API believes the visitor address only with `PROXY_SECRET`, and `AUTH_IP_LIMIT_MULTIPLIER` for shared networks (`docs/deployment.md`) | PR open (`feat/pilot-deploy`) | Review and merge, then the one-time setup | The domain |
+| Database security: row level security on every table in `public`, nothing for Supabase's Data API roles, and the API and worker on their own `creavent_api` role (rows only, owner of the pg-boss schema); the nightly backup dumps only our schemas (`docs/deployment.md` §6) | PR open (`feat/db-rls-lockdown`) | Review and merge, release, then give the app its role (`docs/deployment.md` §6, Database roles) | A person: the role's password and the Render settings, by hand |
 | Delivery: Maxim business channel | Not asked | Ask Maxim: business delivery service and MaximMerchant in Davao | Founders |
 | Delivery: GrabExpress Davao access | Not asked | Ask Grab for Davao City production access | Founders |
 | Payments | Test mode only | Live payments only after legal advice | Lawyer |

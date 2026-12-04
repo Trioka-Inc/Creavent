@@ -39,12 +39,16 @@ export function createR2BackupStore(): BackupStore {
 // Custom format is compressed and restores with pg_restore into a fresh
 // database (the restore drill, development plan 6.5). The password goes to
 // pg_dump through PGPASSWORD, never on the command line, where the process
-// list and error messages would show it.
+// list and error messages would show it. Only our schemas and the extension
+// they use: the API role can't read Supabase's own (auth, storage, vault).
 export function pgDumpCommand(databaseUrl: string) {
   const url = new URL(databaseUrl);
   const password = decodeURIComponent(url.password);
   url.password = '';
-  return { args: ['--format=custom', '--no-owner', '--no-acl', `--dbname=${url.toString()}`], password };
+  return {
+    args: ['--format=custom', '--no-owner', '--no-acl', '--schema=public', '--schema=pgboss', '--extension=citext', `--dbname=${url.toString()}`],
+    password,
+  };
 }
 
 // pg_dump must match the database's major version (17). The worker's Docker
