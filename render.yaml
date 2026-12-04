@@ -20,7 +20,9 @@ projects:
             runtime: node
             region: singapore
             plan: starter
-            buildCommand: pnpm install --frozen-lockfile && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
+            # NODE_ENV=production makes pnpm skip devDependencies (prisma, the
+            # Nest CLI), which the build and the pre-deploy migration need.
+            buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter @creavent/api exec prisma generate && pnpm --filter "@creavent/api..." run build
             # A failed migration stops the deploy (architecture §5.3).
             preDeployCommand: pnpm --filter @creavent/api exec prisma migrate deploy
             startCommand: pnpm --filter @creavent/api run start:prod
