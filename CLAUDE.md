@@ -11,7 +11,7 @@ Creavent is a web platform that brings vendor-based community events together. R
 The **event shop** (built in the prototype repo `Trioka-Inc/creavent-prototype`, phases B1 to B8, brought in on `feat/event-shop`): shoppers browse a market online and order from booths during the market, the vendor accepts, the shopper pays (Maya, test mode only), and delivery is booked (staff in Maxim, or the test courier). It also adds slot price privacy. Its spec and canonical names (tables, statuses, config) are in `docs/event-shop/`, starting with `00-overview.md`; it changes the rest of `docs/` where it says so.
 
 - **Current state:** `STATUS.md`.
-- **Branches and PRs:** `CONTRIBUTING.md`.
+- **Branches and PRs:** `CONTRIBUTING.md`. Work branches from `staging` and merges into it; `main` is production and changes only through releases and hotfixes.
 
 ---
 

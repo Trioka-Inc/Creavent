@@ -2,7 +2,7 @@
 
 **Status:** The pilot setup (decided 2026-12-04). A few testers, test payments only. Production is added before launch. The background is in [Architecture §9](architecture.md#9-environments-deploys-and-backups).
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## 1. The pilot
 
@@ -20,7 +20,7 @@ How they connect:
 - **Browser to API:** the browser only talks to the web app. Its `/api/*` rewrite forwards to `API_URL`, the Render API's public address, so login cookies stay on one site ([Architecture §4.3](architecture.md#43-sessions)).
 - **The visitor's address:** requests reach the API from Vercel's public addresses, not Render's private network. The web app's proxy (`apps/web/src/proxy.ts`) sends the visitor's address and `PROXY_SECRET`; the API believes the address only when the secret matches (`apps/api/src/auth/trusted-proxy.ts`). Without the secret, every visitor would share one sign-in limit, and market views would count as one visitor.
 - **API and worker to database:** `DATABASE_URL`, the Supabase **session pooler** address (Supabase Dashboard, Connect, Session pooler). Not the direct address (IPv6 only, which Render can't reach) and not the transaction pooler (port 6543), which breaks pg-boss and migrations.
-- **Deploys:** a merge to `main` deploys the API and worker on Render and the web app on Vercel. Render's build filters skip changes outside the API and `packages/shared`, and Markdown changes never trigger a build.
+- **Deploys:** a merge to `main` (a release from `staging`, or a hotfix, `CONTRIBUTING.md`) deploys the API and worker on Render and the web app on Vercel. Render's build filters skip changes outside the API and `packages/shared`, and Markdown changes never trigger a build. Vercel builds `main` only (`git.deploymentEnabled` in `apps/web/vercel.json`): no previews, because a preview would run unreleased code against the pilot's API and database.
 
 ## 2. One-time setup
 
