@@ -48,12 +48,17 @@ Secret values are typed into the Render and Vercel dashboards only, never commit
 | `PROXY_SECRET` | `openssl rand -base64 32`. The same value as on Render. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Built into the page: redeploy after a change. Restrict it to the domain. |
 
+**Render, `creavent-pilot-migration-secrets` (API only)**
+
+| Key | Notes |
+|---|---|
+| `MIGRATION_DATABASE_URL` | The session pooler address as `postgres`. Only the pre-deploy migration sees it: the API starts without it, and the worker never loads this group. |
+
 **Render, `creavent-pilot-secrets` (API and worker)**
 
 | Key | Notes |
 |---|---|
 | `DATABASE_URL` | The Supabase session pooler address as `creavent_api` (user `creavent_api.<project ref>`), with its password. |
-| `MIGRATION_DATABASE_URL` | The same address as `postgres`. Only the pre-deploy migration uses it. |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32`. |
 | `WEB_URL` | `https://<domain>`. Email links and Google's redirect use it. |
 | `PROXY_SECRET`, `REVALIDATE_SECRET` | The same values as on Vercel. |
@@ -118,7 +123,7 @@ Migration `20261205090000_rls_and_api_role` sets them up:
 The migration makes `creavent_api` without a password, so it can't sign in until it gets one. Once per database, after the deploy that runs the migration:
 
 1. In Supabase, SQL Editor, run `ALTER ROLE creavent_api LOGIN PASSWORD '<password>';` with a password from `openssl rand -hex 32`. Keep it in the password manager, not in the repo.
-2. In `creavent-pilot-secrets` on Render, add `MIGRATION_DATABASE_URL` with the current `DATABASE_URL` value (the `postgres` one).
+2. In `creavent-pilot-migration-secrets` on Render (made by the Blueprint), add `MIGRATION_DATABASE_URL` with the current `DATABASE_URL` value (the `postgres` one).
 3. Change `DATABASE_URL` to the same session pooler address with user `creavent_api.<project ref>` and the new password. Saving redeploys the API and worker.
 4. Check: sign in, open a market, and see the worker log start with no errors. The next morning, the backup file is in `creavent-backups`.
 
