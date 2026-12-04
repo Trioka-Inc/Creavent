@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { manilaInstant, manilaParts } from '@creavent/shared';
 import type { App } from 'supertest/types.js';
 import type { PrismaClient } from '../../src/generated/prisma/client.js';
 import { createTestApp, signInAs } from './app.js';
@@ -99,8 +100,10 @@ describe('assigning slots', () => {
   });
 
   it('never sets a deadline after the event starts', async () => {
-    const startsAt = new Date(Date.now() + 2 * 3_600_000);
-    const s = await setup({ startsAt, endsAt: new Date(startsAt.getTime() + 86_400_000 + 60_000) });
+    // On the hour, 1 to 2 hours away, and closing at 11:59 PM the next Manila day: later in the day than any
+    // opening hour, whatever the hour the tests run (data model §6.13).
+    const startsAt = new Date(Math.floor((Date.now() + 2 * 3_600_000) / 3_600_000) * 3_600_000);
+    const s = await setup({ startsAt, endsAt: manilaInstant(manilaParts(new Date(startsAt.getTime() + 86_400_000)).date, '23:59') });
 
     await assign(s, s.slots[0].id);
 
