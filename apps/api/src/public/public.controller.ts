@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { normalizeIp, SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { listingQuerySchema, listingSchema, marketViewSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicSitemapSchema, publicVendorPageSchema } from '@creavent/shared';
+import { listingQuerySchema, listingSchema, marketViewSchema, pastEventsQuerySchema, pastEventsSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicSitemapSchema, publicVendorPageSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { clientIp } from '../auth/client-ip.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
@@ -35,6 +35,13 @@ export class PublicController {
   @ResponseSchema(listingSchema)
   listing(@Query({ schema: listingQuerySchema }) query: z.output<typeof listingQuerySchema>) {
     return this.pages.listing(query);
+  }
+
+  // Past events for a landing page with nothing coming up (docs/seo-plan.md, PR 2).
+  @Get('past-events')
+  @ResponseSchema(pastEventsSchema)
+  pastEvents(@Query({ schema: pastEventsQuerySchema }) query: z.output<typeof pastEventsQuerySchema>) {
+    return this.pages.pastEvents(query.type);
   }
 
   @Get('events/:slug')

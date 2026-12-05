@@ -65,6 +65,7 @@ describe('the public event page', () => {
     expect(res.body.page.event).toMatchObject({
       slug,
       typeName: 'Flea market',
+      typeSlug: 'flea-market',
       status: 'announced',
       startDate: '2027-01-15',
       endDate: '2027-01-17',

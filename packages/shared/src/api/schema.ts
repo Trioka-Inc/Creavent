@@ -1828,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/past-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_pastEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/events/{slug}": {
         parameters: {
             query?: never;
@@ -9914,6 +9930,7 @@ export interface operations {
                             slug: string;
                             name: string;
                             typeName: string;
+                            typeSlug: string;
                             /** @enum {string} */
                             status: "draft" | "open_to_vendors" | "announced" | "completed" | "canceled";
                             startDate: string | null;
@@ -17112,6 +17129,7 @@ export interface operations {
                             slug: string;
                             name: string;
                             typeName: string;
+                            typeSlug: string;
                             startDate: string | null;
                             endDate: string | null;
                             opensAt: string | null;
@@ -17137,6 +17155,65 @@ export interface operations {
                             count: number;
                         }[];
                         openToVendors: number;
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_pastEvents: {
+        parameters: {
+            query?: {
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tags: string[];
+                        events: {
+                            slug: string;
+                            name: string;
+                            typeName: string;
+                            typeSlug: string;
+                            startDate: string | null;
+                            endDate: string | null;
+                            opensAt: string | null;
+                            closesAt: string | null;
+                            venueName: string | null;
+                            city: string | null;
+                            coverUrl: string | null;
+                            organizer: {
+                                displayName: string;
+                                approved: boolean;
+                            };
+                            isPopup: boolean;
+                            shopOnline: boolean;
+                        }[];
                     };
                 };
             };
@@ -17186,6 +17263,7 @@ export interface operations {
                                 slug: string;
                                 name: string;
                                 typeName: string;
+                                typeSlug: string;
                                 /** @enum {string} */
                                 status: "draft" | "open_to_vendors" | "announced" | "completed" | "canceled";
                                 startDate: string | null;
@@ -17421,6 +17499,7 @@ export interface operations {
                             slug: string;
                             name: string;
                             typeName: string;
+                            typeSlug: string;
                             startDate: string | null;
                             endDate: string | null;
                             opensAt: string | null;
@@ -17554,6 +17633,7 @@ export interface operations {
                                 slug: string;
                                 name: string;
                                 typeName: string;
+                                typeSlug: string;
                                 startDate: string | null;
                                 endDate: string | null;
                                 opensAt: string | null;
