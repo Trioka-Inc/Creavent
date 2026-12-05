@@ -451,7 +451,7 @@ function SellBand({ count }: { count: number }) {
           </ul>
           <div className="mt-auto pt-2">
             <Button asChild variant="secondary" className="max-md:w-full">
-              <Link href="/signup?as=organizer">Run an event on Creavent</Link>
+              <Link href="/for-organizers">Run an event on Creavent</Link>
             </Button>
           </div>
         </div>

@@ -77,7 +77,7 @@ Admin
   - List groups events as This weekend, Next weekend, and Later (a slow-scrolling row of cards and a link to the calendar). City and date are menus beside the type chips.
   - Calendar is a month grid with today marked, events shown in each day, and a panel that lists the selected day's events. On phones it is a compact month with dots on event days, and the selected day's events are listed below.
 - **"Next 7 days" strip** beside the page title: the next 7 days with today marked, a mark on days that have announced events, and a link to the calendar.
-- **"Sell at these events"** link to sign up, showing how many events are open to vendors. Signed-out visitors see the number only. For a signed-in vendor the link goes to `/vendor/events`.
+- **"Selling or running an event?"** panel: a "For vendors and exhibitors" card with the **"Sell at these events"** link and how many events are open to vendors, and a "For organizers" card with the "Run an event on Creavent" link. Signed-out visitors see the number only, and the links go to `/for-vendors` and `/for-organizers`, which have their own sign-up buttons. For a signed-in vendor "Sell at these events" goes to `/vendor/events`.
 - Each card: cover, name, event type tag, date (or date range and number of days for a multi-day event), venue and city, organizer name with the "Approved by Creavent" badge. A pop-up's card shows the host's shop name with the badge instead, and search matches the shop name (spec §4.7).
 - Links to event pages and organizer pages.
 

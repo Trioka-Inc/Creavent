@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import { useMe } from "@/lib/queries"
 
-// "Sell at these events" (spec §7.3): sign up as a vendor, or Browse events
+// "Sell at these events" (spec §7.3): Why sell through Creavent, or Browse events
 // for someone who already sells. The one ember button on the listing.
 const noSubscribe = () => () => {}
 
@@ -18,7 +18,7 @@ export function SellLink() {
   const vendor = hydrated && me.data?.roles.some((r) => r.role === "vendor")
   return (
     <Button asChild variant="brand" className="max-md:w-full">
-      <Link href={vendor ? "/vendor/events" : "/signup?as=vendor"}>Sell at these events</Link>
+      <Link href={vendor ? "/vendor/events" : "/for-vendors"}>Sell at these events</Link>
     </Button>
   )
 }
