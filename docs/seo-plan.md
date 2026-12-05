@@ -57,7 +57,7 @@ Each item is one branch from `feat/seo` and one PR into it (section 4), built te
 No visible change except the share image. No mockup needed.
 
 1. Set `metadataBase` from the site address, and a canonical URL on every public page. Filtered listing addresses point to the plain listing (or to a landing page once those exist).
-2. Add `robots.txt` (`app/robots.ts`). Allow the public pages. Block `/vendor`, `/organizer`, `/admin`, `/account`, `/onboarding`, `/orders`, `/dev`, `/internal`, the shop, and the sign-in pages. Point to the sitemap.
+2. Add `robots.txt` (`app/robots.ts`). Allow the public pages. Block `/vendor`, `/organizer`, `/admin`, `/account`, `/onboarding`, `/orders`, `/dev`, `/internal`, and the sign-in pages. Leave the shop crawlable, so search engines see its noindex. Point to the sitemap.
 3. Add `sitemap.xml` (`app/sitemap.ts`). It covers the listing, static pages, and every public event, organizer, and vendor page, with the date it last changed. This needs a small public API endpoint that lists slugs and update dates.
 4. Add structured data:
    - **Event** on event pages: name, start and end with the +08:00 offset, `eventStatus` (scheduled or canceled), `eventAttendanceMode` offline, `location` (venue, address, the event's own city and province, PH), image, description, and `organizer` (organizer or pop-up host, with its Creavent page). This is what puts markets in Google's event results.
