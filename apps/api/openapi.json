@@ -57636,6 +57636,93 @@
                       ],
                       "additionalProperties": false
                     },
+                    "upcoming": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "typeName": {
+                            "type": "string"
+                          },
+                          "typeSlug": {
+                            "type": "string"
+                          },
+                          "startDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "opensAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "closesAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "venueName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "coverUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "organizer": {
+                            "type": "object",
+                            "properties": {
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "approved": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "displayName",
+                              "approved"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "isPopup": {
+                            "type": "boolean"
+                          },
+                          "shopOnline": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "typeName",
+                          "typeSlug",
+                          "startDate",
+                          "endDate",
+                          "opensAt",
+                          "closesAt",
+                          "venueName",
+                          "city",
+                          "coverUrl",
+                          "organizer",
+                          "isPopup",
+                          "shopOnline"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "sold": {
                       "type": "array",
                       "items": {
@@ -57756,6 +57843,7 @@
                     "tags",
                     "vendor",
                     "next",
+                    "upcoming",
                     "sold",
                     "catalog"
                   ],

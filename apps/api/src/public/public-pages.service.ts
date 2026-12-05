@@ -255,6 +255,10 @@ export class PublicPagesService {
         eventsSoldAt: sold.length,
       },
       next: next ? { event: this.card(next.event), slotLabel: next.slotLabel } : null,
+      upcoming: sold
+        .filter((s) => s.upcoming)
+        .reverse()
+        .map((s) => this.card(s.event)),
       sold: sold.map((s) => ({
         ...profileEvent(s.event),
         organizerName: s.event.organizerProfile?.displayName ?? v.shopName,

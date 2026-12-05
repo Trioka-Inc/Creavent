@@ -17650,6 +17650,25 @@ export interface operations {
                             };
                             slotLabel: string | null;
                         } | null;
+                        upcoming: {
+                            slug: string;
+                            name: string;
+                            typeName: string;
+                            typeSlug: string;
+                            startDate: string | null;
+                            endDate: string | null;
+                            opensAt: string | null;
+                            closesAt: string | null;
+                            venueName: string | null;
+                            city: string | null;
+                            coverUrl: string | null;
+                            organizer: {
+                                displayName: string;
+                                approved: boolean;
+                            };
+                            isPopup: boolean;
+                            shopOnline: boolean;
+                        }[];
                         sold: {
                             slug: string;
                             name: string;

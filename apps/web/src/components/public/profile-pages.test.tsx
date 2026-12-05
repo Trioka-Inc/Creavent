@@ -136,6 +136,7 @@ const vendorPage = (overrides: Partial<PublicVendorPage> = {}): PublicVendorPage
       upcoming: false,
     },
   ],
+  upcoming: [],
   catalog: [],
   ...overrides,
 })
