@@ -27,6 +27,8 @@ describe("sitemap.xml", () => {
       { url: "https://creavent.test/bazaars" },
       { url: "https://creavent.test/pop-ups" },
       { url: "https://creavent.test/this-weekend" },
+      { url: "https://creavent.test/for-vendors" },
+      { url: "https://creavent.test/for-organizers" },
       { url: "https://creavent.test/approved" },
       { url: "https://creavent.test/terms" },
       { url: "https://creavent.test/privacy" },

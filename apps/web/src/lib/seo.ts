@@ -104,3 +104,12 @@ export function siteJsonLd() {
     { "@context": "https://schema.org", "@type": "WebSite", name: "Creavent", url, description: BRAND_LINE },
   ]
 }
+
+// The questions a page answers, as shown on it (/for-vendors, /for-organizers).
+export function faqJsonLd(items: { q: string; a: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })),
+  }
+}

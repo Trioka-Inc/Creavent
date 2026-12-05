@@ -481,7 +481,7 @@ export function ListingView({ listing, query: params, shopToday }: { listing: Li
       <Container>
         <section className="flex flex-col gap-6 pt-6 pb-5 md:flex-row md:flex-wrap md:items-end md:gap-x-16 md:gap-y-8 md:pt-14 md:pb-8">
           <div className="flex min-w-0 flex-col gap-3 md:flex-[999_1_520px] md:gap-4">
-            <h1 className="max-w-[680px] animate-rise text-display text-balance">Markets, bazaars and pop-ups in Davao</h1>
+            <h1 className="max-w-[680px] animate-rise text-display text-balance">Markets, bazaars and pop-ups</h1>
             <p className="max-w-[560px] animate-rise text-muted [--cv-delay:60ms] md:text-body-lg">See what&apos;s on and who&apos;s selling. Every organizer here is approved by Creavent.</p>
             <form
               role="search"

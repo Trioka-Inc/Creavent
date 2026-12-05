@@ -8,7 +8,10 @@ import { generateMetadata as boothMetadata } from "./events/[slug]/shop/[vendorS
 import { generateMetadata as shopMetadata } from "./events/[slug]/shop/page"
 import { generateMetadata as organizerMetadata } from "./organizers/[slug]/page"
 import { generateMetadata as homeMetadata } from "./page"
+import { DEFAULT_OG_IMAGE } from "@/lib/seo"
 import { metadata as approvedMetadata } from "./approved/page"
+import { metadata as forOrganizersMetadata } from "./for-organizers/page"
+import { metadata as forVendorsMetadata } from "./for-vendors/page"
 import { metadata as privacyMetadata } from "./privacy/page"
 import { metadata as supportMetadata } from "./support/page"
 import { metadata as termsMetadata } from "./terms/page"
@@ -126,7 +129,15 @@ describe("listing and static page metadata", () => {
     expect((await home({})).alternates?.canonical).toBe("/")
     expect((await home({ type: "bazaar", city: "Davao City" })).alternates?.canonical).toBe("/")
     expect((await home({ when: "weekend", view: "calendar" })).alternates?.canonical).toBe("/")
-    expect((await home({ type: "flea-market" })).title).toBe("Creavent · Markets, bazaars and pop-ups in Davao")
+  })
+
+  // Place-neutral (docs/seo-plan.md, PR 3): Creavent is not for Davao only.
+  it("titles the home page without a city", async () => {
+    const m = await home({ type: "flea-market" })
+
+    expect(m.title).toBe("Creavent · Markets, bazaars and pop-ups")
+    expect(m.description).toBe("Find flea markets, bazaars and pop-ups, and who's selling. Vendor and exhibitor management for organizers.")
+    expect(m.openGraph).toMatchObject({ title: "Markets, bazaars and pop-ups" })
   })
 
   it("gives each static page its own address", () => {
@@ -134,5 +145,38 @@ describe("listing and static page metadata", () => {
     expect(termsMetadata.alternates?.canonical).toBe("/terms")
     expect(privacyMetadata.alternates?.canonical).toBe("/privacy")
     expect(supportMetadata.alternates?.canonical).toBe("/support")
+  })
+})
+
+// docs/seo-plan.md, PR 3: place-neutral titles and descriptions.
+describe("vendor and organizer page metadata", () => {
+  it("describes /for-vendors at its own address", () => {
+    expect(forVendorsMetadata).toEqual({
+      title: "Find markets to sell at · Creavent for vendors",
+      description: "See flea markets, bazaars and pop-ups looking for vendors, apply with one shop profile, and pay for your slot. Free for founding users.",
+      alternates: { canonical: "/for-vendors" },
+      openGraph: {
+        title: "Find markets to sell at",
+        description: "See flea markets, bazaars and pop-ups looking for vendors, apply with one shop profile, and pay for your slot. Free for founding users.",
+        siteName: "Creavent",
+        type: "website",
+        images: [DEFAULT_OG_IMAGE],
+      },
+    })
+  })
+
+  it("describes /for-organizers at its own address", () => {
+    expect(forOrganizersMetadata).toEqual({
+      title: "Run your market from your phone · Creavent for organizers",
+      description: "Take vendor applications, review documents, assign slots and track payments for your flea market, bazaar or pop-up. Then share one link.",
+      alternates: { canonical: "/for-organizers" },
+      openGraph: {
+        title: "Run your market from your phone",
+        description: "Take vendor applications, review documents, assign slots and track payments for your flea market, bazaar or pop-up. Then share one link.",
+        siteName: "Creavent",
+        type: "website",
+        images: [DEFAULT_OG_IMAGE],
+      },
+    })
   })
 })
