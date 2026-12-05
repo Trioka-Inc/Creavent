@@ -41,8 +41,8 @@ export async function createUser(
   // Current agreements, so the user isn't sent to /account/legal.
   await prisma.legalAcceptance.createMany({
     data: [
-      { userId: user.id, document: 'terms', version: '2026-11-12' },
-      { userId: user.id, document: 'privacy', version: '2026-11-12' },
+      { userId: user.id, document: 'terms', version: '2026-12-05' },
+      { userId: user.id, document: 'privacy', version: '2026-12-05' },
     ],
   });
   return user;

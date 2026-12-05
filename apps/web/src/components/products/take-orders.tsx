@@ -15,7 +15,6 @@ import { productsKey } from "./queries"
 
 // "Take orders online" (docs/event-shop/02-flows-and-pages.md P2, 00 §4).
 // Turning it on is accepting the Vendor Terms; off stops new orders only.
-// The terms line is a draft for the lawyer (04 §5 Q17).
 export function TakeOrdersPanel({ catalog }: { catalog: VendorProducts }) {
   const queryClient = useQueryClient()
   const on = catalog.ordersEnabledAt !== null
@@ -77,7 +76,7 @@ export function TakeOrdersPanel({ catalog }: { catalog: VendorProducts }) {
             <Checkbox id={termsId} checked={accepted} onCheckedChange={(v) => (setAccepted(v === true), setError(null))} aria-invalid={Boolean(error)} className="mt-0.5" />
             <label htmlFor={termsId} className="text-body">
               I accept the{" "}
-              <Link href="/terms" target="_blank" className="underline">
+              <Link href="/terms#vendor-terms" target="_blank" className="underline">
                 Vendor Terms
               </Link>
               , and use a buyer&apos;s number only for their order.

@@ -125,8 +125,8 @@ function photo(images: SeedImage[], name: string) {
   return found;
 }
 const hash = await hashPassword(password);
-const terms = process.env.TERMS_VERSION ?? '2026-11-12';
-const privacy = process.env.PRIVACY_VERSION ?? '2026-11-12';
+const terms = process.env.TERMS_VERSION ?? '2026-12-05';
+const privacy = process.env.PRIVACY_VERSION ?? '2026-12-05';
 
 // Stores a demo picture and its file row, and returns the file's id. Seeding
 // again overwrites the same object and keeps the same row.
