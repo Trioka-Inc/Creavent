@@ -96,6 +96,7 @@ Mockup screens 1, 3, and 4.
 3. `/for-organizers`: take vendor applications, review documents, assign slots, track payments, get approved by Creavent, and share one link. FAQ. A contact line with `hello@creavent.app`.
 4. FAQ structured data (shown as normal text on the page; Google rarely shows FAQ rich results now, but the questions match how people search).
 5. Footer links to both pages.
+6. Footer text: replace "Davao City, Philippines" with "Created by Troika, Inc." (decided 2026-12-06).
 
 Tests: the home title without "in Davao"; headings, buttons and their links, and the FAQ questions; `/for-vendors` signed out shows the count and no event details; `/for-vendors` signed in as a vendor shows the cards with their links.
 
@@ -103,7 +104,7 @@ Tests: the home title without "in Davao"; headings, buttons and their links, and
 
 Mockup screen 6.
 
-1. A "What to expect" section from existing data, placed inside the existing event page layout: categories of vendors and how many, opening hours per day, ingress info, directions, whether the market has an online shop. Open item: showing ingress info publicly needs a yes (today only vendors with a slot see it).
+1. A "What to expect" section from existing data, placed inside the existing event page layout: categories of vendors and how many, opening hours per day, directions, whether the market has an online shop. Vendor entry (ingress) info stays private to vendors with a slot, so it isn't shown here (decided 2026-12-06).
 2. The ended state is a variant of the same page: an ended banner ("This market has ended") and, in place, the organizer's next upcoming events (or the host's, for a pop-up), with a link to the matching landing page.
 
 Tests: the section with full and with sparse data; the ended state with and without upcoming events.
@@ -158,5 +159,11 @@ Record a baseline the week PR 1 goes live.
 
 1. **Order.** Decided 2026-12-05: PR 1, then PRs 2 to 4, one at a time.
 2. **Where this fits** in `docs/development-plan.md`: inside Phase 7 (launch readiness), or as its own phase.
-3. **[confirm] items in the mockups:** vendor and organizer pricing FAQ copy, the "Sell online during the market" Coming soon badge, the local details in the flea market intro, and ingress shown publicly. Needed before PRs 2 to 4.
-4. **Footer text "Davao City, Philippines"** on every page: make it place-neutral (remove it, or "Philippines").
+
+### Decided 2026-12-06
+
+- **Pricing FAQ copy** for vendors and organizers: "Creavent is free for founding users." A revenue model comes later. Vendors still pay organizers for their slot, outside Creavent.
+- **"Sell online during the market"** keeps a "Coming soon" badge until real payments go live. The focus now is event listing and management for organizers, and applications for vendors. Announced events stay visible to everyone.
+- **Flea market intro** uses general wording: "Most run on weekends, from late afternoon into the night. Bring cash and e-wallets (GCash or Maya), a tote bag, and time to look around."
+- **Vendor entry (ingress) info** stays private to vendors with a slot, so "What to expect" leaves it out (PR 4).
+- **Footer text** "Davao City, Philippines" is replaced with "Created by Troika, Inc." in PR 3.
