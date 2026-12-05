@@ -1,0 +1,194 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="brand.css">
+<style>
+  body { width: 1080px; }
+  .page { width: 1080px; height: 1920px; }
+  .page > div, .page > svg { position: absolute; }
+  #wipe { background: var(--ink); }
+  .sq { border-style: solid; }
+  .ring { border: 6px solid var(--brand); }
+  .line { left: 0; width: 1080px; text-align: center; overflow: hidden; padding: 6px 0 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }
+  .line span { display: inline-block; }
+</style>
+<body>
+<div class="page">
+  <div id="wipe"></div>
+  <svg id="string" width="1080" height="1920" style="inset:0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path pathLength="1" stroke-dasharray="1"/></svg>
+  <div id="ring" class="ring"></div>
+  <div id="squares" style="inset:0"></div>
+  <div id="lines" style="inset:0"></div>
+</div>
+<script>
+// "Market grid" intro, 12 seconds at 120 BPM. The nine squares of the logo stay on
+// screen and rearrange on the beat. Cue times here must match audio.mjs.
+// Every frame is a pure function of time, so renders are repeatable.
+const clamp = (x) => Math.min(1, Math.max(0, x))
+const prog = (t, start, dur) => clamp((t - start) / dur)
+const out = (x) => 1 - Math.pow(1 - x, 4)
+const back = (x) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2) // slight overshoot
+const mix = (a, b, p) => a + (b - a) * p
+
+const EMBER = 4, OUTLINE = 8
+const sq = (x, y, w, h = w, extra = {}) => ({ x, y, w, h, r: 0, o: 1, ...extra })
+
+// Formations: nine states, in the logo's reading order.
+const logo = (cx, cy, size) => {
+  const gap = size * 0.08, c = (size - 2 * gap) / 3
+  return [...Array(9)].map((_, i) => sq(cx + ((i % 3) - 1) * (c + gap), cy + (Math.floor(i / 3) - 1) * (c + gap), c))
+}
+const stall = (n) => sq(225 + n * 210, 590, 180, 150)
+const front = (n) => sq(204 + n * 168, 820, 138, 150)
+const markets = [stall(0), stall(1), stall(2), front(0), front(2), front(1), front(3), front(4), stall(3)]
+
+const hang = (k) => 560 + 190 * (1 - ((k - 4) / 4) ** 2)
+const flagOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8] // square i hangs at position i, so the ember sits lowest
+const bazaars = flagOrder.map((k) => sq(130 + k * 102.5, hang(k) + 54, k === 4 ? 96 : 68, k === 4 ? 96 : 68, { r: 45 }))
+
+const popups = [sq(220, 560, 120), sq(420, 495, 58), sq(800, 540, 92), sq(210, 790, 66), sq(540, 720, 270),
+  sq(884, 765, 150), sq(340, 920, 82), sq(704, 945, 98), sq(872, 975, 72)]
+const huddle = popups.map(() => sq(540, 720, 40))
+
+const rows = [...Array(9)].map((_, i) => sq(540 + ((i % 3) - 1) * 82, 540 + Math.floor(i / 3) * 330, 66))
+const finale = logo(540, 650, 340)
+const home = logo(540, 760, 400)
+
+// Fly-in: eight squares land every eighth of a second, then the ember lands on the beat at 1.5.
+const landing = [0, 1, 2, 5, 8, 7, 6, 3]
+const scatter = [[-90, 420], [540, 160], [1170, 430], [-110, 760], [540, 760], [1180, 800], [-80, 1180], [520, 1420], [1160, 1150]]
+
+const tracks = [...Array(9)].map((_, i) => {
+  const keys = []
+  const to = (start, dur, state, ease = out) => keys.push({ start, dur, state, ease })
+  let first
+  if (i === EMBER) {
+    first = { ...home[i], w: home[i].w * 3.2, h: home[i].h * 3.2, o: 0 }
+    to(1.28, 0.22, home[i], (x) => x * x * x)
+  } else {
+    const n = landing.indexOf(i)
+    first = sq(scatter[i][0], scatter[i][1], 60, 60, { r: i % 2 ? 140 : -140, o: 0 })
+    to(0.25 + n * 0.125 - 0.4, 0.4, home[i], back)
+  }
+  to(1.86 + i * 0.012, 0.34, markets[i])
+  to(2.86 + i * 0.012, 0.34, bazaars[i], back)
+  to(3.82, 0.16, huddle[i])
+  to(3.98 + (i === EMBER ? 0 : (i % 5) * 0.025), 0.38, popups[i], back)
+  const row = Math.floor(i / 3)
+  to(4.84 + i * 0.012, 0.36, { ...rows[i], o: row === 0 ? 1 : 0.16 })
+  if (row) to(5 + row - 0.04, 0.3, rows[i], back)
+  to(7.7 + (8 - i) * 0.015, 0.34, finale[i], back)
+  return { first, keys }
+})
+
+const stateAt = ({ first, keys }, t) => keys.reduce((s, k) => {
+  const x = prog(t, k.start, k.dur)
+  if (!x) return s
+  const p = k.ease(x)
+  const next = {}
+  for (const key in s) next[key] = mix(s[key], k.state[key], key === "o" ? clamp(p) : p)
+  return next
+}, first)
+
+// Text: [text, in, out, centre y, size, tone]
+const texts = [
+  ["creavent", 1.6, 1.84, 1130, 156, "ink", 600],
+  ["Markets.", 2.0, 2.86, 1200, 190, "light"],
+  ["Bazaars.", 3.0, 3.84, 1200, 190, "light"],
+  ["Pop-ups.", 4.0, 4.84, 1260, 190, "light"],
+  ["Run them.", 5.0, 7.66, 690, 128, "ink"],
+  ["Sell at them.", 6.0, 7.69, 1020, 128, "ink"],
+  ["Visit them.", 7.0, 7.72, 1350, 128, "ink"],
+  ["creavent", 8.45, null, 970, 164, "ink", 600],
+  ["All in one place.", 9.0, null, 1140, 76, "muted", 500],
+  ["creavent.app", 9.5, null, 1330, 52, "button", 600],
+]
+const tone = { ink: "var(--ink)", light: "#fff", muted: "var(--muted)", button: "#fff" }
+const lines = document.getElementById("lines")
+for (const [text, , , y, size, color, weight] of texts) {
+  const el = document.createElement("div")
+  el.className = "line"
+  el.style.cssText = `position:absolute;top:${y - size * 0.7}px;font-size:${size}px;color:${tone[color]};${weight ? `font-weight:${weight};` : ""}`
+  el.innerHTML = color === "button"
+    ? `<span style="background:var(--brand);border-radius:16px;padding:28px 54px;letter-spacing:-0.01em">${text}</span>`
+    : `<span>${text}</span>`
+  lines.append(el)
+}
+
+const squares = document.getElementById("squares")
+squares.innerHTML = [...Array(9)].map(() => `<div class="sq" style="position:absolute"></div>`).join("")
+
+// Screen wipes grow from the ember: [start, dark after]
+const wipe = document.getElementById("wipe")
+const ring = document.getElementById("ring")
+const page = document.querySelector(".page")
+const string = document.querySelector("#string path")
+string.setAttribute("d", `M${[...Array(41)].map((_, n) => { const k = n / 5; return `${130 + k * 102.5} ${hang(k)}` }).join("L")}`)
+
+const box = (el, cx, cy, w, h) => Object.assign(el.style, { left: `${cx - w / 2}px`, top: `${cy - h / 2}px`, width: `${w}px`, height: `${h}px` })
+
+window.render = (t) => {
+  // Background: light, dark from 2.0, light again from 5.0.
+  const dark = t >= 1.84 && t < 4.84
+  const grow = dark ? out(prog(t, 1.84, 0.34)) : t >= 4.84 ? out(prog(t, 4.84, 0.34)) : 0
+  page.style.background = t < 2.18 ? "var(--canvas)" : t < 4.84 ? "var(--ink)" : t < 5.18 ? "var(--ink)" : "var(--canvas)"
+  const wiping = (t >= 1.84 && t < 2.18) || (t >= 4.84 && t < 5.18)
+  wipe.style.display = wiping ? "block" : "none"
+  if (wiping) {
+    wipe.style.background = dark ? "var(--ink)" : "var(--canvas)"
+    const size = mix(110, 4400, grow * grow)
+    box(wipe, 540, dark ? 760 : 720, size, size)
+    wipe.style.borderRadius = `${size * 0.06}px`
+  }
+
+  // How light the squares are: 0 is ink, 1 is white.
+  const light = prog(t, 1.9, 0.14) - prog(t, 4.9, 0.14)
+  const channel = Math.round(mix(24, 255, light))
+  const fg = `rgb(${channel},${channel},${Math.round(mix(27, 255, light))})`
+
+  // The ember keeps time while the drums play.
+  const sinceBeat = t % 0.5
+  const pulse = t >= 2 && t < 10 ? 0.07 * Math.exp(-sinceBeat / 0.09) : 0
+  const finalPulse = t >= 10 ? 0.14 * Math.exp(-(t - 10) / 0.2) : 0
+
+  tracks.forEach((track, i) => {
+    const s = stateAt(track, t)
+    const el = squares.children[i]
+    const k = i === EMBER ? 1 + pulse + finalPulse : 1
+    const w = s.w * k, h = s.h * k
+    box(el, s.x, s.y, w, h)
+    el.style.opacity = s.o
+    el.style.transform = `rotate(${s.r}deg)`
+    el.style.borderRadius = `${Math.min(w, h) * 0.09}px`
+    const hollow = i === OUTLINE
+    el.style.background = i === EMBER ? "var(--brand)" : hollow ? "transparent" : fg
+    el.style.borderWidth = hollow ? `${Math.max(5, Math.min(w, h) * 0.11)}px` : "0"
+    el.style.borderColor = fg
+  })
+
+  // Ripples when the ember lands, and on the final chime.
+  const hit = t >= 10 ? { at: 10, y: finale[EMBER].y, from: finale[EMBER].w } : { at: 1.5, y: home[EMBER].y, from: home[EMBER].w }
+  const r = prog(t, hit.at, 0.6)
+  ring.style.display = r > 0 && r < 1 ? "block" : "none"
+  const size = mix(hit.from, hit.from * 4.6, out(r))
+  box(ring, 540, hit.y, size, size)
+  ring.style.borderRadius = `${size * 0.1}px`
+  ring.style.opacity = 0.7 * (1 - r)
+
+  // Bunting string draws on with the Bazaars beat.
+  string.style.strokeDashoffset = 1 - out(prog(t, 3.0, 0.4))
+  string.parentNode.style.opacity = prog(t, 3.0, 0.05) - prog(t, 3.8, 0.08)
+
+  texts.forEach(([, start, end, , , color], n) => {
+    const word = lines.children[n].firstChild
+    const p = out(prog(t, start - 0.04, 0.4))
+    const q = end ? prog(t, end, 0.14) : 0
+    const drift = color === "light" ? 1 + 0.04 * prog(t, start, 1) : 1
+    lines.children[n].style.visibility = p > 0 && q < 1 ? "visible" : "hidden"
+    const button = color === "button" // fades up whole: a mask would slice it on the way in
+    word.style.opacity = button ? p : 1
+    word.style.transform = `translateY(${button ? (1 - p) * 24 : (1 - p) * 112 - q * q * 112}%) scale(${drift})`
+  })
+}
+render(0)
+</script>
+</body>
