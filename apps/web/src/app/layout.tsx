@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 
 import { Toaster } from "@/components/ui/sonner"
 import { QueryProvider } from "@/lib/query-provider"
+import { BRAND_LINE, siteUrl } from "@/lib/seo"
 import "./globals.css"
 
 const geist = Geist({
@@ -15,9 +16,11 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
+// metadataBase makes canonical and share image addresses absolute (docs/seo-plan.md, PR 1).
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "Creavent",
-  description: "Find flea markets and community events, and the vendors selling there.",
+  description: BRAND_LINE,
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,15 +3,19 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { listingHref, ListingView, type ListingParams } from "@/components/listing/listing-view"
+import { JsonLd } from "@/components/public/json-ld"
 import { ShopToday, ShopTodaySkeleton } from "@/components/listing/shop-today"
 import { getListing } from "@/lib/public-api"
 import { monthDays, shopsToday } from "@/lib/listing"
+import { DEFAULT_OG_IMAGE, siteJsonLd } from "@/lib/seo"
 import { todaysMarkets } from "@/lib/shop-today"
 
 export const metadata: Metadata = {
   title: "Creavent · Markets, bazaars and pop-ups in Davao",
   description: "Find flea markets, bazaars and pop-ups in Davao, and who's selling. Vendor and exhibitor management for organizers.",
-  openGraph: { title: "Markets, bazaars and pop-ups in Davao", siteName: "Creavent", type: "website" },
+  // Filters are query parameters, so every filtered address points to the plain listing (docs/seo-plan.md, PR 1).
+  alternates: { canonical: "/" },
+  openGraph: { title: "Markets, bazaars and pop-ups in Davao", siteName: "Creavent", type: "website", images: [DEFAULT_OG_IMAGE] },
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
@@ -70,8 +74,11 @@ async function View({ searchParams }: { searchParams: Promise<Record<string, str
 // / (spec §7.3, flow 10).
 export default function EventsPage({ searchParams }: PageProps<"/">) {
   return (
-    <Suspense>
-      <View searchParams={searchParams} />
-    </Suspense>
+    <>
+      <JsonLd data={siteJsonLd()} />
+      <Suspense>
+        <View searchParams={searchParams} />
+      </Suspense>
+    </>
   )
 }

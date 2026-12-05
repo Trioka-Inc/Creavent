@@ -29054,6 +29054,10 @@
                               "nullable": true,
                               "type": "string"
                             },
+                            "province": {
+                              "nullable": true,
+                              "type": "string"
+                            },
                             "latitude": {
                               "nullable": true,
                               "type": "number"
@@ -29256,6 +29260,7 @@
                             "venueName",
                             "addressLine",
                             "city",
+                            "province",
                             "latitude",
                             "longitude",
                             "description",
@@ -56148,6 +56153,10 @@
                                   "nullable": true,
                                   "type": "string"
                                 },
+                                "province": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
                                 "latitude": {
                                   "nullable": true,
                                   "type": "number"
@@ -56350,6 +56359,7 @@
                                 "venueName",
                                 "addressLine",
                                 "city",
+                                "province",
                                 "latitude",
                                 "longitude",
                                 "description",
@@ -57038,6 +57048,140 @@
                     "organizer",
                     "upcoming",
                     "past"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Public"
+        ]
+      }
+    },
+    "/api/public/sitemap": {
+      "get": {
+        "operationId": "PublicController_sitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "organizers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "vendors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "events",
+                    "organizers",
+                    "vendors"
                   ],
                   "additionalProperties": false
                 }

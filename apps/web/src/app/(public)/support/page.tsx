@@ -6,7 +6,7 @@ import { SupportView } from "@/components/public/static-pages"
 import { Container } from "@/components/ui/container"
 import { getPublicConfig } from "@/lib/public-api"
 
-export const metadata: Metadata = { title: "Support · Creavent" }
+export const metadata: Metadata = { title: "Support · Creavent", alternates: { canonical: "/support" } }
 
 async function View() {
   // Read when a visitor asks, not while building: the build has no API to

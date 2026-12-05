@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { normalizeIp, SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { listingQuerySchema, listingSchema, marketViewSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicVendorPageSchema } from '@creavent/shared';
+import { listingQuerySchema, listingSchema, marketViewSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicSitemapSchema, publicVendorPageSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { clientIp } from '../auth/client-ip.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
@@ -64,6 +64,13 @@ export class PublicController {
   @ResponseSchema(publicOrganizerPageSchema)
   organizer(@Param('slug') slug: string) {
     return this.pages.organizerPage(slug);
+  }
+
+  // The web app's sitemap.xml (docs/seo-plan.md, PR 1).
+  @Get('sitemap')
+  @ResponseSchema(publicSitemapSchema)
+  sitemap() {
+    return this.pages.sitemap();
   }
 
   @Get('vendors/:slug')
