@@ -57,6 +57,7 @@ export function WorstCase() {
       eventsSoldAt: 0,
     },
     next: null,
+    upcoming: [],
     sold: [],
     catalog: catalog.products.filter((p) => p.isActive).map(toPublic),
   }

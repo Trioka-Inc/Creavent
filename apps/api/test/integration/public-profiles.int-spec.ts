@@ -164,12 +164,32 @@ describe('the organizer and vendor pages', () => {
       expect(body).not.toMatch(/"phone"|@|amount|payment/i);
     });
 
+    // "Next from <host>" on an ended pop-up (docs/seo-plan.md, PR 4).
+    it('lists every upcoming event they sell at or host, soonest first', async () => {
+      const { vendor } = await setup();
+      const type = await prisma.eventType.findFirstOrThrow({ where: { slug: 'pop-up' } });
+      const popup = (name: string, days: number, status: 'announced' | 'draft') =>
+        prisma.event.create({
+          data: { hostVendorProfileId: vendor.profile.id, eventTypeId: type.id, name, slug: name.toLowerCase().replaceAll(' ', '-'), ...soon(days), status, applicationsOpen: false },
+        });
+      await popup('Ukay at Pandan Lane', 10, 'announced');
+      await popup('Draft pop-up', 7, 'draft');
+
+      const res = await get(`vendors/${vendor.profile.slug}`);
+
+      expect(res.body.upcoming.map((e: { name: string; isPopup: boolean }) => [e.name, e.isPopup])).toEqual([
+        ['Matina Night Flea', false],
+        ['Ukay at Pandan Lane', true],
+        ['Paskong Ukay Night', false],
+      ]);
+    });
+
     it('has no next event and an empty list for a new vendor', async () => {
       const vendor = await createVendor(prisma);
 
       const res = await get(`vendors/${vendor.profile.slug}`);
 
-      expect(res.body).toMatchObject({ next: null, sold: [], catalog: [], vendor: { eventsSoldAt: 0 } });
+      expect(res.body).toMatchObject({ next: null, upcoming: [], sold: [], catalog: [], vendor: { eventsSoldAt: 0 } });
     });
 
     // B2's milestone: the products show on the vendor's public page

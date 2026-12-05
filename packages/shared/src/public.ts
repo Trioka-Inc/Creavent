@@ -224,6 +224,9 @@ export const publicVendorPageSchema = z.object({
   // "Find them next at": the soonest announced event with a reserved slot,
   // or the vendor's own announced pop-up (no slot).
   next: z.object({ event: listingCardSchema, slotLabel: z.string().nullable() }).nullable(),
+  // Every upcoming event of those, soonest first: "Next from <host>" on an
+  // ended pop-up (docs/seo-plan.md, PR 4).
+  upcoming: z.array(listingCardSchema),
   // "Where they've sold": announced or completed events with a reserved
   // slot, and the vendor's own pop-ups, newest first (data model §7).
   sold: z.array(
