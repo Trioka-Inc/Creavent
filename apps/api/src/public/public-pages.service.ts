@@ -5,6 +5,7 @@ import {
   type Listing,
   type ListingCard,
   type ListingQuery,
+  type PastEvents,
   type PublicEvent,
   type PublicEventResponse,
   type PublicOrganizerPage,
@@ -141,6 +142,18 @@ export class PublicPagesService {
       next7,
       openToVendors,
     };
+  }
+
+  // A landing page with nothing coming up shows the latest completed, visible
+  // events of its type, or of any type (docs/seo-plan.md, PR 2).
+  async pastEvents(type?: string): Promise<PastEvents> {
+    const events = await this.prisma.event.findMany({
+      where: { status: 'completed', moderationState: 'visible', ...(type ? { eventType: { slug: type } } : {}) },
+      include: listingInclude,
+      orderBy: [{ startsAt: 'desc' }, { name: 'asc' }],
+      take: 6,
+    });
+    return { tags: [tags.listing, ...events.map((e) => tags.event(e.id))], events: events.map((e) => this.card(e)) };
   }
 
   // /organizers/[slug] (spec §7.1). Not found while the organizer role is
@@ -287,6 +300,7 @@ export class PublicPagesService {
       slug: e.slug,
       name: e.name,
       typeName: e.eventType.name,
+      typeSlug: e.eventType.slug,
       ...scheduleOf(e),
       venueName: e.venueName,
       city: e.city,
@@ -321,6 +335,7 @@ export class PublicPagesService {
       slug: e.slug,
       name: e.name,
       typeName: e.eventType.name,
+      typeSlug: e.eventType.slug,
       status: e.status,
       ...scheduleOf(e),
       venueName: e.venueName,

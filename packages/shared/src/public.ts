@@ -66,6 +66,8 @@ export const publicEventSchema = z.object({
   slug: z.string(),
   name: z.string(),
   typeName: z.string(),
+  // The type's slug, for the link to its landing page (docs/seo-plan.md, PR 2).
+  typeSlug: z.string(),
   status: eventStatusSchema,
   ...scheduleFields,
   venueName: z.string().nullable(),
@@ -126,6 +128,7 @@ export const listingCardSchema = z.object({
   slug: z.string(),
   name: z.string(),
   typeName: z.string(),
+  typeSlug: z.string(),
   ...scheduleFields,
   venueName: z.string().nullable(),
   city: z.string().nullable(),
@@ -152,6 +155,17 @@ export const listingSchema = z.object({
   openToVendors: z.number().int(),
 });
 export type Listing = z.infer<typeof listingSchema>;
+
+// The latest completed events, of one type or of any, for a landing page with
+// nothing coming up (docs/seo-plan.md, PR 2).
+export const pastEventsQuerySchema = z.object({ type: z.string().trim().max(40).optional() });
+
+export const pastEventsSchema = z.object({
+  tags: z.array(z.string()),
+  // Newest first.
+  events: z.array(listingCardSchema),
+});
+export type PastEvents = z.infer<typeof pastEventsSchema>;
 
 // ─── Organizer and vendor pages (spec §7.1, §7.2) ──────────────────────────
 

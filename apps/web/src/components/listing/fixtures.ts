@@ -4,6 +4,7 @@ export const card = (name: string, startDate: string, endDate = startDate, overr
   slug: name.toLowerCase().replace(/[^a-z]+/g, "-"),
   name,
   typeName: "Flea market",
+  typeSlug: "flea-market",
   startDate,
   endDate,
   opensAt: "17:00",
@@ -24,7 +25,7 @@ export function listingFixture(overrides: Partial<Listing> = {}): Listing {
     today: "2026-11-12",
     events: [
       card("Matina Night Flea", "2026-11-14"),
-      card("Pasalubong and Handmade Fair", "2026-11-20", "2026-11-22", { typeName: "Bazaar" }),
+      card("Pasalubong and Handmade Fair", "2026-11-20", "2026-11-22", { typeName: "Bazaar", typeSlug: "bazaar" }),
       card("Paskong Ukay Night", "2026-12-05", "2026-12-05", { organizer: { displayName: "Tiangge Davao", approved: false } }),
     ],
     types: [

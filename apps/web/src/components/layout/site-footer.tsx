@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { Logo } from "@/components/ui/logo"
+import { landings } from "@/lib/landing"
 
 const links = [
   { label: "Approved by Creavent", href: "/approved" },
@@ -9,7 +10,7 @@ const links = [
   { label: "Support", href: "/support" },
 ]
 
-// `.footer`: on every page (sitemap §5).
+// `.footer`: on every page (sitemap §5), with a row of links to the landing pages (docs/seo-plan.md, PR 2).
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-surface">
@@ -20,6 +21,13 @@ export function SiteFooter() {
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center text-muted no-underline hover:text-ink">
               {link.label}
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Browse" className="flex basis-full flex-wrap gap-x-6">
+          {landings.map((l) => (
+            <Link key={l.path} href={l.path} className="inline-flex min-h-11 items-center text-muted no-underline hover:text-ink">
+              {l.name}
             </Link>
           ))}
         </nav>

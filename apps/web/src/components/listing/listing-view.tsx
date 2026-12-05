@@ -1,7 +1,7 @@
 import type { Listing, ListingCard, ListingWhen } from "@creavent/shared"
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, MagnifyingGlassIcon, MapPinIcon, SquaresFourIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
-import type * as React from "react"
+import * as React from "react"
 
 import { ApprovedMark } from "@/components/ui/approved-mark"
 import { Badge } from "@/components/ui/badge"
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { FilterMenu } from "./filter-menu"
 import { LaterCarousel } from "./later-carousel"
 import { SellLink } from "./sell-link"
+import { TypeTag } from "./type-tag"
 
 export type ListingParams = {
   q?: string
@@ -67,7 +68,7 @@ function Tags({ e }: { e: ListingCard }) {
   const days = eventDays(e)
   return (
     <span className="flex flex-wrap gap-1.5">
-      <Badge dot={false}>{e.typeName}</Badge>
+      <TypeTag name={e.typeName} slug={e.typeSlug} />
       {days > 1 && (
         <Badge tone="info" dot={false}>
           {`${days} days`}
@@ -87,7 +88,8 @@ function Tags({ e }: { e: ListingCard }) {
 // sits on the cover's edge. With `rowOnPhone` the same markup lays out as a
 // compact row on phones (cover and organizer dropped), for Next weekend.
 // `enter` is the entrance delay in ms (the first cards only; omit for none) and `lazy`
-// defers the cover for cards below the fold.
+// defers the cover for cards below the fold. The title link stretches over the whole
+// card, so a tap anywhere opens the event while the type tag stays a link of its own.
 export function EventCard({
   e,
   rowOnPhone,
@@ -101,15 +103,16 @@ export function EventCard({
   lazy?: boolean
   className?: string
 }) {
+  const id = React.useId()
   return (
     <li
       style={enter === undefined ? undefined : ({ "--cv-delay": `${enter}ms` } as React.CSSProperties)}
       className={cn(enter !== undefined && "animate-rise", rowOnPhone && "max-md:border-b max-md:border-border max-md:last:border-b-0", className)}
     >
-      <Link
-        href={`/events/${e.slug}`}
+      <article
+        aria-labelledby={id}
         className={cn(
-          "group/card flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface text-ink no-underline shadow-sm transition-[box-shadow,transform] duration-200 ease-out hover:shadow-md active:scale-[0.985]",
+          "group/card relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface text-ink shadow-sm transition-[box-shadow,transform] duration-200 ease-out hover:shadow-md active:scale-[0.985] has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-focus",
           rowOnPhone && "max-md:flex-row max-md:items-center max-md:gap-4 max-md:rounded-none max-md:border-0 max-md:px-4 max-md:py-3.5 max-md:shadow-none",
         )}
       >
@@ -128,22 +131,27 @@ export function EventCard({
         ) : (
           <PhotoPlaceholder className={cn(rowOnPhone && "max-md:hidden")} />
         )}
+        {/* Not positioned, so the title link's stretch reaches the card; the stamp overlaps the cover by its margin. */}
         <span
           className={cn(
-            "relative flex flex-1 flex-col gap-1.5 px-4 pt-10 pb-4 md:px-5 md:pb-5",
+            "flex flex-1 flex-col gap-1.5 px-4 pb-4 md:px-5 md:pb-5",
             rowOnPhone && "max-md:flex-row max-md:items-center max-md:gap-4 max-md:p-0",
           )}
         >
           <Stamp
             e={e}
             className={cn(
-              "absolute -top-7.5 left-4 shadow-sm md:left-5",
-              rowOnPhone && "max-md:static max-md:h-12 max-md:w-11 max-md:shadow-none max-md:[&_[data-day]]:text-[19px] max-md:[&_[data-sub]]:hidden",
+              "relative -mt-7.5 mb-1 self-start shadow-sm",
+              rowOnPhone && "max-md:m-0 max-md:h-12 max-md:w-11 max-md:shadow-none max-md:[&_[data-day]]:text-[19px] max-md:[&_[data-sub]]:hidden",
             )}
           />
           <span className={cn("flex min-w-0 flex-col gap-1.5", rowOnPhone && "max-md:gap-0.5")}>
             <Tags e={e} />
-            <span className="text-h3 md:text-[20px] md:leading-[26px]">{e.name}</span>
+            <span className="text-h3 md:text-[20px] md:leading-[26px]">
+              <Link id={id} data-card-link href={`/events/${e.slug}`} className="text-ink no-underline outline-none after:absolute after:inset-0">
+                {e.name}
+              </Link>
+            </span>
             <span className="text-sm text-muted">{cardWhen(e)}</span>
             <span className="text-sm text-muted">{[e.venueName, e.city].filter(Boolean).join(", ")}</span>
             {/* Phone rows drop the organizer, but keep a pop-up's host: it's who the pop-up is. */}
@@ -153,7 +161,7 @@ export function EventCard({
             </span>
           </span>
         </span>
-      </Link>
+      </article>
     </li>
   )
 }

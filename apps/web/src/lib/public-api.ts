@@ -1,4 +1,4 @@
-import type { Listing, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicSitemap, PublicVendorPage } from "@creavent/shared"
+import type { Listing, PastEvents, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicSitemap, PublicVendorPage } from "@creavent/shared"
 import { cacheLife, cacheTag } from "next/cache"
 
 // Server-side reads of the public pages (architecture §8). Each response is
@@ -53,6 +53,17 @@ export async function getListing(search: string) {
   cacheLife({ stale: 300, revalidate: 900, expire: 3600 })
   const data = await getJson<Listing>(`/api/public/events${search ? `?${search}` : ""}`)
   if (!data) throw new Error("GET /api/public/events failed")
+  cacheTag(...data.tags)
+  return data
+}
+
+// The latest past events of a type, or of any, for a landing page with
+// nothing coming up (docs/seo-plan.md, PR 2). Kept as long as the listing.
+export async function getPastEvents(type?: string) {
+  "use cache"
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 })
+  const data = await getJson<PastEvents>(`/api/public/past-events${type ? `?type=${encodeURIComponent(type)}` : ""}`)
+  if (!data) throw new Error("GET /api/public/past-events failed")
   cacheTag(...data.tags)
   return data
 }

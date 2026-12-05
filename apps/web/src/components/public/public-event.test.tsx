@@ -61,6 +61,11 @@ describe("PublicEventView", () => {
     expect(screen.getByRole("link", { name: SUPPORT })).toHaveAttribute("href", `mailto:${SUPPORT}`)
   })
 
+  it("links the type tag to its landing page (docs/seo-plan.md, PR 2)", () => {
+    render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
+    expect(screen.getByRole("link", { name: "Flea market" })).toHaveAttribute("href", "/flea-markets")
+  })
+
   it("shows the organizer's initials in an avatar when they have no logo", () => {
     render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
 
