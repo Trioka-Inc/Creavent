@@ -3,6 +3,7 @@ import type { PublicEvent } from "@creavent/shared"
 import { ClockIcon, MapPinIcon, NavigationArrowIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 
+import { TypeTag } from "@/components/listing/type-tag"
 import { Alert } from "@/components/ui/alert"
 import { ApprovedMark } from "@/components/ui/approved-mark"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -207,7 +208,7 @@ export function PublicEventView({ event: e, supportEmail, report }: { event: Pub
 
       <header className="flex flex-col gap-2.5">
         <div className="flex animate-rise flex-wrap gap-2">
-          <Badge dot={false}>{e.typeName}</Badge>
+          <TypeTag name={e.typeName} slug={e.typeSlug} />
           {days > 1 && (
             <Badge tone="info" dot={false}>
               {`${days} days`}
