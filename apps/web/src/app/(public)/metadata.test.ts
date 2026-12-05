@@ -126,7 +126,15 @@ describe("listing and static page metadata", () => {
     expect((await home({})).alternates?.canonical).toBe("/")
     expect((await home({ type: "bazaar", city: "Davao City" })).alternates?.canonical).toBe("/")
     expect((await home({ when: "weekend", view: "calendar" })).alternates?.canonical).toBe("/")
-    expect((await home({ type: "flea-market" })).title).toBe("Creavent · Markets, bazaars and pop-ups in Davao")
+  })
+
+  // Place-neutral (docs/seo-plan.md, PR 3): Creavent is not for Davao only.
+  it("titles the home page without a city", async () => {
+    const m = await home({ type: "flea-market" })
+
+    expect(m.title).toBe("Creavent · Markets, bazaars and pop-ups")
+    expect(m.description).toBe("Find flea markets, bazaars and pop-ups, and who's selling. Vendor and exhibitor management for organizers.")
+    expect(m.openGraph).toMatchObject({ title: "Markets, bazaars and pop-ups" })
   })
 
   it("gives each static page its own address", () => {

@@ -13,12 +13,12 @@ import { todaysMarkets } from "@/lib/shop-today"
 
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
   return {
-    title: "Creavent · Markets, bazaars and pop-ups in Davao",
-    description: "Find flea markets, bazaars and pop-ups in Davao, and who's selling. Vendor and exhibitor management for organizers.",
+    title: "Creavent · Markets, bazaars and pop-ups",
+    description: "Find flea markets, bazaars and pop-ups, and who's selling. Vendor and exhibitor management for organizers.",
     // Filters are query parameters: an address that matches a landing page points to it, every other one to the
     // plain listing (docs/seo-plan.md, PR 2).
     alternates: { canonical: listingCanonical(readParams(await searchParams)) },
-    openGraph: { title: "Markets, bazaars and pop-ups in Davao", siteName: "Creavent", type: "website", images: [DEFAULT_OG_IMAGE] },
+    openGraph: { title: "Markets, bazaars and pop-ups", siteName: "Creavent", type: "website", images: [DEFAULT_OG_IMAGE] },
   }
 }
 

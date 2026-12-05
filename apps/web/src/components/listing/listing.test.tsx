@@ -171,6 +171,13 @@ describe("ListingView, list", () => {
     expect(screen.getByRole("link", { name: "Clear all" })).toHaveAttribute("href", "/")
   })
 
+  it("is titled without a city, with the subline about approved organizers (docs/seo-plan.md, PR 3)", () => {
+    renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
+
+    expect(screen.getByRole("heading", { level: 1, name: "Markets, bazaars and pop-ups" })).toBeInTheDocument()
+    expect(screen.getByText("See what's on and who's selling. Every organizer here is approved by Creavent.")).toBeInTheDocument()
+  })
+
   it("invites vendors and organizers, with the count of events taking applications", async () => {
     renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
 
