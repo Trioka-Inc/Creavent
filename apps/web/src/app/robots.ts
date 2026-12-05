@@ -3,7 +3,8 @@ import type { MetadataRoute } from "next"
 import { siteUrl } from "@/lib/seo"
 
 // robots.txt (docs/seo-plan.md, PR 1): the public pages are open; signed-in
-// areas, the event shop, and the sign-in pages aren't. "/vendor" and
+// areas and the sign-in pages aren't. The event shop stays crawlable, so
+// search engines see its pages' noindex. "/vendor" and
 // "/organizer" end with "/" or "$", so the public "/vendors/..." and
 // "/organizers/..." pages stay open.
 export default function robots(): MetadataRoute.Robots {
@@ -22,7 +23,6 @@ export default function robots(): MetadataRoute.Robots {
         "/orders",
         "/dev",
         "/internal",
-        "/events/*/shop",
         "/login",
         "/signup",
         "/forgot-password",

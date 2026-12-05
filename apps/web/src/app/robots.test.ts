@@ -22,7 +22,7 @@ describe("robots.txt", () => {
     expect(r.rules).toMatchObject({ userAgent: "*", allow: "/" })
   })
 
-  it("blocks the signed-in areas, the shop, and the sign-in pages", () => {
+  it("blocks the signed-in areas and the sign-in pages", () => {
     for (const path of [
       "/vendor",
       "/vendor/orders",
@@ -35,8 +35,6 @@ describe("robots.txt", () => {
       "/orders/1",
       "/dev/ui",
       "/internal/revalidate",
-      "/events/matina-night-flea/shop",
-      "/events/matina-night-flea/shop/lolas-ukay",
       "/login",
       "/signup",
       "/forgot-password",
@@ -47,8 +45,9 @@ describe("robots.txt", () => {
     }
   })
 
-  it("leaves the public pages open, the organizer and vendor pages included", () => {
-    for (const path of ["/", "/?type=bazaar", "/events/matina-night-flea", "/organizers/sari-sari-collective", "/vendors/lolas-ukay", "/approved", "/terms", "/privacy", "/support", "/opengraph-image"]) {
+  // The shop, booth, and checkout pages stay crawlable, so search engines see their noindex.
+  it("leaves the public pages open, the organizer and vendor pages and the shop included", () => {
+    for (const path of ["/", "/?type=bazaar", "/events/matina-night-flea", "/organizers/sari-sari-collective", "/vendors/lolas-ukay", "/approved", "/terms", "/privacy", "/support", "/opengraph-image", "/events/matina-night-flea/shop", "/events/matina-night-flea/shop/lolas-ukay", "/events/matina-night-flea/shop/checkout"]) {
       expect(blocks(path), path).toBe(false)
     }
   })
