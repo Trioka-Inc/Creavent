@@ -22,6 +22,7 @@ export function publicEventFixture(overrides: Partial<PublicEvent> = {}): Public
     venueName: "Sampaguita Event Grounds",
     addressLine: "MacArthur Highway, Matina",
     city: "Davao City",
+    province: "Davao del Sur",
     latitude: null,
     longitude: null,
     description: "Davao's after-work flea market is back.",

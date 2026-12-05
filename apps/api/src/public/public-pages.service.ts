@@ -8,6 +8,7 @@ import {
   type PublicEvent,
   type PublicEventResponse,
   type PublicOrganizerPage,
+  type PublicSitemap,
   type PublicVendorPage,
 } from '@creavent/shared';
 import { sortedSlots } from '../applications/slot-status.js';
@@ -261,6 +262,26 @@ export class PublicPagesService {
     };
   }
 
+  // Every page a visitor can open, with when it last changed, for the
+  // sitemap: the same rules as event(), organizerPage(), and vendorPage().
+  async sitemap(): Promise<PublicSitemap> {
+    const available = (role: 'organizer' | 'vendor') => ({ slug: { not: null }, user: { deletedAt: null, roles: { some: { role, suspendedAt: null } } } });
+    const page = { select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' as const } };
+    const [events, organizers, vendors] = await Promise.all([
+      this.prisma.event.findMany({
+        where: {
+          moderationState: 'visible',
+          OR: [{ status: { in: ['announced', 'completed'] } }, { status: 'canceled', announcedAt: { not: null } }],
+        },
+        ...page,
+      }),
+      this.prisma.organizerProfile.findMany({ where: available('organizer'), ...page }),
+      this.prisma.vendorProfile.findMany({ where: available('vendor'), ...page }),
+    ]);
+    const entries = (rows: { slug: string | null; updatedAt: Date }[]) => rows.map((r) => ({ slug: r.slug!, updatedAt: r.updatedAt.toISOString() }));
+    return { events: entries(events), organizers: entries(organizers), vendors: entries(vendors) };
+  }
+
   private card(e: Prisma.EventGetPayload<{ include: typeof listingInclude }>): ListingCard {
     return {
       slug: e.slug,
@@ -305,6 +326,7 @@ export class PublicPagesService {
       venueName: e.venueName,
       addressLine: e.addressLine,
       city: e.city,
+      province: e.province,
       latitude: e.latitude === null ? null : Number(e.latitude),
       longitude: e.longitude === null ? null : Number(e.longitude),
       description: e.description,

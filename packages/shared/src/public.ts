@@ -71,6 +71,7 @@ export const publicEventSchema = z.object({
   venueName: z.string().nullable(),
   addressLine: z.string().nullable(),
   city: z.string().nullable(),
+  province: z.string().nullable(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
   description: z.string().nullable(),
@@ -218,3 +219,17 @@ export const publicVendorPageSchema = z.object({
   catalog: z.array(publicProductSchema),
 });
 export type PublicVendorPage = z.infer<typeof publicVendorPageSchema>;
+
+// ─── Sitemap (docs/seo-plan.md, PR 1) ──────────────────────────────────────
+
+// A page in the sitemap: its address and when it last changed.
+const sitemapEntrySchema = z.object({ slug: z.string(), updatedAt: z.string() });
+
+// Every public event, organizer, and vendor page: only what a visitor can
+// open, as the page endpoints above decide.
+export const publicSitemapSchema = z.object({
+  events: z.array(sitemapEntrySchema),
+  organizers: z.array(sitemapEntrySchema),
+  vendors: z.array(sitemapEntrySchema),
+});
+export type PublicSitemap = z.infer<typeof publicSitemapSchema>;

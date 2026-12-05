@@ -1892,6 +1892,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicController_sitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/vendors/{slug}": {
         parameters: {
             query?: never;
@@ -9907,6 +9923,7 @@ export interface operations {
                             venueName: string | null;
                             addressLine: string | null;
                             city: string | null;
+                            province: string | null;
                             latitude: number | null;
                             longitude: number | null;
                             description: string | null;
@@ -17178,6 +17195,7 @@ export interface operations {
                                 venueName: string | null;
                                 addressLine: string | null;
                                 city: string | null;
+                                province: string | null;
                                 latitude: number | null;
                                 longitude: number | null;
                                 description: string | null;
@@ -17426,6 +17444,55 @@ export interface operations {
                             opensAt: string | null;
                             closesAt: string | null;
                             venueName: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        statusCode: number;
+                        error: string;
+                        message: string;
+                        details?: {
+                            path: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PublicController_sitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: {
+                            slug: string;
+                            updatedAt: string;
+                        }[];
+                        organizers: {
+                            slug: string;
+                            updatedAt: string;
+                        }[];
+                        vendors: {
+                            slug: string;
+                            updatedAt: string;
                         }[];
                     };
                 };
