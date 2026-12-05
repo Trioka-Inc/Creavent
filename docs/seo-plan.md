@@ -97,6 +97,7 @@ Mockup screens 1, 3, and 4.
 4. FAQ structured data (shown as normal text on the page; Google rarely shows FAQ rich results now, but the questions match how people search).
 5. Footer links to both pages.
 6. Footer text: replace "Davao City, Philippines" with "Created by Troika, Inc." (decided 2026-12-06).
+7. Home panel: "Sell at these events" and "Run an event on Creavent" link to `/for-vendors` and `/for-organizers` instead of sign-up (a signed-in vendor's "Sell at these events" still goes to `/vendor/events`).
 
 Tests: the home title without "in Davao"; headings, buttons and their links, and the FAQ questions; `/for-vendors` signed out shows the count and no event details; `/for-vendors` signed in as a vendor shows the cards with their links.
 

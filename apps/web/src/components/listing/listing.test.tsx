@@ -182,8 +182,8 @@ describe("ListingView, list", () => {
     renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
 
     expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "12 events are open to vendors now")).toBeInTheDocument()
-    expect(await screen.findByRole("link", { name: "Sell at these events" })).toHaveAttribute("href", "/signup?as=vendor")
-    expect(screen.getByRole("link", { name: "Run an event on Creavent" })).toHaveAttribute("href", "/signup?as=organizer")
+    expect(await screen.findByRole("link", { name: "Sell at these events" })).toHaveAttribute("href", "/for-vendors")
+    expect(screen.getByRole("link", { name: "Run an event on Creavent" })).toHaveAttribute("href", "/for-organizers")
   })
 
   it("sends a signed-in vendor to Browse events", async () => {
