@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl()
   const { events, organizers, vendors } = await getSitemap()
   return [
-    ...["/", ...landings.map((l) => l.path), "/approved", "/terms", "/privacy", "/support"].map((path) => ({ url: `${base}${path}` })),
+    ...["/", ...landings.map((l) => l.path), "/for-vendors", "/for-organizers", "/approved", "/terms", "/privacy", "/support"].map((path) => ({ url: `${base}${path}` })),
     ...events.map((e) => ({ url: `${base}/events/${e.slug}`, lastModified: e.updatedAt })),
     ...organizers.map((o) => ({ url: `${base}/organizers/${o.slug}`, lastModified: o.updatedAt })),
     ...vendors.map((v) => ({ url: `${base}/vendors/${v.slug}`, lastModified: v.updatedAt })),
