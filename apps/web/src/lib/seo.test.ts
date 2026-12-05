@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { popupEventFixture, publicEventFixture } from "@/components/public/fixtures"
-import { BRAND_LINE, eventDescription, eventJsonLd, eventTitle, organizationJsonLd, siteJsonLd, siteUrl } from "./seo"
+import { BRAND_LINE, eventDescription, eventJsonLd, eventTitle, faqJsonLd, organizationJsonLd, siteJsonLd, siteUrl } from "./seo"
 
 beforeEach(() => {
   vi.stubEnv("SITE_URL", "https://creavent.test")
@@ -175,5 +175,16 @@ describe("siteJsonLd", () => {
       },
       { "@context": "https://schema.org", "@type": "WebSite", name: "Creavent", url: "https://creavent.test", description: BRAND_LINE },
     ])
+  })
+})
+
+// docs/seo-plan.md, PR 3: the questions on /for-vendors and /for-organizers.
+describe("faqJsonLd", () => {
+  it("lists each question with its answer", () => {
+    expect(faqJsonLd([{ q: "Is it free?", a: "Creavent is free for founding users." }])).toEqual({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [{ "@type": "Question", name: "Is it free?", acceptedAnswer: { "@type": "Answer", text: "Creavent is free for founding users." } }],
+    })
   })
 })
