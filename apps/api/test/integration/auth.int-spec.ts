@@ -66,8 +66,8 @@ describe('accounts: sign up and sign in', () => {
     expect(user.emailVerified).toBe(false);
     expect(user.ageConfirmedAt).not.toBeNull();
     expect(user.legalAcceptances.map((a) => `${a.document} ${a.version}`).sort((a, b) => a.localeCompare(b))).toEqual([
-      'privacy 2026-11-12',
-      'terms 2026-11-12',
+      'privacy 2026-12-05',
+      'terms 2026-12-05',
     ]);
     const url = await verificationUrl();
     expect(url.origin).toBe('http://localhost:3100');

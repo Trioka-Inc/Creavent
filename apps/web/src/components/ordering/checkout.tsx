@@ -222,7 +222,7 @@ export function Checkout({ slug }: { slug: string }) {
           ]}
         />
         <p className="text-help text-muted">Test mode. No real money moves.</p>
-        {/* The privacy notice and the vendor line sit right above Place order (02 P5, 00 §4): a notice, no check box. Draft wording, for the lawyer. */}
+        {/* The privacy notice and the vendor line sit right above Place order (02 P5, 00 §4): a notice, no check box. */}
         <StickyActionBar className="flex-col items-stretch gap-2 md:static md:border-0 md:p-0 md:shadow-none">
           {several && <p className="text-help">Each booth accepts its part. You pay only for what they accept, and one rider brings everything.</p>}
           <p className="text-help text-muted">
