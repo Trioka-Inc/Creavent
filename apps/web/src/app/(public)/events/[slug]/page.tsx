@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/public/json-ld"
 import { Container } from "@/components/ui/container"
 import { getPublicConfig, getPublicEvent } from "@/lib/public-api"
 import { DEFAULT_OG_IMAGE, eventDescription, eventJsonLd, eventTitle } from "@/lib/seo"
+import { upcomingFrom } from "@/lib/upcoming-from"
 
 // Open Graph tags, so a link shared on Facebook shows the cover, name, and
 // date (architecture §8). The title carries the event's type and city
@@ -32,10 +33,11 @@ async function View({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const [data, config] = await Promise.all([getPublicEvent(slug), getPublicConfig()])
   const page = data?.page
+  const upcoming = page?.view === "public" ? await upcomingFrom(page.event) : []
   return (
     // The cached public page for everyone; a signed-in viewer's own view
     // replaces it in the browser (sitemap §3).
-    <EventPageView slug={slug} supportEmail={config.supportEmail}>
+    <EventPageView slug={slug} supportEmail={config.supportEmail} upcoming={upcoming}>
       {!page ? (
         <NotFoundView what="event" />
       ) : page.view === "public" ? (
@@ -44,6 +46,7 @@ async function View({ params }: { params: Promise<{ slug: string }> }) {
           <PublicEventView
             event={page.event}
             supportEmail={config.supportEmail}
+            upcoming={upcoming}
             report={<ReportLink targetType="event" noun={page.event.host ? "pop-up" : "event"} targetId={page.event.id} supportEmail={config.supportEmail} />}
           />
         </>

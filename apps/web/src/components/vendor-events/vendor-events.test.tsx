@@ -6,6 +6,7 @@ import { api } from "@/lib/api"
 import { renderWithQuery } from "@/test-utils"
 import { BrowseEvents } from "./browse-events"
 import { EventPageView } from "./event-page"
+import { card } from "@/components/listing/fixtures"
 import { popupEventFixture, publicEventFixture } from "../public/fixtures"
 import { cardFixture, eventFixture } from "./fixtures"
 
@@ -244,6 +245,18 @@ describe("EventPageView (/events/[slug])", () => {
     expect(screen.getByRole("link", { name: "Preview as vendor" })).toHaveAttribute("href", "/events/matina-night-flea?preview=vendor")
     expect(screen.getByRole("heading", { level: 1, name: "Matina Night Flea" })).toBeInTheDocument()
     expect(screen.queryByText("Server-rendered public page")).not.toBeInTheDocument()
+  })
+
+  it("shows the organizer of an ended event what's next from them, as visitors see it (docs/seo-plan.md, PR 4)", async () => {
+    show({ view: "public", manage: { eventId: "e1", popup: false }, event: publicEventFixture({ status: "completed" }) })
+    renderWithQuery(
+      <EventPageView slug="matina-night-flea" supportEmail="support@creavent.example" upcoming={[card("Paskong Ukay Night", "2026-12-12")]}>
+        {server}
+      </EventPageView>,
+    )
+
+    const next = await screen.findByRole("region", { name: "Next from Sari-Sari Collective" })
+    expect(within(next).getByRole("link", { name: "Paskong Ukay Night" })).toHaveAttribute("href", "/events/paskong-ukay-night")
   })
 
   it("shows a pop-up's host the public view with Manage pop-up, and no vendor preview", async () => {
