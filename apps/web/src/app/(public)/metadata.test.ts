@@ -1,0 +1,126 @@
+import type { PublicMarketResponse, PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { popupEventFixture, publicEventFixture } from "@/components/public/fixtures"
+import { getMarket, getOrganizerPage, getPublicEvent, getVendorPage } from "@/lib/public-api"
+import { generateMetadata as eventMetadata } from "./events/[slug]/page"
+import { generateMetadata as boothMetadata } from "./events/[slug]/shop/[vendorSlug]/page"
+import { generateMetadata as shopMetadata } from "./events/[slug]/shop/page"
+import { generateMetadata as organizerMetadata } from "./organizers/[slug]/page"
+import { metadata as homeMetadata } from "./page"
+import { metadata as approvedMetadata } from "./approved/page"
+import { metadata as privacyMetadata } from "./privacy/page"
+import { metadata as supportMetadata } from "./support/page"
+import { metadata as termsMetadata } from "./terms/page"
+import { generateMetadata as vendorMetadata } from "./vendors/[slug]/page"
+
+vi.mock("@/lib/public-api", () => ({
+  getPublicEvent: vi.fn(),
+  getMarket: vi.fn(),
+  getOrganizerPage: vi.fn(),
+  getVendorPage: vi.fn(),
+  getPublicConfig: vi.fn(),
+  getListing: vi.fn(),
+}))
+
+const props = <T extends object>(params: T) => ({ params: Promise.resolve(params), searchParams: Promise.resolve({}) }) as never
+const publicEvent = (event = publicEventFixture()) => ({ tags: [], page: { view: "public" as const, event } })
+
+beforeEach(() => vi.clearAllMocks())
+
+// docs/seo-plan.md, PR 1: titles, descriptions, canonical addresses, and noindex.
+describe("event page metadata", () => {
+  it("titles the event with its type and city, and points to its own address", async () => {
+    vi.mocked(getPublicEvent).mockResolvedValue(publicEvent(publicEventFixture({ coverUrl: "https://files.example/cover.webp" })))
+
+    const m = await eventMetadata(props({ slug: "matina-night-flea" }))
+
+    expect(m.title).toBe("Matina Night Flea, Flea market in Davao City · Creavent")
+    expect(m.description).toBe("Davao's after-work flea market is back.")
+    expect(m.alternates?.canonical).toBe("/events/matina-night-flea")
+    expect(m.robots).toBeUndefined()
+    expect(m.openGraph).toMatchObject({ title: "Matina Night Flea, Flea market in Davao City", images: [{ url: "https://files.example/cover.webp" }] })
+  })
+
+  it("builds a description when the organizer left it blank, and shares the default image with no cover", async () => {
+    vi.mocked(getPublicEvent).mockResolvedValue(publicEvent(popupEventFixture({ description: null })))
+
+    const m = await eventMetadata(props({ slug: "lolas-ukay-at-pandan-lane-cafe" }))
+
+    expect(m.title).toBe("Lola's Ukay at Pandan Lane Café, Pop-up in Davao City · Creavent")
+    expect(m.description).toBe("Pop-up at Pandan Lane Café, Davao City. Sat, Nov 21 · 2 PM to 8 PM. Hosted by Lola's Ukay.")
+    expect(m.openGraph).toMatchObject({ images: [{ url: "/opengraph-image", width: 1200, height: 630 }] })
+  })
+
+  it("says a canceled event was canceled, and keeps a past event indexed", async () => {
+    vi.mocked(getPublicEvent).mockResolvedValue(publicEvent(publicEventFixture({ status: "canceled", canceled: { at: "2026-11-12T02:00:00Z", reason: null } })))
+    expect((await eventMetadata(props({ slug: "x" }))).description).toBe("Canceled. Davao's after-work flea market is back.")
+
+    vi.mocked(getPublicEvent).mockResolvedValue(publicEvent(publicEventFixture({ status: "completed" })))
+    const past = await eventMetadata(props({ slug: "x" }))
+    expect(past.robots).toBeUndefined()
+    expect(past.alternates?.canonical).toBe("/events/matina-night-flea")
+  })
+
+  it("keeps an event that isn't public out of search", async () => {
+    vi.mocked(getPublicEvent).mockResolvedValue({ tags: [], page: { view: "not_public" } })
+
+    expect((await eventMetadata(props({ slug: "x" }))).robots).toEqual({ index: false })
+  })
+})
+
+describe("shop and booth metadata", () => {
+  it("keeps the market's shop out of search", async () => {
+    vi.mocked(getPublicEvent).mockResolvedValue(publicEvent())
+
+    const m = await shopMetadata(props({ slug: "matina-night-flea" }))
+
+    expect(m.title).toBe("Shop Matina Night Flea · Creavent")
+    expect(m.robots).toEqual({ index: false })
+  })
+
+  it("keeps a booth out of search", async () => {
+    const market = { market: { name: "Matina Night Flea", vendors: [{ slug: "lolas-ukay", shopName: "Lola's Ukay", slotLabel: "A-03", avatarUrl: null, products: [] }] } }
+    vi.mocked(getMarket).mockResolvedValue(market as unknown as PublicMarketResponse)
+
+    const m = await boothMetadata(props({ slug: "matina-night-flea", vendorSlug: "lolas-ukay" }))
+
+    expect(m.title).toBe("Lola's Ukay at Matina Night Flea · Creavent")
+    expect(m.robots).toEqual({ index: false })
+  })
+})
+
+describe("organizer and vendor page metadata", () => {
+  it("points an organizer page to its own address", async () => {
+    vi.mocked(getOrganizerPage).mockResolvedValue({ organizer: { displayName: "Sari-Sari Collective", slug: "sari-sari-collective", about: null, logoUrl: null } } as unknown as PublicOrganizerPage)
+
+    const m = await organizerMetadata(props({ slug: "sari-sari-collective" }))
+
+    expect(m.alternates?.canonical).toBe("/organizers/sari-sari-collective")
+    expect(m.openGraph).toMatchObject({ images: [{ url: "/opengraph-image" }] })
+  })
+
+  it("points a vendor page to its own address, with a description that names no city", async () => {
+    const vendor = { shopName: "Lola's Ukay", slug: "lolas-ukay", description: null, categories: [], photos: [], avatarUrl: null }
+    vi.mocked(getVendorPage).mockResolvedValue({ vendor } as unknown as PublicVendorPage)
+
+    const m = await vendorMetadata(props({ slug: "lolas-ukay" }))
+
+    expect(m.alternates?.canonical).toBe("/vendors/lolas-ukay")
+    expect(m.description).toBe("Lola's Ukay sells at markets on Creavent.")
+    expect(m.openGraph).toMatchObject({ images: [{ url: "/opengraph-image" }] })
+  })
+})
+
+describe("listing and static page metadata", () => {
+  it("points every filtered listing address to the plain listing", () => {
+    expect(homeMetadata.alternates?.canonical).toBe("/")
+  })
+
+  it("gives each static page its own address", () => {
+    expect(approvedMetadata.alternates?.canonical).toBe("/approved")
+    expect(termsMetadata.alternates?.canonical).toBe("/terms")
+    expect(privacyMetadata.alternates?.canonical).toBe("/privacy")
+    expect(supportMetadata.alternates?.canonical).toBe("/support")
+  })
+})
