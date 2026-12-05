@@ -7,7 +7,7 @@ import { generateMetadata as eventMetadata } from "./events/[slug]/page"
 import { generateMetadata as boothMetadata } from "./events/[slug]/shop/[vendorSlug]/page"
 import { generateMetadata as shopMetadata } from "./events/[slug]/shop/page"
 import { generateMetadata as organizerMetadata } from "./organizers/[slug]/page"
-import { metadata as homeMetadata } from "./page"
+import { generateMetadata as homeMetadata } from "./page"
 import { metadata as approvedMetadata } from "./approved/page"
 import { metadata as privacyMetadata } from "./privacy/page"
 import { metadata as supportMetadata } from "./support/page"
@@ -113,8 +113,20 @@ describe("organizer and vendor page metadata", () => {
 })
 
 describe("listing and static page metadata", () => {
-  it("points every filtered listing address to the plain listing", () => {
-    expect(homeMetadata.alternates?.canonical).toBe("/")
+  const home = (searchParams: Record<string, string>) => homeMetadata({ params: Promise.resolve({}), searchParams: Promise.resolve(searchParams) } as never)
+
+  it("points a filtered listing address that matches a landing page to that page", async () => {
+    expect((await home({ type: "flea-market" })).alternates?.canonical).toBe("/flea-markets")
+    expect((await home({ type: "bazaar" })).alternates?.canonical).toBe("/bazaars")
+    expect((await home({ type: "pop-up" })).alternates?.canonical).toBe("/pop-ups")
+    expect((await home({ when: "weekend" })).alternates?.canonical).toBe("/this-weekend")
+  })
+
+  it("points every other listing address to the plain listing", async () => {
+    expect((await home({})).alternates?.canonical).toBe("/")
+    expect((await home({ type: "bazaar", city: "Davao City" })).alternates?.canonical).toBe("/")
+    expect((await home({ when: "weekend", view: "calendar" })).alternates?.canonical).toBe("/")
+    expect((await home({ type: "flea-market" })).title).toBe("Creavent · Markets, bazaars and pop-ups in Davao")
   })
 
   it("gives each static page its own address", () => {
