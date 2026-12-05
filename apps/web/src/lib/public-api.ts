@@ -1,4 +1,4 @@
-import type { Listing, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
+import type { Listing, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicSitemap, PublicVendorPage } from "@creavent/shared"
 import { cacheLife, cacheTag } from "next/cache"
 
 // Server-side reads of the public pages (architecture §8). Each response is
@@ -79,6 +79,16 @@ export async function getVendorPage(slug: string) {
   }
   cacheLife("days")
   cacheTag(...data.tags)
+  return data
+}
+
+// Every public event, organizer, and vendor page, for sitemap.xml
+// (docs/seo-plan.md, PR 1). Kept an hour: search engines read it rarely.
+export async function getSitemap() {
+  "use cache"
+  cacheLife("hours")
+  const data = await getJson<PublicSitemap>("/api/public/sitemap")
+  if (!data) throw new Error("GET /api/public/sitemap failed")
   return data
 }
 
