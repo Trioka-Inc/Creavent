@@ -18,6 +18,15 @@ Hashtags, pick three to five: `#Creavent #DavaoMarkets #DavaoBazaar #SupportLoca
 **post-planning-2027**
 > Planning a market in 2027? Send us a message. We'd love to hear how you run applications and payments today.
 
+**story-beta-open**
+> We're opening Creavent to early organizers and vendors. Try it, then tell us what to fix. Free to use for now. creavent.app/signup
+
+**story-beta-closed**
+> We're inviting a small group of organizers and vendors to try Creavent early. Send us a message to join.
+
+**story-visitors**
+> What's on this weekend? See markets, bazaars and pop-ups, and who's selling, at creavent.app. No account needed.
+
 **organizers carousel**
 > Applications in one chat, payment screenshots in another, the slot list in a spreadsheet. Creavent puts the vendor side of your market in one place. Free to use for now. creavent.app
 

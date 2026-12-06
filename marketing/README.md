@@ -1,6 +1,6 @@
 # Marketing
 
-Posters, social posts, videos and their sources. Post text is in [captions](captions.md).
+Posters, social posts, videos and their sources. How to make new ones: [guidelines](GUIDELINES.md). Post text is in [captions](captions.md).
 
 ## Assets in `out/`
 
@@ -17,6 +17,9 @@ Posters, social posts, videos and their sources. Post text is in [captions](capt
 | `post-meet`, `post-christmas`, `post-approved`, `post-planning-2027` | 1080 x 1350 | Feed posts | Now |
 | `story-organizers` | 1080 x 1920 | Story. Add a question sticker in the empty space | Now |
 | `story-vendors` | 1080 x 1920 | Story | After clearance |
+| `story-beta-open` | 1080 x 1920 | Story: open beta for organizers and vendors. Add a link sticker to `/signup` | After clearance |
+| `story-beta-closed` | 1080 x 1920 | Story: closed beta, by message. Use this or the open one, not both | After clearance |
+| `story-visitors` | 1080 x 1920 | Story: see the event listing. Add a link sticker to creavent.app | Once events are listed |
 | `organizers-1` to `organizers-4` | 1080 x 1350 | Carousel | After clearance |
 | `vendors-1` to `vendors-4` | 1080 x 1350 | Carousel | After clearance |
 | `poster-organizers`, `poster-vendors` (PNG, PDF) | A4 | Print. QR opens `/signup` | After clearance |

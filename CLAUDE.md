@@ -12,6 +12,7 @@ The **event shop** (built in the prototype repo `Trioka-Inc/creavent-prototype`,
 
 - **Current state:** `STATUS.md`.
 - **Branches and PRs:** `CONTRIBUTING.md`. Work branches from `staging` and merges into it; `main` is production and changes only through releases and hotfixes.
+- **Marketing:** posters, stories, posts and videos are built in `marketing/` and follow `marketing/GUIDELINES.md` (look, copy rules, formats, checks before posting).
 
 ---
 

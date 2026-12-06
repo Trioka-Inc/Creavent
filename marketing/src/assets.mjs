@@ -84,6 +84,41 @@ const story = (body, { dark = false } = {}) => `
   ${body}
 </div>`
 
+// Story-size posters. Beta: one layout, with a closed and an open version.
+const audience = (who, line) => `
+  <div class="panel" style="padding:34px 40px;margin-top:24px">
+    <p style="font-size:30px;font-weight:500;color:var(--muted)">${who}</p>
+    <p style="font-size:46px;font-weight:650;letter-spacing:-0.02em;margin-top:8px">${line}</p>
+  </div>`
+
+const tag = (text) => `<span style="display:inline-flex;align-items:center;gap:16px;align-self:flex-start;padding:16px 28px;border-radius:999px;border:2px solid currentColor;font-size:30px;font-weight:500"><i style="width:18px;height:18px;border-radius:4px;background:var(--brand)"></i>${text}</span>`
+
+const beta = ({ kind, title, ask, cta, under, dark }) => story(`
+  ${tag(kind)}
+  <h1 style="margin-top:44px;font-size:132px">${title}</h1>
+  <p class="lead muted" style="margin-top:32px">${ask}</p>
+  <div style="margin-top:40px">
+    ${audience("Market organizers", "Run your market, not your inbox.")}
+    ${audience("Vendors and small shops", "Find your next market.")}
+  </div>
+  <div class="grow"></div>
+  <p class="btn" style="align-self:stretch;font-size:44px">${cta}</p>
+  <p class="muted" style="font-size:28px;line-height:1.5;margin-top:28px;text-align:center">${under}</p>`, { dark })
+
+// Event rows with the product's date stamp. Bars stand in for names, so no event is made up.
+const eventRow = (day, type, width) => `
+  <div class="panel" style="display:flex;align-items:center;gap:36px;padding:26px;margin-top:22px">
+    <div style="width:132px;text-align:center;border:2px solid var(--border);border-radius:16px;padding:16px 0">
+      <p style="font-size:26px;font-weight:600;color:var(--brand)">This</p>
+      <p style="font-size:52px;font-weight:700;line-height:1.15">${day}</p>
+    </div>
+    <div style="flex:1">
+      <i style="display:block;height:30px;width:${width}%;border-radius:8px;background:var(--ink)"></i>
+      <i style="display:block;height:20px;width:${width - 24}%;border-radius:6px;background:var(--border);margin-top:18px"></i>
+      <span style="display:inline-block;margin-top:20px;padding:6px 16px;border-radius:6px;background:var(--sunken);font-size:26px;font-weight:500">${type}</span>
+    </div>
+  </div>`
+
 const still = (name, width, height, html, extra = {}) => ({ name, width, height, scale: 1, html, ...extra })
 const print = (name, html) => still(name, 1080, 1527, html, { scale: 2480 / 1080, pdf: true })
 
@@ -221,6 +256,35 @@ export const assets = [
     <p class="lead muted" style="margin-top:56px">Make your shop profile and find markets looking for vendors.</p>
     <p class="url" style="margin-top:32px;color:var(--brand)">creavent.app</p>
     <div class="grow"></div>`)),
+
+  still("story-beta-open", 1080, 1920, beta({
+    kind: "Open beta",
+    title: "Be one of our first.",
+    ask: "Try Creavent early and tell us what to fix.",
+    cta: "creavent.app/signup",
+    under: FREE.replace(". ", ".<br>"),
+  })),
+
+  still("story-beta-closed", 1080, 1920, beta({
+    kind: "Closed beta",
+    title: "Be one of our first.",
+    ask: "We're inviting a small group to try Creavent early.",
+    cta: "Message us to join",
+    under: FREE.replace(". ", ".<br>"),
+    dark: true,
+  })),
+
+  still("story-visitors", 1080, 1920, story(`
+    <h1 style="font-size:124px">What's on this weekend?</h1>
+    <p class="lead muted" style="margin-top:28px">Markets, bazaars and pop-ups, and who's selling.</p>
+    <div style="margin-top:34px">
+      ${eventRow("Fri", "Pop-up", 66)}
+      ${eventRow("Sat", "Flea market", 82)}
+      ${eventRow("Sun", "Bazaar", 72)}
+    </div>
+    <div class="grow"></div>
+    <p class="btn" style="align-self:stretch;font-size:44px">See events at creavent.app</p>
+    <p class="muted" style="font-size:28px;margin-top:28px;text-align:center">No account needed to look around.</p>`)),
 
   still("profile", 1080, 1080, `
     <div class="page" style="width:1080px;height:1080px;align-items:center;justify-content:center;background:#fff">
