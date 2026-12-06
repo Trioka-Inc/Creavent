@@ -8,7 +8,7 @@ import { TypeTag } from "@/components/listing/type-tag"
 import { Alert } from "@/components/ui/alert"
 import { ApprovedMark } from "@/components/ui/approved-mark"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
+import { Badge, Tag } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DateStamp } from "@/components/ui/date-stamp"
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder"
@@ -161,24 +161,39 @@ export function ShopOnlineCard({ slug, variant = "brand" }: { slug: string; vari
 // from what the page already has. Vendor entry (ingress) stays private to
 // vendors with a slot (decided 2026-12-06), and a pop-up has no vendor count
 // (sitemap §3). Each part shows only with data, the section only with a part.
-function WhatToExpect({ event: e, directions }: { event: PublicEvent; directions: boolean }) {
+function WhatToExpect({ event: e }: { event: PublicEvent }) {
   const lines = detailLines(e)
   const hours = lines && `${formatTime(e.opensAt!)} to ${formatTime(e.closesAt!)}`
   const place = [e.venueName, e.addressLine, e.city].filter(Boolean).join(", ")
+  // The venue leads, with its address under it; with no venue name the address leads.
+  const where = e.venueName ?? place
+  const address = e.venueName ? [e.addressLine, e.city].filter(Boolean).join(", ") : ""
   const vendors = e.host ? [] : e.vendors
-  const categories = [...new Set(vendors.flatMap((v) => v.categories))]
+  const categories = [...new Set(vendors.flatMap((v) => v.categories))].map((name) => ({ name, count: vendors.filter((v) => v.categories.includes(name)).length }))
   const items = [
     vendors.length > 0 && {
       icon: StorefrontIcon,
       title: `${vendors.length} ${vendors.length === 1 ? "vendor" : "vendors"}`,
-      detail: categories.map((c) => `${c}: ${vendors.filter((v) => v.categories.includes(c)).length}`).join(" · "),
+      detail: "",
+      extra: categories.length > 0 && (
+        <ul aria-label="Vendors by category" className="mt-2 flex flex-wrap gap-1.5">
+          {categories.map(({ name, count }) => (
+            <li key={name}>
+              <Tag className="gap-1.5">
+                {name}
+                <span className="text-muted">{count}</span>
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      ),
     },
     lines && {
       icon: CalendarBlankIcon,
       title: lines.day,
-      detail: e.startDate === e.endDate ? `Open ${hours}` : eachDay(e.startDate!, e.endDate!).map((d) => `${formatDay(d)}: ${hours}`),
+      detail: e.startDate === e.endDate ? `Open ${hours}` : `Open daily, ${hours}`,
     },
-    place && { icon: MapPinIcon, title: "Getting there", detail: directions ? `${place}. Get directions opens the route in Maps.` : place },
+    place && { icon: MapPinIcon, title: where, detail: address },
     e.shopOnline && { icon: ShoppingBagIcon, title: "Online shop", detail: "Order from the booths for delivery during market hours, until 1 hour before closing." },
   ].filter((item) => !!item)
   if (items.length === 0) return null
@@ -187,34 +202,22 @@ function WhatToExpect({ event: e, directions }: { event: PublicEvent; directions
       <h2 id="expect-h" className="text-h2">
         What to expect
       </h2>
-      <ul className="flex flex-col gap-3.5">
-        {items.map(({ icon: Icon, title, detail }) => (
-          <li key={title} className="flex items-start gap-3">
-            <Icon aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
-            <span>
-              <span className="block font-semibold">{title}</span>
-              {typeof detail === "string" ? (
-                detail && <span className="text-sm text-muted">{detail}</span>
-              ) : (
-                detail.map((d) => (
-                  <span key={d} className="block text-sm text-muted">
-                    {d}
-                  </span>
-                ))
-              )}
+      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+        {items.map(({ icon: Icon, title, detail, extra }) => (
+          <li key={title} className="flex items-start gap-3.5 p-4 md:gap-4 md:p-5">
+            <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-md bg-sunken text-muted">
+              <Icon className="size-5" />
             </span>
+            <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+              <p className="font-semibold text-balance">{title}</p>
+              {detail && <p className="text-sm text-muted">{detail}</p>}
+              {extra}
+            </div>
           </li>
         ))}
       </ul>
     </section>
   )
-}
-
-// Each date from start to end, "2026-11-20" to "2026-11-22".
-function eachDay(start: string, end: string) {
-  const days: string[] = []
-  for (const d = new Date(`${start}T00:00:00Z`); d <= new Date(`${end}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10))
-  return days
 }
 
 // An ended event's next step (docs/seo-plan.md, PR 4, mockup SeoEnded): the
@@ -427,7 +430,7 @@ export function PublicEventView({
             </section>
           )}
 
-          {ended ? <NextFrom name={byline.name} typeSlug={e.typeSlug} upcoming={upcoming} /> : !canceled && <WhatToExpect event={e} directions={directions !== null} />}
+          {ended ? <NextFrom name={byline.name} typeSlug={e.typeSlug} upcoming={upcoming} /> : !canceled && <WhatToExpect event={e} />}
 
           {!canceled && !host && <VendorList vendors={e.vendors} title={ended ? "Who sold here" : "Who's selling"} />}
 

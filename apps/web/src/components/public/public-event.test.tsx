@@ -54,7 +54,7 @@ describe("PublicEventView", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Matina Night Flea" })).toBeInTheDocument()
     expect(within(screen.getByRole("region", { name: "When and where" })).getByText("Saturday, Nov 14")).toBeInTheDocument()
     expect(screen.getByText("5 PM to 11 PM")).toBeInTheDocument()
-    expect(screen.getByText("Sampaguita Event Grounds")).toBeInTheDocument()
+    expect(within(screen.getByRole("region", { name: "When and where" })).getByText("Sampaguita Event Grounds")).toBeInTheDocument()
     expect(screen.getByText("3 vendors confirmed")).toBeInTheDocument()
     expect(screen.getAllByRole("link", { name: "Sari-Sari Collective" })[0]).toHaveAttribute("href", "/organizers/sari-sari-collective")
     expect(screen.getAllByRole("link", { name: /Approved by Creavent/ })[0]).toHaveAttribute("href", "/approved")
@@ -230,11 +230,12 @@ describe("PublicEventView, What to expect", () => {
 
     const s = expectSection()
     expect(within(s).getByText("4 vendors")).toBeInTheDocument()
-    expect(within(s).getByText("Preloved clothing: 2 · Vintage: 1 · Food and drinks: 1")).toBeInTheDocument()
+    const categories = within(within(s).getByRole("list", { name: "Vendors by category" })).getAllByRole("listitem")
+    expect(categories.map((c) => c.textContent)).toEqual(["Preloved clothing2", "Vintage1", "Food and drinks1"])
     expect(within(s).getByText("Saturday, Nov 14")).toBeInTheDocument()
     expect(within(s).getByText("Open 5 PM to 11 PM")).toBeInTheDocument()
-    expect(within(s).getByText("Getting there")).toBeInTheDocument()
-    expect(within(s).getByText("Sampaguita Event Grounds, MacArthur Highway, Matina, Davao City. Get directions opens the route in Maps.")).toBeInTheDocument()
+    expect(within(s).getByText("Sampaguita Event Grounds")).toBeInTheDocument()
+    expect(within(s).getByText("MacArthur Highway, Matina, Davao City")).toBeInTheDocument()
     expect(within(s).getByText("Online shop")).toBeInTheDocument()
     // Directions stay a single button, in the summary card (the sticky bar on phones).
     expect(within(s).queryByRole("link")).not.toBeInTheDocument()
@@ -248,14 +249,13 @@ describe("PublicEventView, What to expect", () => {
     expect(headings.slice(0, 3)).toEqual(["About", "What to expect", "Who's selling"])
   })
 
-  it("gives the hours of each day of a multi-day market", () => {
+  it("gives a multi-day market's hours once, as daily", () => {
     render(<PublicEventView event={publicEventFixture({ startDate: "2026-11-20", endDate: "2026-11-22", opensAt: "09:00", closesAt: "17:00" })} supportEmail={SUPPORT} />)
 
     const s = expectSection()
     expect(within(s).getByText("Fri, Nov 20 to Sun, Nov 22")).toBeInTheDocument()
-    expect(within(s).getByText("Fri, Nov 20: 9 AM to 5 PM")).toBeInTheDocument()
-    expect(within(s).getByText("Sat, Nov 21: 9 AM to 5 PM")).toBeInTheDocument()
-    expect(within(s).getByText("Sun, Nov 22: 9 AM to 5 PM")).toBeInTheDocument()
+    expect(within(s).getByText("Open daily, 9 AM to 5 PM")).toBeInTheDocument()
+    expect(within(s).queryByText(/^Sat, Nov 21/)).not.toBeInTheDocument()
   })
 
   it("leaves out the parts it has no data for", () => {
@@ -267,7 +267,7 @@ describe("PublicEventView, What to expect", () => {
     )
 
     const s = expectSection()
-    expect(within(s).getByText("Sampaguita Event Grounds. Get directions opens the route in Maps.")).toBeInTheDocument()
+    expect(within(s).getByText("Sampaguita Event Grounds")).toBeInTheDocument()
     expect(within(s).queryByText(/\d+ vendors?$/)).not.toBeInTheDocument()
     expect(within(s).queryByText(/^Open /)).not.toBeInTheDocument()
     expect(within(s).queryByText("Online shop")).not.toBeInTheDocument()
@@ -296,7 +296,7 @@ describe("PublicEventView, What to expect", () => {
 
     const s = expectSection()
     expect(within(s).getByText("Saturday, Nov 21")).toBeInTheDocument()
-    expect(within(s).getByText("Getting there")).toBeInTheDocument()
+    expect(within(s).getByText("Pandan Lane Café")).toBeInTheDocument()
     expect(within(s).queryByText(/\d+ vendors?/)).not.toBeInTheDocument()
   })
 
