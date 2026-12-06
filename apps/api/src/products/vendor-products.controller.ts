@@ -5,10 +5,12 @@ import type { z } from 'zod';
 import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { ProductsService } from './products.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // docs/event-shop/01-data-and-api.md §5.1.
 @Controller('vendor/products')
 @UseGuards(AuthGuard)
+@UseGuards(EventShopGuard)
 export class VendorProductsController {
   constructor(private readonly products: ProductsService) {}
 

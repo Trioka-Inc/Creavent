@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { hostApproval, popupRow } from "@/components/popups/fixtures"
 import { inbox, vendorOrder } from "@/components/vendor-orders/fixtures"
@@ -146,5 +147,22 @@ describe("VendorDashboardPage (/vendor)", () => {
 
     const popups = await screen.findByRole("region", { name: "Your pop-ups" })
     expect(within(popups).getByRole("link", { name: "Host a pop-up" })).toHaveAttribute("href", "/vendor/popups/new")
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 10).
+describe("VendorDashboardPage while the event shop is off", () => {
+  it("doesn't ask for products", async () => {
+    vi.mocked(api.GET).mockImplementation(((path: string) =>
+      Promise.resolve({ data: path === "/api/vendor/popups/summary" ? summary : { ...dashboard, needsAction: [], productsNudge: { eventName: "Lanang Holiday Flea" } }, response: { status: 200 } })) as never)
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <VendorDashboardPage />
+      </EventShopProvider>,
+    )
+
+    const action = await screen.findByRole("region", { name: "Needs your action" })
+    expect(within(action).queryByRole("link", { name: "Add a product" })).not.toBeInTheDocument()
+    expect(within(action).getByText("Nothing needs your action.")).toBeInTheDocument()
   })
 })

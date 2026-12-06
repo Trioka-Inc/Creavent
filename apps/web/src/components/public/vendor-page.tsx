@@ -97,13 +97,11 @@ export function VendorPageView({ page, supportEmail, report }: { page: PublicVen
         )}
       </section>
 
-      {page.catalog.length > 0 && <VendorProducts products={page.catalog} />}
-
       {v.photos.length > 0 && (
         <section aria-labelledby="photos-h" className="flex flex-col gap-4">
           <div className="flex items-baseline gap-3">
             <h2 id="photos-h" className="text-h3 md:text-h2">
-              From the stall
+              A look at the shop
             </h2>
             <span className="text-sm text-muted">{`${v.photos.length} ${v.photos.length === 1 ? "photo" : "photos"}`}</span>
           </div>
@@ -122,6 +120,8 @@ export function VendorPageView({ page, supportEmail, report }: { page: PublicVen
           </ul>
         </section>
       )}
+
+      {page.catalog.length > 0 && <VendorProducts products={page.catalog} />}
 
       {page.sold.length > 0 && (
         <section aria-labelledby="sold-h" className="flex flex-col gap-4">

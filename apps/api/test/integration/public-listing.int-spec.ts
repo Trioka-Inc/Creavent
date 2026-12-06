@@ -72,7 +72,7 @@ describe('the event listing', () => {
     expect(res.status).toBe(200);
     expect(res.body.today).toBe(today);
     expect(res.body.events.map((e: { name: string }) => e.name)).toEqual(['Matina Night Flea', 'Lanang Vintage Swap', 'Pasalubong and Handmade Fair']);
-    expect(res.body.events[0]).toMatchObject({ typeName: 'Flea market', venueName: 'Lantaw Covered Court', city: 'Davao City', organizer: { displayName: 'Sari-Sari Collective', approved: true } });
+    expect(res.body.events[0]).toMatchObject({ typeName: 'Flea market', typeSlug: 'flea-market', venueName: 'Lantaw Covered Court', city: 'Davao City', organizer: { displayName: 'Sari-Sari Collective', approved: true } });
     expect(res.body.tags).toEqual(expect.arrayContaining(['listing', `event:${matina}`, `event:${vintage}`, `event:${fair}`]));
   });
 

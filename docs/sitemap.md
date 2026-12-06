@@ -4,7 +4,7 @@
 
 **Event shop:** its pages (the market's online page and booths, checkout, the shopper's orders and addresses, the vendor's products and orders, and the staff deliveries and counts pages) are in [Event shop flows and pages](event-shop/02-flows-and-pages.md).
 
-Last updated: 2026-11-17
+Last updated: 2026-12-06
 
 ## 1. Principles
 
@@ -20,6 +20,10 @@ Last updated: 2026-11-17
 ```
 Public
 ├── /                              Event listing (announced events)
+├── /flea-markets, /bazaars, /pop-ups, /this-weekend
+│                                  Landing pages: upcoming events of one type, or this weekend
+├── /for-vendors                   Why sell through Creavent (two views, section 3)
+├── /for-organizers                Why run events on Creavent
 ├── /events/[slug]                 Event page (view depends on viewer, section 3)
 ├── /organizers/[slug]             Organizer page
 ├── /vendors/[slug]                Vendor page (no directory or search)
@@ -73,9 +77,24 @@ Admin
   - List groups events as This weekend, Next weekend, and Later (a slow-scrolling row of cards and a link to the calendar). City and date are menus beside the type chips.
   - Calendar is a month grid with today marked, events shown in each day, and a panel that lists the selected day's events. On phones it is a compact month with dots on event days, and the selected day's events are listed below.
 - **"Next 7 days" strip** beside the page title: the next 7 days with today marked, a mark on days that have announced events, and a link to the calendar.
-- **"Sell at these events"** link to sign up, showing how many events are open to vendors. Signed-out visitors see the number only. For a signed-in vendor the link goes to `/vendor/events`.
+- **"Selling or running an event?"** panel: a "For vendors and exhibitors" card with the **"Sell at these events"** link and how many events are open to vendors, and a "For organizers" card with the "Run an event on Creavent" link. Signed-out visitors see the number only, and the links go to `/for-vendors` and `/for-organizers`, which have their own sign-up buttons. For a signed-in vendor "Sell at these events" goes to `/vendor/events`.
 - Each card: cover, name, event type tag, date (or date range and number of days for a multi-day event), venue and city, organizer name with the "Approved by Creavent" badge. A pop-up's card shows the host's shop name with the badge instead, and search matches the shop name (spec §4.7).
 - Links to event pages and organizer pages.
+
+### Landing pages: `/flea-markets`, `/bazaars`, `/pop-ups`, `/this-weekend`
+Added by the SEO work ([SEO plan](seo-plan.md), PR 2). Each is one listing filter at its own address: an event type, or this weekend.
+- A place-neutral heading and one line, then the upcoming event cards (each card shows its city), soonest first.
+- With nothing coming up: a note, the latest past events of that type, and the page is hidden from search (`noindex`).
+- At the bottom, a short written intro (what it is, when markets usually run, what to bring) and links to the other three.
+- The event type tag on event cards and on the event page links to the matching landing page. The home page type chips stay filters.
+
+### `/for-vendors`
+Added by the SEO work (PR 3): find markets in one place, apply with one profile, pay for your slot, host your own pop-up, sell online during the market (marked "Coming soon"), and an FAQ. The open calls block has two views:
+- **Signed out (and search engines):** only how many markets are looking for vendors, with a link to sign up. No event details, since calls for vendors stay signed-in only.
+- **Signed in as a vendor:** the call for vendors cards (name, dates, venue, categories with spots left, applications close date, own status), linking to the vendor event page and `/vendor/events`. Like the event page, the cached public page is what search engines see, and the vendor's view replaces the block in the browser.
+
+### `/for-organizers`
+Added by the SEO work (PR 3): take vendor applications, review documents, assign slots, track payments, get approved by Creavent, and share one link. An FAQ, and a contact line with the team's email address.
 
 ### `/events/[slug]` Event page
 
@@ -86,9 +105,11 @@ Admin
 | The event's organizer, or a pop-up's host | Link to setup | Public view plus "Manage event" | Same | Same |
 | Admin | Everything, plus admin actions | | | |
 
-- **Public view:** cover, event type tag, schedule, venue with "Get directions", "Copy link", number of confirmed vendors, description, organizer card with badge, about, and social links (links to the organizer page), public floor plan image, accepted-vendor list with each vendor's category and slot number, filterable by category (each name links to that vendor's page, or shows without a link when that page is not available), "Details updated" date, report button (signed in), and the support email for reports from visitors.
+- **Public view:** cover, event type tag, schedule, venue with "Get directions", "Copy link", number of confirmed vendors, description, organizer card with badge, about, and social links (links to the organizer page), **What to expect**, public floor plan image, accepted-vendor list with each vendor's category and slot number, filterable by category (each name links to that vendor's page, or shows without a link when that page is not available), "Details updated" date, report button (signed in), and the support email for reports from visitors.
+- **What to expect** ([SEO plan](seo-plan.md), PR 4), after the description and before the vendor list, built only from data the event already has: the confirmed vendors by category with counts, the opening hours of each day, getting there (venue and address; the "Get directions" button stays once, in the summary, which pins to the bottom on phones), and a note when the market has an online shop. Vendor entry (ingress) details stay private to vendors with a slot. A part with no data is left out, and the whole section when no part has data. It isn't shown once the event has ended or is canceled.
+- **Ended (`completed`):** the banner reads "This market has ended." ("This pop-up has ended." for a pop-up), with the dates it took place. In place of What to expect, **Next from** the organizer (or the pop-up's host) shows their next 2 upcoming public events as listing cards, with the number coming up, then a link to the landing page of the event's type ("See upcoming flea markets"), or to `/` for a type without one. With nothing coming up, only that link shows. The events come from the organizer page, or for a pop-up the host's vendor page (the events they sell at or host), and are refreshed with those pages.
 - **Vendor view:** public view, plus a note when the event is not public yet, the applications close date, requirements (accepted categories with limit and spots left, and the documents to upload, some for one category only), the slots grouped by section with size, note, price, and open count (with "You can choose a preferred slot when you apply" when the organizer allows it), the vendor floor plan image, the event policy, a summary (fee range, applications close, pay within, paid to), the organizer's contact details for vendors, and **Apply**, or the vendor's current status with a link to the application. Attendees never see these parts.
-- **Pop-up view** (spec §4.7, §7): a pop-up is never `open_to_vendors`, and every viewer gets the public view, with a **host block** instead of the organizer card: avatar, shop name, "Approved by Creavent" badge, history line ("Joined Nov 2026 · Sold at 3 Creavent events"), categories, products, photos, social links, and a link to the vendor page. No vendor count, vendor list, floor plan, vendor view, or contact details.
+- **Pop-up view** (spec §4.7, §7): a pop-up is never `open_to_vendors`, and every viewer gets the public view, with a **host block** instead of the organizer card: avatar, shop name, "Approved by Creavent" badge, history line ("Joined Nov 2026 · Sold at 3 Creavent events"), categories, products, photos, social links, and a link to the vendor page. No vendor count, vendor list, floor plan, vendor view, or contact details, so What to expect shows only the hours, getting there, and the online shop.
 - Hidden events are "Not found" to everyone except their organizer (or host) and admins (spec §2).
 
 ### `/organizers/[slug]` Organizer page
@@ -169,7 +190,7 @@ Header actions, depending on status: **Preview as vendor**, **Delete draft** (dr
 | Organizer | Logo, role switch, account menu | Dashboard, Events, Profile, Approval (shows the approval status) |
 | Admin | Logo, "Admin" label, search (users, organizers, events), account menu | Overview, Approvals, Reports, Users, Events (Approvals and Reports show counts) |
 
-The footer on every page has Terms, Privacy, and Support.
+The footer on every page has Approved by Creavent, Terms, Privacy, and Support, the line "Created by Troika, Inc.", and a row of links to the public pages added by the SEO work: Flea markets, Bazaars, Pop-ups, This weekend, For vendors, and For organizers.
 
 ## 6. Admin pages
 

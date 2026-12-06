@@ -18,6 +18,7 @@ import { authClient } from "@/lib/auth-client"
 import { meQueryKey } from "@/lib/queries"
 import type { ShellUser } from "@/lib/shell-user"
 import { cn } from "@/lib/utils"
+import { useEventShop } from "@/lib/event-shop"
 
 // Account menu (sitemap §5): a dashboard link for each role (and Admin for
 // admins), Account, a "Become a ..." entry for each missing role, Log out.
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils"
 export function AccountMenu({ user, nameClassName = "md:block" }: { user: ShellUser; nameClassName?: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const shop = useEventShop()
 
   async function logOut() {
     await authClient.signOut()
@@ -66,9 +68,11 @@ export function AccountMenu({ user, nameClassName = "md:block" }: { user: ShellU
           </DropdownMenuItem>
         )}
         {(user.roles.length > 0 || user.isAdmin) && <DropdownMenuSeparator />}
-        <DropdownMenuItem asChild>
-          <Link href="/orders">Your orders</Link>
-        </DropdownMenuItem>
+        {shop && (
+          <DropdownMenuItem asChild>
+            <Link href="/orders">Your orders</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/account">Account</Link>
         </DropdownMenuItem>

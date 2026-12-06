@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { deliveries } from "@/components/admin-deliveries/fixtures"
 import { api } from "@/lib/api"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { AdminOverview } from "./overview"
 import { AdminSearch } from "./admin-search"
@@ -125,5 +126,27 @@ describe("AdminSearch", () => {
     await userEvent.type(screen.getByRole("combobox", { name: "Search users and events" }), "zzz")
 
     expect(await screen.findByText(/Nothing matches/)).toBeInTheDocument()
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 14).
+describe("AdminOverview while the event shop is off", () => {
+  it("shows approvals and reports without the deliveries count", async () => {
+    vi.mocked(api.GET).mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === "/api/admin/approvals"
+          ? { data: { items: [waiting(1, 0)] }, response: { status: 200 } }
+          : { data: { items: [group], openCount: 1, resolvedCount: 0 }, response: { status: 200 } },
+      )) as never)
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <AdminOverview />
+      </EventShopProvider>,
+    )
+
+    expect(await screen.findByRole("link", { name: /Approvals waiting/ })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /Deliveries need staff/ })).not.toBeInTheDocument()
+    expect(screen.queryByText("We couldn't load everything. Refresh to try again.")).not.toBeInTheDocument()
+    expect(vi.mocked(api.GET).mock.calls.map((c) => c[0])).not.toContain("/api/admin/deliveries")
   })
 })

@@ -1,19 +1,11 @@
 import { CheckIcon, EnvelopeSimpleIcon, StorefrontIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { CopyTextButton } from "./copy-text-button"
-
-function Mail({ email }: { email: string }) {
-  return (
-    <a href={`mailto:${email}`} className="text-ink underline underline-offset-2">
-      {email}
-    </a>
-  )
-}
+import { Mail, privacySections, termsSections } from "./legal-content"
 
 function Point({ id, title, icon, children }: { id: string; title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -77,128 +69,12 @@ export function ApprovedView({ supportEmail }: { supportEmail: string }) {
   )
 }
 
-type Section = { id: string; title: string; body: React.ReactNode }
-
-function termsSections(minimumAge: number, supportEmail: string): Section[] {
-  return [
-    {
-      id: "who",
-      title: "Who can use Creavent",
-      body: <p>{`You need to be ${minimumAge} or older to create a vendor or organizer account. Anyone can browse announced events without an account.`}</p>,
-    },
-    {
-      id: "accounts",
-      title: "Accounts and roles",
-      body: <p>One account can hold a vendor role, an organizer role, or both. Keep your login details private. You&apos;re responsible for what happens under your account.</p>,
-    },
-    {
-      id: "organizers",
-      title: "Organizers and events",
-      body: (
-        <p>
-          Organizers need approval from Creavent before opening an event to vendors. Organizers set their own requirements, slot prices, and cancellation and
-          withdrawal policy, and they decide who gets a slot.
-        </p>
-      ),
-    },
-    {
-      id: "vendors",
-      title: "Vendors and slots",
-      body: <p>Applying doesn&apos;t guarantee a slot. A slot is confirmed only after the organizer approves your payment. You can release an assigned slot until then.</p>,
-    },
-    {
-      id: "payments",
-      title: "Payments",
-      body: (
-        <ul>
-          <li>Creavent doesn&apos;t hold, process, or guarantee payments.</li>
-          <li>Vendors pay organizers directly, using the options the organizer lists.</li>
-          <li>Refunds and disputes are handled between the organizer and the vendor.</li>
-        </ul>
-      ),
-    },
-    {
-      id: "public",
-      title: "Public pages",
-      body: <p>Organizer and vendor profiles are public pages. Your phone number, email, documents, and payments are never shown on them.</p>,
-    },
-    {
-      id: "reports",
-      title: "Reports and suspension",
-      body: <p>We may hide events or suspend accounts that break these terms. We tell you the reason.</p>,
-    },
-    {
-      id: "records",
-      title: "How long we keep records",
-      body: <p>Payment records and application documents are deleted 90 days after the event date, or 90 days after a canceled event was canceled.</p>,
-    },
-    {
-      id: "changes",
-      title: "Changes and contact",
-      body: (
-        <p>
-          When these terms change, we ask you to accept the new version the next time you log in. Questions go to <Mail email={supportEmail} />.
-        </p>
-      ),
-    },
-  ]
-}
-
-function privacySections(supportEmail: string): Section[] {
-  return [
-    {
-      id: "collect",
-      title: "What we collect",
-      body: (
-        <p>
-          Your name, email, and mobile number; your organizer or shop profile and photos; and, for vendors, your applications, the documents you upload, and
-          your proofs of payment.
-        </p>
-      ),
-    },
-    {
-      id: "public",
-      title: "What is public",
-      body: (
-        <p>
-          Organizer and vendor pages, and the events where a vendor has a confirmed slot. Your phone number, email, applications, documents, and payments are
-          never public.
-        </p>
-      ),
-    },
-    {
-      id: "sharing",
-      title: "Who else sees your details",
-      body: (
-        <p>
-          The organizer of an event you apply to sees your contact number, documents, and payments for that event. Vendors see an event&apos;s organizer contact
-          details. Creavent admins see what they need to approve organizers and handle reports.
-        </p>
-      ),
-    },
-    {
-      id: "records",
-      title: "How long we keep it",
-      body: <p>Payment records and application documents are deleted 90 days after the event date, or 90 days after a canceled event was canceled.</p>,
-    },
-    {
-      id: "rights",
-      title: "Your rights and contact",
-      body: (
-        <p>
-          You can ask to see, correct, or delete your data. Email <Mail email={supportEmail} />.
-        </p>
-      ),
-    },
-  ]
-}
-
 const versionDay = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" })
 
-// /terms and /privacy (sitemap §3, mockup Terms). Placeholder text until the
-// legal review (legal §1); the version is the configured one users accept.
+// /terms and /privacy (sitemap §3, mockup Terms). The text is in
+// legal-content.tsx; the version is the configured one users accept.
 export function LegalView({ kind, version, minimumAge, supportEmail }: { kind: "terms" | "privacy"; version: string; minimumAge: number; supportEmail: string }) {
-  const sections = kind === "terms" ? termsSections(minimumAge, supportEmail) : privacySections(supportEmail)
+  const sections = kind === "terms" ? termsSections(minimumAge, supportEmail) : privacySections(minimumAge, supportEmail)
   const title = kind === "terms" ? "Terms of use" : "Privacy notice"
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(version) ? `Version of ${versionDay.format(new Date(`${version}T00:00:00Z`))}` : `Version ${version}`
   const tab = (href: string, label: string, current: boolean) => (
@@ -221,12 +97,10 @@ export function LegalView({ kind, version, minimumAge, supportEmail }: { kind: "
         </nav>
         <h1 className="text-h1">{title}</h1>
         <p className="-mt-2 text-sm text-muted">{dated}</p>
-        <Alert tone="warning" className="max-w-[720px]">
-          Placeholder text. The final version replaces it after the legal review, before Creavent opens to the public.
-        </Alert>
       </div>
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-20">
-        <nav aria-label="On this page" className="flex flex-col gap-0.5 md:sticky md:top-6 md:w-[260px] md:flex-none">
+        {/* Wider screens: capped at the window's height, so the list scrolls and its last links stay reachable. */}
+        <nav aria-label="On this page" className="flex flex-col gap-0.5 md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:w-[260px] md:flex-none">
           <p className="pb-2 text-label text-muted md:px-3">On this page</p>
           {/* Phones: one scrolling row, so the text starts right away. */}
           <ul className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-0 md:px-0">

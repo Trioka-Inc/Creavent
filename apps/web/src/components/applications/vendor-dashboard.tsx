@@ -15,10 +15,12 @@ import { Button } from "@/components/ui/button"
 import { DateStamp } from "@/components/ui/date-stamp"
 import { api } from "@/lib/api"
 import { formatDateTime, formatDay, formatDeadline, formatSchedule, stampDate } from "@/lib/event-format"
+import { useEventShop } from "@/lib/event-shop"
 
 // /vendor (spec §4.6, mockup VendorDashboard).
 export function VendorDashboardPage() {
   const waiting = useLiveOrders()?.inbox?.openCount ?? 0
+  const shop = useEventShop()
   const { data, isError } = useQuery({
     queryKey: ["vendor-dashboard"],
     queryFn: async (): Promise<VendorDashboard> => {
@@ -40,7 +42,7 @@ export function VendorDashboardPage() {
 
       <section aria-labelledby="action-h" className="flex flex-col gap-3">
         <h2 id="action-h" className="text-h2">Needs your action</h2>
-        {data.needsAction.length === 0 && !data.productsNudge && waiting === 0 && <p className="text-sm text-muted">Nothing needs your action.</p>}
+        {data.needsAction.length === 0 && !(shop && data.productsNudge) && waiting === 0 && <p className="text-sm text-muted">Nothing needs your action.</p>}
         <NewOrderRows />
         {data.needsAction.map((n) => (
           <div key={n.applicationId} className="flex flex-wrap items-center gap-4 rounded-lg border border-warning bg-warning-soft p-4 md:p-5">
@@ -56,7 +58,7 @@ export function VendorDashboardPage() {
           </div>
         ))}
         {/* docs/event-shop/02-flows-and-pages.md §3.3. On phones it is also the way to Products. */}
-        {data.productsNudge && (
+        {shop && data.productsNudge && (
           <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface p-4 md:p-5">
             <p className="min-w-0 flex-[1_1_240px] text-label font-semibold">{`Add products so customers can order from your booth at ${data.productsNudge.eventName}.`}</p>
             <Button asChild variant="secondary" className="max-md:w-full">

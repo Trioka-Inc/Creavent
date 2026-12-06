@@ -140,7 +140,7 @@ export function VendorPhotosStep({ state, onBack, finishLater }: StepProps) {
     <div className="flex flex-col gap-6">
       <StepHeading
         title="Show what you sell"
-        intro="A logo and a few product photos help organizers picture your stall. You can add these later."
+        intro="A logo and a few photos of your products, your booth and events you've sold at help organizers picture your shop. You can add these later."
       />
       <ImagePicker
         round
@@ -157,13 +157,13 @@ export function VendorPhotosStep({ state, onBack, finishLater }: StepProps) {
       {avatarUpload.error && <Alert tone="danger">{avatarUpload.error}</Alert>}
       <div className="flex flex-col gap-2">
         <p className="text-label">
-          Product photos <span className="font-normal text-muted">{photos.length} of 8</span>
+          A look at the shop <span className="font-normal text-muted">{photos.length} of 8</span>
         </p>
         <ul className="grid grid-cols-4 gap-2">
           {photos.map((p, i) => (
             <li key={p.id} className="relative aspect-square overflow-hidden rounded-md bg-sunken">
               {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
-              <img src={p.url} alt={`Product photo ${i + 1}`} className="size-full object-cover" />
+              <img src={p.url} alt={`Shop photo ${i + 1}`} className="size-full object-cover" />
               <button
                 type="button"
                 aria-label={`Remove photo ${i + 1}`}

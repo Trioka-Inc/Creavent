@@ -3,10 +3,12 @@ import { consumerOrderSchema, consumerOrdersSchema, payOrderResponseSchema } fro
 import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { ConsumerOrdersService } from './consumer-orders.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // docs/event-shop/01-data-and-api.md §5.4. Any signed-in user.
 @Controller()
 @UseGuards(AuthGuard)
+@UseGuards(EventShopGuard)
 export class ConsumerOrdersController {
   constructor(private readonly orders: ConsumerOrdersService) {}
 

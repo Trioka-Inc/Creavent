@@ -5,10 +5,12 @@ import { AdminGuard } from '../auth/admin.guard.js';
 import { CurrentUser, type SessionUser } from '../auth/auth.guard.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { AdminOrdersService } from './admin-orders.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // docs/event-shop/05-multi-booth-basket.md §6.3: one booth closed as failed, and refunds.
 @Controller('admin')
 @UseGuards(AdminGuard)
+@UseGuards(EventShopGuard)
 export class AdminOrdersController {
   constructor(private readonly orders: AdminOrdersService) {}
 

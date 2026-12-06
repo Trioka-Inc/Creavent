@@ -2,14 +2,15 @@
 
 **Status:** Working notes, not legal advice. Development continues while the team discusses these questions. Every item here needs a Philippine lawyer's confirmation **before real users' data is collected** (section 1).
 
-Last updated: 2026-11-17
+Last updated: 2026-12-05
 
 ## 1. The rule until the review is done
 
 - Build and test with seed data and test accounts only, on local and staging.
 - **Do not collect real permits or payment screenshots** until the privacy notice and terms of use are reviewed. A pilot with friendly organizers counts as real data.
 - **Identity verification is deferred.** The MVP collects no government IDs or selfies (spec §2.1, decided 2026-11-12). This keeps the legal review smaller. It is revisited after the review (L1, L2).
-- Placeholders in the app (minimum age, retention periods, terms and privacy text) are configuration values or content, so the lawyer's answers need a deploy but no code changes ([Data model §5.11](data-model.md#511-configuration)).
+- `/terms` and `/privacy` show the team's full text since version `2026-12-05`, with no placeholder notice. **No lawyer has reviewed it**, and publishing it does not lift the rules above.
+- The minimum age and retention periods are configuration values, so changing them needs a deploy ([Data model §5.11](data-model.md#511-configuration)). The legal text is content in `apps/web/src/components/public/legal-content.tsx`: it states the 90 days itself, so a change to retention changes the text and the versions too.
 
 ## 2. Positions to confirm
 
@@ -31,6 +32,7 @@ What Creavent already does, written so the lawyer can confirm or correct it.
 | P12 | Users confirm they are at least 18 at signup. | Spec §1 |
 | P13 | A vendor's profile content is public on their vendor page: avatar, shop name, categories, about text, products, up to 8 photos, social media links, city, and the events where they have a reserved slot at an announced event. Vendors are told this during onboarding and in the terms of use. A vendor's phone number, email, applications, application documents, and payments are never public. | Spec §1.1, §7.2 |
 | P14 | Vendors can host pop-ups: public events for their own shop, with a date, venue, and address, and no organizer. Hosting needs a one-time host approval, reviewed by an admin from the vendor's public social links, or earned by selling at a completed Creavent event. Approved hosts show "Approved by Creavent", which is not a guarantee that the pop-up takes place. Creavent doesn't organize pop-ups, and nothing is paid through it (added 2026-11-17). | Spec §4.7 |
+| P15 | Online orders (event shop): the vendor is the seller. Creavent shows the products, passes on the order, handles the test payment, and arranges delivery. Vendors accept the Vendor Terms (a section of the terms of use) when they turn ordering on. Payments are in test mode, and the Creavent fee on an order is only recorded (added 2026-12-05). | [Event shop §4](event-shop/00-overview.md) |
 
 ## 3. Questions for the team (before the lawyer)
 
@@ -62,12 +64,15 @@ Answered by the team on 2026-11-12. **All legal concerns and documents will be h
 | L10 | **Minimum age:** is 18 required for vendors and organizers? | Confirms P12. |
 | L11 | **Privacy notice:** what must it say (purposes, sharing with organizers and admins, public vendor and organizer pages, retention, backups, rights, DPO contact)? (G3) | Drafted from section 2, finalized by the lawyer. |
 | L12 | **Users' data rights:** what must the app support (access, correction, export, deletion), and how fast must requests be answered? | Deletion exists. Export may need to be added. |
-| L13 | **Service providers abroad:** data is stored with Render (Singapore) and Cloudflare R2, and email goes through Resend. Is anything needed for storing personal data outside the Philippines? | Cross-border transfer rules. |
+| L13 | **Service providers abroad:** the website runs on Vercel, the servers on Render and the database on Supabase (Singapore), files and backups are in Cloudflare R2, and email goes through Resend. Google (sign-in, maps), OpenFreeMap and LocationIQ (maps), Maya (test payments) and a delivery courier also receive data. Is anything needed for storing personal data outside the Philippines? | Cross-border transfer rules. |
 | L14 | **E-signatures (post-MVP):** is a typed name plus a drawn signature valid? (G1) | Only before contract signing is built. |
 | L15 | **Tax (post-MVP):** when do fees trigger VAT and BIR registration? (G5) | Only before fees start. |
 | L16 | **Public vendor pages:** is a notice in onboarding plus a clause in the terms enough for vendor content to be public (photos that may show people, about text, social links, city)? Is the vendor's consent needed for each item? | Vendors are told in onboarding and in the terms (P13). Vendor pages are new on 2026-11-12. |
 | L17 | **Listings Creavent didn't organize:** pop-ups are published by vendors with only a light review. What is Creavent's responsibility if a pop-up is fake, misleading, or held somewhere without the venue's permission? Is report-and-hide (with a reason) enough as a takedown process? | Pop-ups are new on 2026-11-17 (P14). Ties to L6 and L7. |
 | L18 | **Pop-up hosts publishing a place and time:** a host's venue and dates are public. Is anything needed in the terms or onboarding (for example, the host confirming they may sell at that venue, or a warning about sharing a home address)? | P14. |
+| L19 | **Online orders:** is the vendor correctly described as the seller (P15)? What must the Vendor Terms say, and is the checkbox shown when ordering is turned on enough? That acceptance records a time, not a version. | Vendor Terms are new in the text of 2026-12-05. |
+| L20 | **Order records:** how long may orders, delivery details and reports be kept? The retention schedule in [Event shop §4](event-shop/00-overview.md) is not built, so the privacy notice says only "as long as we need them". | Needs a period before real orders. |
+| L21 | **Courts and disputes:** the terms name Philippine law and no venue. Should they name one, or a dispute process? | |
 
 ## 5. Minimum legal work before launch
 
@@ -80,7 +85,7 @@ Answered by the team on 2026-11-12. **All legal concerns and documents will be h
 
 ## 6. Documents to draft
 
-- **Privacy notice** (`/privacy`): drafted from section 2, finalized after L1 to L5, L11 to L13, and L16. It says which vendor and organizer profile content is public.
-- **Terms of use** (`/terms`): drafted from section 2, finalized after L6 to L10, L16, L17, and L18. It says that a vendor's profile content is public, and covers pop-ups that vendors host (P14).
+- **Privacy notice** (`/privacy`): the team's text is published (version `2026-12-05`), to be finalized after L1 to L5, L11 to L13, L16, and L20. It names no legal entity or Data Protection Officer (T1, T2): add both once they exist.
+- **Terms of use** (`/terms`): the team's text is published (version `2026-12-05`), to be finalized after L6 to L10, L16 to L19, and L21. It covers public profiles, pop-ups (P14), online orders and the Vendor Terms (P15).
 - **Onboarding text:** the short "these are public" notices on the vendor onboarding steps (spec §1.1), worded with the lawyer.
 - **Breach plan:** internal, after L5.

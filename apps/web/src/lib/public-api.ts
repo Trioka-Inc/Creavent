@@ -1,4 +1,4 @@
-import type { Listing, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicVendorPage } from "@creavent/shared"
+import type { Listing, PastEvents, PublicConfig, PublicEventResponse, PublicMarketResponse, PublicOrganizerPage, PublicSitemap, PublicVendorPage } from "@creavent/shared"
 import { cacheLife, cacheTag } from "next/cache"
 
 // Server-side reads of the public pages (architecture §8). Each response is
@@ -57,6 +57,17 @@ export async function getListing(search: string) {
   return data
 }
 
+// The latest past events of a type, or of any, for a landing page with
+// nothing coming up (docs/seo-plan.md, PR 2). Kept as long as the listing.
+export async function getPastEvents(type?: string) {
+  "use cache"
+  cacheLife({ stale: 300, revalidate: 900, expire: 3600 })
+  const data = await getJson<PastEvents>(`/api/public/past-events${type ? `?type=${encodeURIComponent(type)}` : ""}`)
+  if (!data) throw new Error("GET /api/public/past-events failed")
+  cacheTag(...data.tags)
+  return data
+}
+
 export async function getOrganizerPage(slug: string) {
   "use cache"
   const data = await getJson<PublicOrganizerPage>(`/api/public/organizers/${encodeURIComponent(slug)}`)
@@ -79,6 +90,16 @@ export async function getVendorPage(slug: string) {
   }
   cacheLife("days")
   cacheTag(...data.tags)
+  return data
+}
+
+// Every public event, organizer, and vendor page, for sitemap.xml
+// (docs/seo-plan.md, PR 1). Kept an hour: search engines read it rarely.
+export async function getSitemap() {
+  "use cache"
+  cacheLife("hours")
+  const data = await getJson<PublicSitemap>("/api/public/sitemap")
+  if (!data) throw new Error("GET /api/public/sitemap failed")
   return data
 }
 

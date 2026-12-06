@@ -100,7 +100,8 @@ export function BrowseEvents() {
   )
 }
 
-function EventCard({ event: e }: { event: VendorEventCard }) {
+// Also on /for-vendors for a signed-in vendor, under a section heading (h3).
+export function EventCard({ event: e, heading: Heading = "h2" }: { event: VendorEventCard; heading?: "h2" | "h3" }) {
   const id = React.useId()
   const schedule = formatSchedule(e)
   const days = eventDays(e)
@@ -140,11 +141,11 @@ function EventCard({ event: e }: { event: VendorEventCard }) {
             )}
             {e.myStatus && <Badge tone="neutral">{`You: ${vendorStatusLabels[e.myStatus]}`}</Badge>}
           </div>
-          <h2 id={id} className="text-h3">
+          <Heading id={id} className="text-h3">
             <Link href={`/events/${e.slug}`} className="outline-none after:absolute after:inset-0 after:rounded-lg">
               {e.name}
             </Link>
-          </h2>
+          </Heading>
           <p className="text-sm text-muted">{[schedule, e.venueName].filter(Boolean).join(" · ")}</p>
           <p className="flex flex-wrap items-center gap-2 text-sm">
             {e.organizer.displayName}

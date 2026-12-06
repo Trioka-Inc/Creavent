@@ -25,6 +25,7 @@ import { meQueryKey, useMe, usePublicConfig } from "@/lib/queries"
 import { initialsOf } from "@/lib/shell-user"
 import { useUpload } from "@/lib/use-upload"
 import { cn } from "@/lib/utils"
+import { useEventShop } from "@/lib/event-shop"
 
 type ApiError = { message?: string } | undefined
 
@@ -433,6 +434,7 @@ function Legal({ details }: { details?: AccountDetails }) {
 export function AccountPage() {
   const { data: me } = useMe()
   const { data: details } = useAccountDetails()
+  const shop = useEventShop()
   if (!me) return <p role="status" className="p-8 text-sm text-muted">Loading…</p>
   return (
     <Container className="py-6 md:py-10">
@@ -440,7 +442,7 @@ export function AccountPage() {
         <nav aria-label="Account sections" className="flex flex-col gap-1 md:sticky md:top-6 md:w-56 md:flex-none">
           <h1 className="mb-2 text-h1 md:text-h2">Account</h1>
           <div className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-col md:px-0">
-            {sections.map(([id, label]) => (
+            {sections.filter(([id]) => shop || id !== "addresses").map(([id, label]) => (
               <a
                 key={id}
                 href={`#${id}`}
@@ -453,9 +455,11 @@ export function AccountPage() {
         </nav>
         <div className="flex max-w-[760px] min-w-0 flex-1 flex-col gap-5">
           <PersonalDetails me={me} />
-          <Section id="addresses" title="Delivery addresses" intro="Where riders bring the orders you place at markets.">
-            <AddressesSection />
-          </Section>
+          {shop && (
+            <Section id="addresses" title="Delivery addresses" intro="Where riders bring the orders you place at markets.">
+              <AddressesSection />
+            </Section>
+          )}
           <SignIn me={me} details={details} />
           <Roles me={me} details={details} />
           <Legal details={details} />

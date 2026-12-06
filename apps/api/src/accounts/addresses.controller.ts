@@ -6,10 +6,12 @@ import { AuthGuard, CurrentUser, type SessionUser } from '../auth/auth.guard.js'
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { AddressesService } from './addresses.service.js';
 import { PerUserThrottler, searchPlaces } from './place-search.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // Delivery addresses for any signed-in user (docs/event-shop/01-data-and-api.md §5.3).
 @Controller('me/addresses')
 @UseGuards(AuthGuard)
+@UseGuards(EventShopGuard)
 export class AddressesController {
   constructor(private readonly addresses: AddressesService) {}
 

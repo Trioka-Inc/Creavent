@@ -1,17 +1,20 @@
 import type * as React from "react"
-import type { PublicEvent } from "@creavent/shared"
-import { ClockIcon, MapPinIcon, NavigationArrowIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr"
+import type { ListingCard, PublicEvent } from "@creavent/shared"
+import { CalendarBlankIcon, ClockIcon, MapPinIcon, NavigationArrowIcon, ShoppingBagIcon, StorefrontIcon } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 
+import { cardGrid, EventCard } from "@/components/listing/listing-view"
+import { TypeTag } from "@/components/listing/type-tag"
 import { Alert } from "@/components/ui/alert"
 import { ApprovedMark } from "@/components/ui/approved-mark"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
+import { Badge, Tag } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DateStamp } from "@/components/ui/date-stamp"
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder"
 import { initialsOf } from "@/lib/shell-user"
 import { eventDays, formatDay, formatSchedule, formatTime, stampDate } from "@/lib/event-format"
+import { landingPathForType, landings } from "@/lib/landing"
 
 import { CopyLinkButton } from "./copy-link-button"
 import { SocialLinks } from "./social-links"
@@ -154,7 +157,100 @@ export function ShopOnlineCard({ slug, variant = "brand" }: { slug: string; vari
   )
 }
 
-// "This event has ended." or the cancellation, with the organizer's note.
+// "What to expect" (docs/seo-plan.md, PR 4, mockup SeoExpect): built only
+// from what the page already has. Vendor entry (ingress) stays private to
+// vendors with a slot (decided 2026-12-06), and a pop-up has no vendor count
+// (sitemap §3). Each part shows only with data, the section only with a part.
+function WhatToExpect({ event: e }: { event: PublicEvent }) {
+  const lines = detailLines(e)
+  const hours = lines && `${formatTime(e.opensAt!)} to ${formatTime(e.closesAt!)}`
+  const place = [e.venueName, e.addressLine, e.city].filter(Boolean).join(", ")
+  // The venue leads, with its address under it; with no venue name the address leads.
+  const where = e.venueName ?? place
+  const address = e.venueName ? [e.addressLine, e.city].filter(Boolean).join(", ") : ""
+  const vendors = e.host ? [] : e.vendors
+  const categories = [...new Set(vendors.flatMap((v) => v.categories))].map((name) => ({ name, count: vendors.filter((v) => v.categories.includes(name)).length }))
+  const items = [
+    vendors.length > 0 && {
+      icon: StorefrontIcon,
+      title: `${vendors.length} ${vendors.length === 1 ? "vendor" : "vendors"}`,
+      detail: "",
+      extra: categories.length > 0 && (
+        <ul aria-label="Vendors by category" className="mt-2 flex flex-wrap gap-1.5">
+          {categories.map(({ name, count }) => (
+            <li key={name}>
+              <Tag className="gap-1.5">
+                {name}
+                <span className="text-muted">{count}</span>
+              </Tag>
+            </li>
+          ))}
+        </ul>
+      ),
+    },
+    lines && {
+      icon: CalendarBlankIcon,
+      title: lines.day,
+      detail: e.startDate === e.endDate ? `Open ${hours}` : `Open daily, ${hours}`,
+    },
+    place && { icon: MapPinIcon, title: where, detail: address },
+    e.shopOnline && { icon: ShoppingBagIcon, title: "Online shop", detail: "Order from the booths for delivery during market hours, until 1 hour before closing." },
+  ].filter((item) => !!item)
+  if (items.length === 0) return null
+  return (
+    <section aria-labelledby="expect-h" className="flex max-w-[680px] flex-col gap-4">
+      <h2 id="expect-h" className="text-h2">
+        What to expect
+      </h2>
+      <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+        {items.map(({ icon: Icon, title, detail, extra }) => (
+          <li key={title} className="flex items-start gap-3.5 p-4 md:gap-4 md:p-5">
+            <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-md bg-sunken text-muted">
+              <Icon className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+              <p className="font-semibold text-balance">{title}</p>
+              {detail && <p className="text-sm text-muted">{detail}</p>}
+              {extra}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// An ended event's next step (docs/seo-plan.md, PR 4, mockup SeoEnded): the
+// organizer's (or pop-up host's) next 2 upcoming events, then the landing
+// page of the event's type, or the listing for a type without one.
+function NextFrom({ name, typeSlug, upcoming }: { name: string; typeSlug: string; upcoming: ListingCard[] }) {
+  const landing = landings.find((l) => l.path === landingPathForType(typeSlug))
+  const shown = upcoming.slice(0, 2)
+  const more = (
+    <p className="text-muted">
+      <Link href={landing?.path ?? "/"} className="text-ink underline underline-offset-2 hover:decoration-2">
+        {`See ${landing ? landing.upcomingHeading.toLowerCase() : "upcoming events"}`}
+      </Link>
+    </p>
+  )
+  if (shown.length === 0) return more
+  return (
+    <section aria-labelledby="next-h" className="flex flex-col gap-4 md:gap-5">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id="next-h" className="text-h3 md:text-h2">{`Next from ${name}`}</h2>
+        <span className="text-sm text-muted">{`${upcoming.length} upcoming`}</span>
+      </div>
+      <ul className={cardGrid(shown.length)}>
+        {shown.map((c) => (
+          <EventCard key={c.slug} e={c} lazy />
+        ))}
+      </ul>
+      {more}
+    </section>
+  )
+}
+
+// "This market has ended." or the cancellation, with the organizer's note.
 // Also on the market's online page (docs/event-shop/02 P3).
 export function EventStatusAlert({ event: e }: { event: PublicEvent }) {
   const days = eventDays(e)
@@ -163,7 +259,7 @@ export function EventStatusAlert({ event: e }: { event: PublicEvent }) {
     return (
       <Alert tone="info" className="bg-sunken text-ink">
         <span>
-          <span className="font-semibold">{`This ${host ? "pop-up" : "event"} has ended.`}</span> It took place {days > 1 ? "from" : "on"} {formatSchedule(e)?.split(" · ")[0]}.
+          <span className="font-semibold">{`This ${host ? "pop-up" : "market"} has ended.`}</span> It took place {days > 1 ? "from" : "on"} {formatSchedule(e)?.split(" · ")[0]}.
         </span>
       </Alert>
     )
@@ -188,7 +284,18 @@ export function EventStatusAlert({ event: e }: { event: PublicEvent }) {
 
 // /events/[slug] for visitors (sitemap §3, mockup EventP4). Rendered on the
 // server and cached (decision Q1), so it has no viewer-specific parts.
-export function PublicEventView({ event: e, supportEmail, report }: { event: PublicEvent; supportEmail: string; report?: React.ReactNode }) {
+// `upcoming` is the organizer's (or host's) upcoming events, shown once this one has ended.
+export function PublicEventView({
+  event: e,
+  supportEmail,
+  report,
+  upcoming = [],
+}: {
+  event: PublicEvent
+  supportEmail: string
+  report?: React.ReactNode
+  upcoming?: ListingCard[]
+}) {
   const lines = detailLines(e)
   const days = eventDays(e)
   const ended = e.status === "completed"
@@ -207,7 +314,7 @@ export function PublicEventView({ event: e, supportEmail, report }: { event: Pub
 
       <header className="flex flex-col gap-2.5">
         <div className="flex animate-rise flex-wrap gap-2">
-          <Badge dot={false}>{e.typeName}</Badge>
+          <TypeTag name={e.typeName} slug={e.typeSlug} />
           {days > 1 && (
             <Badge tone="info" dot={false}>
               {`${days} days`}
@@ -322,6 +429,8 @@ export function PublicEventView({ event: e, supportEmail, report }: { event: Pub
               <p className="text-body-lg whitespace-pre-line text-pretty">{e.description}</p>
             </section>
           )}
+
+          {ended ? <NextFrom name={byline.name} typeSlug={e.typeSlug} upcoming={upcoming} /> : !canceled && <WhatToExpect event={e} />}
 
           {!canceled && !host && <VendorList vendors={e.vendors} title={ended ? "Who sold here" : "Who's selling"} />}
 

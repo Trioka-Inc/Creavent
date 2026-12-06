@@ -7,6 +7,7 @@ import * as React from "react"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+import { useEventShop } from "@/lib/event-shop"
 import { approvalHref, useApprovalQueue, useNeedsStaffCount, useReportGroups } from "./queries"
 
 const today = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "short", day: "numeric" })
@@ -26,7 +27,8 @@ function Stat({ href, label, value, children }: { href: string; label: string; v
 
 // /admin: counts, then the approval queue and open reports (sitemap §6, mockup AdminOverviewP5).
 export function AdminOverview() {
-  const { data: needsStaff, isError: deliveriesError } = useNeedsStaffCount()
+  const shop = useEventShop()
+  const { data: needsStaff, isError: deliveriesError } = useNeedsStaffCount(shop)
   const { data: queue, isError: queueError } = useApprovalQueue()
   const { data: reports, isError: reportsError } = useReportGroups("open")
   const over = queue?.filter((q) => q.daysOverTarget > 0).length ?? 0
@@ -44,7 +46,7 @@ export function AdminOverview() {
       </div>
       {(deliveriesError || queueError || reportsError) && <Alert tone="danger">We couldn&apos;t load everything. Refresh to try again.</Alert>}
       {/* All at once, once the deliveries count is in or failed: four cards in two columns, or the three in three. */}
-      {queue && reports && (needsStaff !== undefined || deliveriesError) && (
+      {queue && reports && (!shop || needsStaff !== undefined || deliveriesError) && (
         <>
           <div className={cn("grid grid-cols-1 gap-4", needsStaff === undefined ? "md:grid-cols-3" : "md:grid-cols-2")}>
             {needsStaff !== undefined && (

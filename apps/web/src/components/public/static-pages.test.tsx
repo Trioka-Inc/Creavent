@@ -30,25 +30,68 @@ describe("ApprovedView (/approved)", () => {
 })
 
 describe("LegalView (/terms, /privacy)", () => {
-  it("shows the terms with their current version and a placeholder notice", () => {
-    render(<LegalView kind="terms" version="2026-11-12" minimumAge={18} supportEmail={SUPPORT} />)
+  const terms = () => render(<LegalView kind="terms" version="2026-12-05" minimumAge={18} supportEmail={SUPPORT} />)
+  const privacy = () => render(<LegalView kind="privacy" version="2026-12-05" minimumAge={18} supportEmail={SUPPORT} />)
+  const section = (name: string) => within(screen.getByRole("region", { name }))
+
+  it("shows the terms with their current version, and no placeholder notice", () => {
+    terms()
 
     expect(screen.getByRole("heading", { level: 1, name: "Terms of use" })).toBeInTheDocument()
-    expect(screen.getByText("Version of Thu, Nov 12, 2026")).toBeInTheDocument()
-    expect(screen.getByText(/Placeholder text/)).toBeInTheDocument()
-    expect(screen.getByText(/18 or older/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy")
-    expect(screen.getByRole("link", { name: "Terms of use" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByText("Version of Sat, Dec 5, 2026")).toBeInTheDocument()
+    expect(screen.queryByText(/placeholder|legal review/i)).not.toBeInTheDocument()
+    expect(section("Who can use Creavent").getByText(/18 or older to create an account/)).toBeInTheDocument()
+    const documents = within(screen.getByRole("navigation", { name: "Legal documents" }))
+    expect(documents.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy")
+    expect(documents.getByRole("link", { name: "Terms of use" })).toHaveAttribute("aria-current", "page")
     const contents = screen.getByRole("navigation", { name: "On this page" })
-    expect(within(contents).getByRole("link", { name: "Payments" })).toHaveAttribute("href", "#payments")
+    expect(within(contents).getByRole("link", { name: "Slot payments" })).toHaveAttribute("href", "#payments")
   })
 
-  it("shows the privacy notice, including what is public", () => {
-    render(<LegalView kind="privacy" version="2026-11-12" minimumAge={18} supportEmail={SUPPORT} />)
+  // For the beta, online orders are described as coming soon (docs/beta-hidden-features.md, item 17).
+  it("says online orders and delivery are coming soon, and what slot payments are", () => {
+    terms()
+
+    expect(section("Slot payments").getByText(/doesn't hold, process, or guarantee slot payments/)).toBeInTheDocument()
+    const orders = section("Online orders and delivery")
+    expect(orders.getByText(/coming soon/)).toBeInTheDocument()
+    expect(orders.getByText(/Before they start, we'll publish updated terms, including the Vendor Terms/)).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Vendor Terms for online orders" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/accepts or declines before you pay/)).not.toBeInTheDocument()
+  })
+
+  it("shows the privacy notice, with no placeholder notice, including what is public", () => {
+    privacy()
 
     expect(screen.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "What is public" })).toBeInTheDocument()
-    expect(screen.getByText(/phone number, email, applications, documents, and payments are never public/)).toBeInTheDocument()
+    expect(screen.queryByText(/placeholder|legal review/i)).not.toBeInTheDocument()
+    expect(section("What is public").getByText(/phone number, email, applications, documents, and payments are never public/)).toBeInTheDocument()
+  })
+
+  // For the beta, nothing is collected or shared for orders (docs/beta-hidden-features.md, item 18).
+  it("says what is collected and which services hold it, with online orders coming soon", () => {
+    privacy()
+
+    expect(section("What we collect").getByText(/Online orders and delivery are coming soon/)).toBeInTheDocument()
+    expect(screen.queryByText(/delivery addresses, with the map pin/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/courier/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/basket/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Maya/)).not.toBeInTheDocument()
+    const services = section("Services we use")
+    for (const name of [/Vercel/, /Render/, /Supabase/, /Cloudflare/, /Resend/]) expect(services.getByText(name)).toBeInTheDocument()
+    expect(services.getByText(/outside the Philippines/)).toBeInTheDocument()
+    expect(section("Cookies and your browser").getByText(/no advertising or third-party analytics trackers/)).toBeInTheDocument()
+  })
+
+  it("says how long data is kept, and the rights under the Data Privacy Act", () => {
+    privacy()
+
+    const records = section("How long we keep it")
+    expect(records.getByText(/90 days after the event date/)).toBeInTheDocument()
+    expect(records.getByText(/Backups are deleted after 30 days/)).toBeInTheDocument()
+    const rights = section("Your rights")
+    expect(rights.getByText(/National Privacy Commission/)).toBeInTheDocument()
+    expect(rights.getByRole("link", { name: SUPPORT })).toHaveAttribute("href", `mailto:${SUPPORT}`)
   })
 })
 

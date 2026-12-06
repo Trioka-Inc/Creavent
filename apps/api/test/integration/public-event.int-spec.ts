@@ -50,6 +50,7 @@ describe('the public event page', () => {
 
   it('shows an announced event with its organizer and the vendors with a reserved slot', async () => {
     const { organizer, id, slug } = await event('announced');
+    await prisma.event.update({ where: { id }, data: { province: 'Davao del Sur' } });
     await prisma.organizerProfile.update({ where: { id: organizer.profile.id }, data: { about: 'Night markets since 2022.', socialLinks: ['https://example.test/balik-gamit'] } });
     await readyEvent(prisma, organizer.profile.id, { status: 'completed' });
     const lola = await reservedVendor(id, organizer.user.id, 0, "Lola's Ukay");
@@ -64,12 +65,16 @@ describe('the public event page', () => {
     expect(res.body.page.event).toMatchObject({
       slug,
       typeName: 'Flea market',
+      typeSlug: 'flea-market',
       status: 'announced',
       startDate: '2027-01-15',
       endDate: '2027-01-17',
       opensAt: '17:00',
       closesAt: '23:00',
       venueName: 'Lantaw Covered Court',
+      city: 'Davao City',
+      // For the event's structured data (docs/seo-plan.md, PR 1).
+      province: 'Davao del Sur',
       canceled: null,
       organizer: { displayName: 'Balik-Gamit Davao', approved: true, about: 'Night markets since 2022.', socialLinks: ['https://example.test/balik-gamit'], eventsHeld: 1 },
       vendors: [{ shopName: "Lola's Ukay", slug: lola.vendor.profile.slug, categories: ['Preloved clothing'], slotLabel: 'A-01' }],

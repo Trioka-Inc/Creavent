@@ -5,12 +5,15 @@ import {
   type Listing,
   type ListingCard,
   type ListingQuery,
+  type PastEvents,
   type PublicEvent,
   type PublicEventResponse,
   type PublicOrganizerPage,
+  type PublicSitemap,
   type PublicVendorPage,
 } from '@creavent/shared';
 import { sortedSlots } from '../applications/slot-status.js';
+import { appConfig } from '../config.js';
 import { FilesService } from '../files/files.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -33,9 +36,9 @@ export const sellingOnline = {
 export const hasMarketPage = (e: { hostVendorProfileId: string | null; eventType: { slug: string } }) =>
   e.hostVendorProfileId === null && ['flea-market', 'bazaar'].includes(e.eventType.slug);
 
-// The Shop online card and tag.
+// The Shop online card and tag. Never while the beta hides the shop (EVENT_SHOP_ENABLED).
 export const shopOnline = (e: { status: string; hostVendorProfileId: string | null; eventType: { slug: string }; _count: { assignments: number } }) =>
-  e.status === 'announced' && hasMarketPage(e) && e._count.assignments > 0;
+  appConfig().eventShopEnabled && e.status === 'announced' && hasMarketPage(e) && e._count.assignments > 0;
 
 const eventInclude = {
   eventType: true,
@@ -142,6 +145,18 @@ export class PublicPagesService {
     };
   }
 
+  // A landing page with nothing coming up shows the latest completed, visible
+  // events of its type, or of any type (docs/seo-plan.md, PR 2).
+  async pastEvents(type?: string): Promise<PastEvents> {
+    const events = await this.prisma.event.findMany({
+      where: { status: 'completed', moderationState: 'visible', ...(type ? { eventType: { slug: type } } : {}) },
+      include: listingInclude,
+      orderBy: [{ startsAt: 'desc' }, { name: 'asc' }],
+      take: 6,
+    });
+    return { tags: [tags.listing, ...events.map((e) => tags.event(e.id))], events: events.map((e) => this.card(e)) };
+  }
+
   // /organizers/[slug] (spec §7.1). Not found while the organizer role is
   // suspended or the account is deleted.
   async organizerPage(slug: string, now = new Date()): Promise<PublicOrganizerPage> {
@@ -204,12 +219,14 @@ export class PublicPagesService {
         where: { hostVendorProfileId: v.id, status: { in: ['announced', 'completed'] }, moderationState: 'visible' },
         include: listingInclude,
       }),
-      // Their listed products (docs/event-shop/04-build-plan-and-designs.md §2, B2).
-      this.prisma.product.findMany({
-        where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
-        include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },
-        orderBy: { sortOrder: 'asc' },
-      }),
+      // Their listed products (docs/event-shop/04-build-plan-and-designs.md §2, B2), none while the beta hides the shop.
+      appConfig().eventShopEnabled
+        ? this.prisma.product.findMany({
+            where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
+            include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },
+            orderBy: { sortOrder: 'asc' },
+          })
+        : [],
     ]);
     const startOfToday = manilaStart(manilaParts(now).date);
     const isUpcoming = (e: { status: string; endsAt: Date | null }) => e.status === 'announced' && e.endsAt !== null && e.endsAt >= startOfToday;
@@ -241,6 +258,10 @@ export class PublicPagesService {
         eventsSoldAt: sold.length,
       },
       next: next ? { event: this.card(next.event), slotLabel: next.slotLabel } : null,
+      upcoming: sold
+        .filter((s) => s.upcoming)
+        .reverse()
+        .map((s) => this.card(s.event)),
       sold: sold.map((s) => ({
         ...profileEvent(s.event),
         organizerName: s.event.organizerProfile?.displayName ?? v.shopName,
@@ -261,11 +282,32 @@ export class PublicPagesService {
     };
   }
 
+  // Every page a visitor can open, with when it last changed, for the
+  // sitemap: the same rules as event(), organizerPage(), and vendorPage().
+  async sitemap(): Promise<PublicSitemap> {
+    const available = (role: 'organizer' | 'vendor') => ({ slug: { not: null }, user: { deletedAt: null, roles: { some: { role, suspendedAt: null } } } });
+    const page = { select: { slug: true, updatedAt: true }, orderBy: { slug: 'asc' as const } };
+    const [events, organizers, vendors] = await Promise.all([
+      this.prisma.event.findMany({
+        where: {
+          moderationState: 'visible',
+          OR: [{ status: { in: ['announced', 'completed'] } }, { status: 'canceled', announcedAt: { not: null } }],
+        },
+        ...page,
+      }),
+      this.prisma.organizerProfile.findMany({ where: available('organizer'), ...page }),
+      this.prisma.vendorProfile.findMany({ where: available('vendor'), ...page }),
+    ]);
+    const entries = (rows: { slug: string | null; updatedAt: Date }[]) => rows.map((r) => ({ slug: r.slug!, updatedAt: r.updatedAt.toISOString() }));
+    return { events: entries(events), organizers: entries(organizers), vendors: entries(vendors) };
+  }
+
   private card(e: Prisma.EventGetPayload<{ include: typeof listingInclude }>): ListingCard {
     return {
       slug: e.slug,
       name: e.name,
       typeName: e.eventType.name,
+      typeSlug: e.eventType.slug,
       ...scheduleOf(e),
       venueName: e.venueName,
       city: e.city,
@@ -300,11 +342,13 @@ export class PublicPagesService {
       slug: e.slug,
       name: e.name,
       typeName: e.eventType.name,
+      typeSlug: e.eventType.slug,
       status: e.status,
       ...scheduleOf(e),
       venueName: e.venueName,
       addressLine: e.addressLine,
       city: e.city,
+      province: e.province,
       latitude: e.latitude === null ? null : Number(e.latitude),
       longitude: e.longitude === null ? null : Number(e.longitude),
       description: e.description,

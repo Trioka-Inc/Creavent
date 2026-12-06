@@ -65,7 +65,7 @@ describe('accounts: legal acceptance and Google sign-in', () => {
       where: { document: 'terms' },
       orderBy: { acceptedAt: 'asc' },
     });
-    expect(versions.map((v) => v.version)).toEqual(['2026-11-12', '2027-01-01']);
+    expect(versions.map((v) => v.version)).toEqual(['2026-12-05', '2027-01-01']);
   });
 
   it('refuses an acceptance without the checkboxes', async () => {
@@ -105,8 +105,8 @@ describe('accounts: legal acceptance and Google sign-in', () => {
     const res = await agent(app).get('/api/public-config');
 
     expect(res.body).toMatchObject({
-      termsVersion: '2026-11-12',
-      privacyVersion: '2026-11-12',
+      termsVersion: '2026-12-05',
+      privacyVersion: '2026-12-05',
       minimumAge: 18,
       googleSignIn: false,
     });

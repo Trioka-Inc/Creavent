@@ -316,6 +316,7 @@ describe("ProductsPage (/vendor/products)", () => {
     expect(toggle).not.toBeChecked()
     expect(toggle).toHaveAttribute("aria-expanded", "true")
     expect(screen.getByText("Off: customers see your products with “Buy at the booth”.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Vendor Terms" })).toHaveAttribute("href", "/terms#vendor-terms")
     await userEvent.click(screen.getByRole("button", { name: "Start taking orders" }))
     expect(screen.getByText("Accept the Vendor Terms to take orders online")).toBeInTheDocument()
     expect(toggle).not.toBeChecked()

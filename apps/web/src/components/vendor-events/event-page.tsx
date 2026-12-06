@@ -1,6 +1,6 @@
 "use client"
 
-import { vendorStatusLabels, type EventPage, type EventStatus, type VendorEvent } from "@creavent/shared"
+import { vendorStatusLabels, type EventPage, type EventStatus, type ListingCard, type VendorEvent } from "@creavent/shared"
 import { ArrowSquareOutIcon, FileTextIcon, ImageIcon, InfoIcon, MapPinIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
@@ -36,8 +36,19 @@ function useEventPage(slug: string, asVendor: boolean, enabled: boolean) {
 // /events/[slug]. The server renders the cached public page (children) for
 // everyone (decision Q1). A signed-in vendor then gets the vendor view, and
 // the event's organizer the public view with "Manage event", or the vendor
-// view with ?preview=vendor.
-export function EventPageView({ slug, supportEmail, children }: { slug: string; supportEmail: string; children: React.ReactNode }) {
+// view with ?preview=vendor. `upcoming` is what the public page shows once
+// the event has ended.
+export function EventPageView({
+  slug,
+  supportEmail,
+  upcoming,
+  children,
+}: {
+  slug: string
+  supportEmail: string
+  upcoming?: ListingCard[]
+  children: React.ReactNode
+}) {
   const me = useMe()
   const asVendor = useSearchParams().get("preview") === "vendor"
   const { data } = useEventPage(slug, asVendor, Boolean(me.data))
@@ -47,7 +58,7 @@ export function EventPageView({ slug, supportEmail, children }: { slug: string; 
     return (
       <div className="flex flex-col gap-6">
         <ManageBar slug={slug} eventId={data.manage.eventId} popup={data.manage.popup} status={data.event.status} />
-        <PublicEventView event={data.event} supportEmail={supportEmail} />
+        <PublicEventView event={data.event} supportEmail={supportEmail} upcoming={upcoming} />
       </div>
     )
   }
