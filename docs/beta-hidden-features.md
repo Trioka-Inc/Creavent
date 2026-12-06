@@ -64,7 +64,7 @@ The "Products" free-text field in vendor onboarding and profile ("what you sell"
 | 17 | Terms | "Online orders and delivery" and the Vendor Terms section become a short note that online orders and delivery are coming soon |
 | 18 | Privacy notice | Delivery addresses, sharing details with the courier, and the stored basket are removed or marked as applying once the feature launches |
 
-The legal text doesn't read the switch: it is a text change, to be written back at launch from the version in git history.
+The terms and privacy versions stay `2026-12-05` (decided 2026-12-07): that version had not reached production, so users accept it once, with the beta text. The legal text doesn't read the switch: it is a text change, to be written back at launch from the version in git history.
 
 ## Changed for the beta (not only hidden)
 
