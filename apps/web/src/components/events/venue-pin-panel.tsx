@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api"
+import { useEventShop } from "@/lib/event-shop"
 import { SetupPanel } from "./parts"
 import { saveError } from "./queries"
 
@@ -18,6 +19,7 @@ import { saveError } from "./queries"
 // never holds up the rest of the details.
 export function VenuePinPanel({ setup, onSaved }: { setup: EventSetup; onSaved: (state: EventSetup) => void }) {
   const saved = setup.details.venuePin
+  const shop = useEventShop()
   const [editing, setEditing] = React.useState(false)
   const [pin, setPin] = React.useState<PinState>(emptyPin)
   const [landmark, setLandmark] = React.useState("")
@@ -102,7 +104,7 @@ export function VenuePinPanel({ setup, onSaved }: { setup: EventSetup; onSaved: 
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted">No pin yet. Online ordering at this event needs it.</p>
+          <p className="text-sm text-muted">{shop ? "No pin yet. Online ordering at this event needs it." : "No pin yet."}</p>
           <Button type="button" variant="secondary" className="self-start" onClick={edit}>
             Set the venue pin
           </Button>

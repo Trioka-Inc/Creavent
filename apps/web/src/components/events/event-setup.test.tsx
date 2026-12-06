@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { readPhoto } from "@/lib/read-photo"
 import { EventSetupPage } from "./event-setup"
@@ -163,5 +164,20 @@ describe("cover crop step", () => {
 
     expect(await screen.findByText("This photo is too small. Use at least 1280 x 720")).toBeInTheDocument()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 12).
+describe("Details tab while the event shop is off", () => {
+  it("has no Online ordering panel", async () => {
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <EventSetupPage id={EVENT_ID} />
+      </EventShopProvider>,
+    )
+
+    expect(await screen.findByRole("region", { name: "Venue map pin" })).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Online ordering" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("switch", { name: "Let shoppers order at this event" })).not.toBeInTheDocument()
   })
 })

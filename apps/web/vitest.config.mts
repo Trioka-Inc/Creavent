@@ -8,6 +8,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     environment: "jsdom",
+    // The event shop is on, as in staging; a test turns it off with vi.stubEnv or EventShopProvider.
+    env: { EVENT_SHOP_ENABLED: "true" },
     setupFiles: ["./vitest.setup.ts"],
   },
 })

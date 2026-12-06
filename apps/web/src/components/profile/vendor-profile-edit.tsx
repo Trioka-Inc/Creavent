@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
 import { initialsOf } from "@/lib/shell-user"
 import { useUpload } from "@/lib/use-upload"
+import { useEventShop } from "@/lib/event-shop"
 import { LinkList, Panel, PictureEditor, SaveBar, SlugField } from "./parts"
 import { useProfile, useProfileSaved } from "./use-profile"
 
@@ -58,6 +59,7 @@ export function VendorProfileEdit() {
 }
 
 function VendorForm({ state }: { state: OnboardingState }) {
+  const shop = useEventShop()
   const saved = useProfileSaved()
   const avatarUpload = useUpload("avatar")
   const photoUpload = useUpload("vendor_photo")
@@ -113,7 +115,7 @@ function VendorForm({ state }: { state: OnboardingState }) {
       {/* Phones only: Products and Pop-ups aren't in the tab bar (docs/event-shop/02-flows-and-pages.md §3.4). */}
       <div className="flex flex-col gap-2 md:hidden">
         {[
-          { href: "/vendor/products", label: "Products", Icon: PackageIcon },
+          ...(shop ? [{ href: "/vendor/products", label: "Products", Icon: PackageIcon }] : []),
           { href: "/vendor/popups", label: "Pop-ups", Icon: TentIcon },
         ].map(({ href, label, Icon }) => (
           <Link key={href} href={href} className="flex min-h-12 items-center gap-3 rounded-lg border border-border bg-surface px-4 text-label font-semibold">
@@ -212,15 +214,15 @@ function VendorForm({ state }: { state: OnboardingState }) {
           </Panel>
 
           <Panel
-            title="Product photos"
-            intro="The cover photo leads your vendor page."
+            title="A look at the shop"
+            intro="Photos of your products, your booth and the events you've sold at. The cover photo comes first on your vendor page."
             aside={<span className="text-sm whitespace-nowrap text-muted">{photos.length} of 8</span>}
           >
             <ul className="grid grid-cols-3 gap-2 md:grid-cols-4 md:gap-3">
               {photos.map((p, i) => (
                 <li key={p.id} className={`relative aspect-square overflow-hidden rounded-md bg-sunken ${i === 0 ? "outline-2 -outline-offset-2 outline-ink" : ""}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- R2 addresses, already sized */}
-                  {p.url && <img src={p.url} alt={`Product photo ${i + 1}`} className="size-full object-cover" />}
+                  {p.url && <img src={p.url} alt={`Shop photo ${i + 1}`} className="size-full object-cover" />}
                   {i === 0 && (
                     <Badge tone="ink" dot={false} className="absolute top-1.5 left-1.5">
                       Cover

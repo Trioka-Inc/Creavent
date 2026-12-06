@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api"
 import { eventDays, formatSchedule } from "@/lib/event-format"
 import { cn } from "@/lib/utils"
+import { useEventShop } from "@/lib/event-shop"
 import { CoverField } from "./cover-field"
 import { EventTypeChips, SetupPanel, TabSaveBar } from "./parts"
 import { saveError, useSetupSaved } from "./queries"
@@ -49,6 +50,7 @@ const fieldNames = Object.keys(eventDetailsSchema.shape) as (keyof Form)[]
 // The Details tab (spec §3.1, §3.1.1, mockup OrgEventDetails).
 export function DetailsTab({ setup }: { setup: EventSetup }) {
   const saved = useSetupSaved(setup.id)
+  const shop = useEventShop()
   const [covers, setCovers] = React.useState<Record<string, string>>(() =>
     setup.details.cover ? { [setup.details.cover.id]: setup.details.cover.url } : {}
   )
@@ -166,7 +168,7 @@ export function DetailsTab({ setup }: { setup: EventSetup }) {
         </SetupPanel>
 
         <VenuePinPanel setup={setup} onSaved={saved} />
-        <OrderingPanel setup={setup} onSaved={saved} />
+        {shop && <OrderingPanel setup={setup} onSaved={saved} />}
 
         <SetupPanel title="For vendors" intro="Shown to signed-in vendors only. Visitors never see these.">
           <Field label="Contact details for vendors" htmlFor="vendorContactInfo" help="For example, a number to text or a group chat link." error={err("vendorContactInfo")}>

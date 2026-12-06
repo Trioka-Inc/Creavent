@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery, signedInMe } from "@/test-utils"
 import { AccountPage } from "./account-page"
 
@@ -139,5 +140,21 @@ describe("AccountPage", () => {
     const legal = await screen.findByRole("region", { name: "Terms and privacy" })
     await vi.waitFor(() => expect(within(legal).getAllByText(/Accepted version 2026-11-12 on Mar 2, 2026/)).toHaveLength(2))
     expect(await within(legal).findByRole("link", { name: "support@creavent.example" })).toHaveAttribute("href", "mailto:support@creavent.example")
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 8).
+describe("AccountPage while the event shop is off", () => {
+  it("has no Delivery addresses section and doesn't load addresses", async () => {
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <AccountPage />
+      </EventShopProvider>,
+    )
+
+    const nav = await screen.findByRole("navigation", { name: "Account sections" })
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Personal details", "Email and sign-in", "Roles", "Terms and privacy"])
+    expect(screen.queryByRole("region", { name: "Delivery addresses" })).not.toBeInTheDocument()
+    expect(vi.mocked(api.GET).mock.calls.map((c) => c[0])).not.toContain("/api/me/addresses")
   })
 })

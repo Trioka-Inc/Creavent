@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { usePathname } from "next/navigation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { EventShopProvider } from "@/lib/event-shop"
 import { AppShell } from "./app-shell"
 import { TopBar } from "./top-bar"
 
@@ -172,5 +173,41 @@ describe("TopBar, logo", () => {
     render(<TopBar area="organizer" user={bothRoles} />)
 
     expect(screen.getByRole("link", { name: "creavent" })).toHaveClass("min-h-11", "min-w-11")
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, items 9, 10 and 14 to 16).
+describe("AppShell while the event shop is off", () => {
+  it("leaves Orders and Products out of the vendor menu and tab bar", () => {
+    render(
+      <EventShopProvider enabled={false}>
+        <AppShell area="vendor" user={vendorOnly}>
+          Page
+        </AppShell>
+      </EventShopProvider>,
+    )
+
+    const menu = screen.getByRole("navigation", { name: "Vendor menu" })
+    expect(within(menu).getByRole("link", { name: "Dashboard" })).toBeInTheDocument()
+    expect(within(menu).getByRole("link", { name: "Pop-ups" })).toBeInTheDocument()
+    expect(within(menu).queryByRole("link", { name: "Orders" })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole("link", { name: "Products" })).not.toBeInTheDocument()
+    const tabs = screen.getByRole("navigation", { name: "Vendor tabs" })
+    expect(within(tabs).queryByRole("link", { name: /Orders/ })).not.toBeInTheDocument()
+  })
+
+  it("leaves Deliveries, Counts and Refunds out of the admin menu", () => {
+    onPath("/admin")
+    render(
+      <EventShopProvider enabled={false}>
+        <AppShell area="admin" user={{ ...vendorOnly, roles: [], isAdmin: true }}>
+          Page
+        </AppShell>
+      </EventShopProvider>,
+    )
+
+    const menu = screen.getByRole("navigation", { name: "Admin menu" })
+    expect(within(menu).getByRole("link", { name: "Approvals" })).toBeInTheDocument()
+    for (const name of ["Deliveries", "Counts", "Refunds"]) expect(within(menu).queryByRole("link", { name })).not.toBeInTheDocument()
   })
 })

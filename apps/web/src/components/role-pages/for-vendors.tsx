@@ -69,7 +69,7 @@ export function ForVendorsView({ count }: { count: number }) {
             {
               icon: <ShoppingBagOpenIcon aria-hidden="true" className="size-6" />,
               title: "Sell online during the market",
-              text: "Where the market has an online shop, shoppers can order from your booth while the market is open. You accept the order, they pay, and delivery is booked.",
+              text: "Soon, shoppers will be able to order from your booth while the market is open, where the market has an online shop. You accept the order, they pay, and delivery is booked.",
               // Until real payments go live (docs/seo-plan.md §10).
               extra: <Badge dot={false}>Coming soon</Badge>,
             },

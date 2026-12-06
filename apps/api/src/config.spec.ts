@@ -1,5 +1,22 @@
 import { appConfig, assertOrderConfig, assertPaymentsTestMode, deliveryFeeConfig } from './config.js';
 
+// The beta's switch for the event shop (docs/beta-plan.md, step 1): off unless set to exactly true.
+describe('eventShopEnabled', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['false', false],
+    ['TRUE', false],
+    ['1', false],
+    ['true', true],
+  ])('reads EVENT_SHOP_ENABLED=%j as %j', (value, enabled) => {
+    vi.stubEnv('EVENT_SHOP_ENABLED', value);
+    expect(appConfig().eventShopEnabled).toBe(enabled);
+  });
+});
+
 // Values that stop the API and worker at start (docs/event-shop/01-data-and-api.md §8).
 describe('assertOrderConfig', () => {
   it('passes the defaults', () => {

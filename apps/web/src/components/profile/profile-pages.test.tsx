@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { OrganizerProfileEdit } from "./organizer-profile-edit"
 import { VendorProfileEdit } from "./vendor-profile-edit"
@@ -199,5 +200,31 @@ describe("OrganizerProfileEdit", () => {
 
     expect(await screen.findByText("Keep at least one link")).toBeInTheDocument()
     expect(api.PUT).not.toHaveBeenCalled()
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 10).
+describe("VendorProfileEdit while the event shop is off", () => {
+  it("links phones to Pop-ups but not to Products", async () => {
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <VendorProfileEdit />
+      </EventShopProvider>,
+    )
+
+    expect(await screen.findByDisplayValue("Lola's Ukay")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Pop-ups/ })).toHaveAttribute("href", "/vendor/popups")
+    expect(screen.queryByRole("link", { name: /^Products/ })).not.toBeInTheDocument()
+  })
+})
+
+// The photos show the whole shop (docs/beta-hidden-features.md, "Changed for the beta").
+describe("VendorProfileEdit photos", () => {
+  it("calls them A look at the shop and asks for products, booth and event photos", async () => {
+    renderWithQuery(<VendorProfileEdit />)
+
+    const panel = await screen.findByRole("region", { name: "A look at the shop" })
+    expect(within(panel).getByText(/products, your booth and the events you've sold at/)).toBeInTheDocument()
+    expect(within(panel).getByRole("img", { name: "Shop photo 1" })).toHaveAttribute("src", "https://files.test/p1.webp")
   })
 })

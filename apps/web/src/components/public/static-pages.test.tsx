@@ -48,23 +48,16 @@ describe("LegalView (/terms, /privacy)", () => {
     expect(within(contents).getByRole("link", { name: "Slot payments" })).toHaveAttribute("href", "#payments")
   })
 
-  it("covers online orders in test mode, and what slot payments are", () => {
+  // For the beta, online orders are described as coming soon (docs/beta-hidden-features.md, item 17).
+  it("says online orders and delivery are coming soon, and what slot payments are", () => {
     terms()
 
     expect(section("Slot payments").getByText(/doesn't hold, process, or guarantee slot payments/)).toBeInTheDocument()
     const orders = section("Online orders and delivery")
-    expect(orders.getByText(/Online payments are in test mode\. No real money moves/)).toBeInTheDocument()
-    expect(orders.getByText(/accepts or declines before you pay/)).toBeInTheDocument()
-  })
-
-  it("has the Vendor Terms at their own anchor", () => {
-    terms()
-
-    expect(screen.getByRole("heading", { name: "Vendor Terms for online orders" })).toHaveAttribute("id", "vendor-terms")
-    const vendor = section("Vendor Terms for online orders")
-    expect(vendor.getByText(/your name, mobile number, and booth location with the courier and its rider/)).toBeInTheDocument()
-    expect(vendor.getByText(/buyer's mobile number only for that order/)).toBeInTheDocument()
-    expect(vendor.getByText(/Creavent fee.*nothing is charged to you/)).toBeInTheDocument()
+    expect(orders.getByText(/coming soon/)).toBeInTheDocument()
+    expect(orders.getByText(/Before they start, we'll publish updated terms, including the Vendor Terms/)).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Vendor Terms for online orders" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/accepts or declines before you pay/)).not.toBeInTheDocument()
   })
 
   it("shows the privacy notice, with no placeholder notice, including what is public", () => {
@@ -72,16 +65,20 @@ describe("LegalView (/terms, /privacy)", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeInTheDocument()
     expect(screen.queryByText(/placeholder|legal review/i)).not.toBeInTheDocument()
-    expect(section("What is public").getByText(/phone number, email, applications, documents, payments, and delivery addresses are never public/)).toBeInTheDocument()
+    expect(section("What is public").getByText(/phone number, email, applications, documents, and payments are never public/)).toBeInTheDocument()
   })
 
-  it("says what is collected for orders, who receives it, and which services hold it", () => {
+  // For the beta, nothing is collected or shared for orders (docs/beta-hidden-features.md, item 18).
+  it("says what is collected and which services hold it, with online orders coming soon", () => {
     privacy()
 
-    expect(section("What we collect").getByText(/delivery addresses, with the map pin/)).toBeInTheDocument()
-    expect(section("Who else sees your details").getByText(/first name, barangay, city, and mobile number/)).toBeInTheDocument()
+    expect(section("What we collect").getByText(/Online orders and delivery are coming soon/)).toBeInTheDocument()
+    expect(screen.queryByText(/delivery addresses, with the map pin/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/courier/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/basket/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Maya/)).not.toBeInTheDocument()
     const services = section("Services we use")
-    for (const name of [/Vercel/, /Render/, /Supabase/, /Cloudflare/, /Resend/, /Maya/]) expect(services.getByText(name)).toBeInTheDocument()
+    for (const name of [/Vercel/, /Render/, /Supabase/, /Cloudflare/, /Resend/]) expect(services.getByText(name)).toBeInTheDocument()
     expect(services.getByText(/outside the Philippines/)).toBeInTheDocument()
     expect(section("Cookies and your browser").getByText(/no advertising or third-party analytics trackers/)).toBeInTheDocument()
   })
