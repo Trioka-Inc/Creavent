@@ -47,4 +47,16 @@ describe("the shop's pages", () => {
     const { default: Layout } = await load()
     expect(Layout({ children: "Page" })).toBe("Page")
   })
+
+  // Otherwise the page's own title ("Your orders · Creavent") shows in the tab of the not found page.
+  it.each(Object.entries(layouts))("%s gives no title of its own when the shop is off", async (_path, load) => {
+    const { generateMetadata } = await load()
+    vi.stubEnv("EVENT_SHOP_ENABLED", "false")
+    expect(() => generateMetadata()).toThrow("NEXT_HTTP_ERROR_FALLBACK;404")
+  })
+
+  it.each(Object.entries(layouts))("%s leaves the title to its page when the shop is on", async (_path, load) => {
+    const { generateMetadata } = await load()
+    expect(generateMetadata()).toEqual({})
+  })
 })
