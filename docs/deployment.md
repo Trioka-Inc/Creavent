@@ -48,6 +48,7 @@ Secret values are typed into the Render and Vercel dashboards only, never commit
 | `REVALIDATE_SECRET` | The same value as on Render. |
 | `PROXY_SECRET` | `openssl rand -base64 32`. The same value as on Render. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Built into the page: redeploy after a change. Restrict it to the domain. |
+| `EVENT_SHOP_ENABLED` | The event shop (`docs/beta-hidden-features.md`). Unset or `false` on production for the beta, `true` on staging. Only exactly `true` turns it on. Set the same on Render, then redeploy both. |
 
 **Render, `creavent-pilot-migration-secrets` (API only)**
 
@@ -72,6 +73,7 @@ Secret values are typed into the Render and Vercel dashboards only, never commit
 | `LOCATIONIQ_KEY` | Optional: address search without Google Maps. |
 | `PAYMENTS_MODE`, `MAYA_PUBLIC_KEY`, `MAYA_SECRET_KEY`, `MAYA_WEBHOOK_KEYS` | `test` and Maya's sandbox keys only. The API and worker refuse anything else. |
 | `DELIVERY_PROVIDER`, `STAFF_ALERT_EMAILS` | Optional, see `apps/api/.env.example`. |
+| `EVENT_SHOP_ENABLED` | The event shop. Unset or `false` on production for the beta: its endpoints answer not found. `true` on staging. The same value as on Vercel. |
 
 **Render, `creavent-pilot-worker-secrets` (worker only)**
 

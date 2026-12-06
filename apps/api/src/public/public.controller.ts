@@ -6,6 +6,7 @@ import { clientIp } from '../auth/client-ip.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { PublicMarketService } from './public-market.service.js';
 import { PublicPagesService } from './public-pages.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // Per client address (the one our proxies saw, as sign-in limits use; IPv6 by /64 subnet), so one browser
 // can't inflate the view counts. The named limits are the app's (PLACE_SEARCH_LIMITS), set again here, and
@@ -51,6 +52,7 @@ export class PublicController {
   }
 
   // The market's online page (docs/event-shop/01-data-and-api.md §5.2).
+  @UseGuards(EventShopGuard)
   @Get('events/:slug/market')
   @ResponseSchema(publicMarketResponseSchema)
   market(@Param('slug') slug: string) {
@@ -58,6 +60,7 @@ export class PublicController {
   }
 
   // H1's view counter (01 §5.2): the browser sends one when the market page or a product sheet opens.
+  @UseGuards(EventShopGuard)
   @Post('events/:slug/market/views')
   @HttpCode(204)
   @UseGuards(ClientThrottler)

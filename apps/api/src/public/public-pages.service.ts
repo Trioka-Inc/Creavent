@@ -13,6 +13,7 @@ import {
   type PublicVendorPage,
 } from '@creavent/shared';
 import { sortedSlots } from '../applications/slot-status.js';
+import { appConfig } from '../config.js';
 import { FilesService } from '../files/files.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -35,9 +36,9 @@ export const sellingOnline = {
 export const hasMarketPage = (e: { hostVendorProfileId: string | null; eventType: { slug: string } }) =>
   e.hostVendorProfileId === null && ['flea-market', 'bazaar'].includes(e.eventType.slug);
 
-// The Shop online card and tag.
+// The Shop online card and tag. Never while the beta hides the shop (EVENT_SHOP_ENABLED).
 export const shopOnline = (e: { status: string; hostVendorProfileId: string | null; eventType: { slug: string }; _count: { assignments: number } }) =>
-  e.status === 'announced' && hasMarketPage(e) && e._count.assignments > 0;
+  appConfig().eventShopEnabled && e.status === 'announced' && hasMarketPage(e) && e._count.assignments > 0;
 
 const eventInclude = {
   eventType: true,
@@ -218,12 +219,14 @@ export class PublicPagesService {
         where: { hostVendorProfileId: v.id, status: { in: ['announced', 'completed'] }, moderationState: 'visible' },
         include: listingInclude,
       }),
-      // Their listed products (docs/event-shop/04-build-plan-and-designs.md §2, B2).
-      this.prisma.product.findMany({
-        where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
-        include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },
-        orderBy: { sortOrder: 'asc' },
-      }),
+      // Their listed products (docs/event-shop/04-build-plan-and-designs.md §2, B2), none while the beta hides the shop.
+      appConfig().eventShopEnabled
+        ? this.prisma.product.findMany({
+            where: { vendorProfileId: v.id, isActive: true, deletedAt: null },
+            include: { category: true, photos: { include: { file: true }, orderBy: { sortOrder: 'asc' } } },
+            orderBy: { sortOrder: 'asc' },
+          })
+        : [],
     ]);
     const startOfToday = manilaStart(manilaParts(now).date);
     const isUpcoming = (e: { status: string; endsAt: Date | null }) => e.status === 'announced' && e.endsAt !== null && e.endsAt >= startOfToday;

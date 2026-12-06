@@ -8,6 +8,7 @@ import { useApprovalQueue, useNeedsStaffCount, useReportGroups } from "@/compone
 import { SuspendedNotice } from "@/components/moderation/notices"
 import { useWaitingCount } from "@/components/organizer-applications/queries"
 import { useLiveOrders, VendorOrdersProvider } from "@/components/vendor-orders/live"
+import { useEventShop } from "@/lib/event-shop"
 import { AppShell } from "./app-shell"
 import type { Area } from "./app-nav"
 import { PublicHeader } from "./public-header"
@@ -32,7 +33,8 @@ function countsFor(me: MeResponse | undefined): Record<string, string | number> 
 
 // The admin menu's Deliveries, Approvals and Reports counts (sitemap §5, docs/event-shop/02-flows-and-pages.md §3.4).
 function AdminShell({ me, children }: { me: MeResponse | undefined; children: React.ReactNode }) {
-  const { data: needsStaff } = useNeedsStaffCount(Boolean(me?.isAdmin))
+  const shop = useEventShop()
+  const { data: needsStaff } = useNeedsStaffCount(Boolean(me?.isAdmin) && shop)
   const { data: queue } = useApprovalQueue(Boolean(me?.isAdmin))
   const { data: reports } = useReportGroups("open", Boolean(me?.isAdmin))
   const counts = {
@@ -63,8 +65,9 @@ function OrganizerShell({ me, children }: { me: MeResponse | undefined; children
 // The vendor area watches for orders on every page, so a new one opens the
 // full-screen alert wherever the vendor is (docs/event-shop/02-flows-and-pages.md P6).
 function VendorShell({ me, children }: { me: MeResponse | undefined; children: React.ReactNode }) {
+  const shop = useEventShop()
   return (
-    <VendorOrdersProvider enabled={Boolean(me?.roles.some((r) => r.role === "vendor"))}>
+    <VendorOrdersProvider enabled={Boolean(me?.roles.some((r) => r.role === "vendor")) && shop}>
       <VendorMenu me={me}>{children}</VendorMenu>
     </VendorOrdersProvider>
   )

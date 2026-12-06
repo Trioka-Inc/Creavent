@@ -16,6 +16,9 @@ export function appConfig() {
     revalidateSecret: process.env.REVALIDATE_SECRET ?? '',
     // LocationIQ Autocomplete for the map's place search (docs/architecture.md §8.1). Empty: no search box.
     locationiqKey: process.env.LOCATIONIQ_KEY ?? '',
+    // The event shop for the beta (docs/beta-hidden-features.md): off unless exactly "true", so a missing
+    // value hides it. Set on Render (API and worker) and Vercel (the web app), never in the app.
+    eventShopEnabled: process.env.EVENT_SHOP_ENABLED === 'true',
     termsVersion: process.env.TERMS_VERSION ?? '2026-12-05',
     privacyVersion: process.env.PRIVACY_VERSION ?? '2026-12-05',
     // Placeholder until the support address exists (development plan §9).

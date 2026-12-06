@@ -26,6 +26,7 @@ import { ResponseSchema } from '../response-schema.decorator.js';
 import { EventLifecycleService } from './event-lifecycle.service.js';
 import { EventSlotsService } from './event-slots.service.js';
 import { OrganizerEventsService } from './organizer-events.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 @Controller()
 @UseGuards(AuthGuard)
@@ -168,6 +169,7 @@ export class OrganizerEventsController {
     return this.slots.settings(user.id, id, body);
   }
 
+  @UseGuards(EventShopGuard)
   @Put('organizer/events/:id/ordering')
   @ResponseSchema(eventSetupSchema)
   ordering(

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import type { ShellUser } from "@/lib/shell-user"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { AccountMenu } from "./account-menu"
 
@@ -63,5 +64,20 @@ describe("AccountMenu", () => {
     const items = screen.getAllByRole("menuitem").map((i) => i.textContent)
     expect(screen.getByRole("menuitem", { name: "Your orders" })).toHaveAttribute("href", "/orders")
     expect(items.indexOf("Your orders")).toBe(items.indexOf("Account") - 1)
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 7).
+describe("AccountMenu while the event shop is off", () => {
+  it("leaves out Your orders", async () => {
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <AccountMenu user={user(["vendor"])} />
+      </EventShopProvider>,
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Account menu, Maria Santos" }))
+
+    expect(screen.getByRole("menuitem", { name: "Account" })).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Your orders" })).not.toBeInTheDocument()
   })
 })

@@ -29,6 +29,8 @@ export type NavItem = {
   icon: Icon
   /** In the side menu only: the phone tab bar has 5 columns. */
   desktopOnly?: boolean
+  /** Part of the event shop: left out while the beta hides it (docs/beta-hidden-features.md). */
+  shop?: boolean
 }
 
 export const areaLabels: Record<Area, string> = {
@@ -41,9 +43,9 @@ export const areaLabels: Record<Area, string> = {
 export const appNav: Record<Area, NavItem[]> = {
   vendor: [
     { label: "Dashboard", href: "/vendor", exact: true, icon: SquaresFourIcon },
-    { label: "Orders", href: "/vendor/orders", icon: ReceiptIcon },
+    { label: "Orders", href: "/vendor/orders", icon: ReceiptIcon, shop: true },
     // On phones, reached from the dashboard and Profile (docs/event-shop/02-flows-and-pages.md §3.4).
-    { label: "Products", href: "/vendor/products", icon: PackageIcon, desktopOnly: true },
+    { label: "Products", href: "/vendor/products", icon: PackageIcon, desktopOnly: true, shop: true },
     { label: "Browse events", shortLabel: "Browse", href: "/vendor/events", icon: MagnifyingGlassIcon },
     { label: "Applications", href: "/vendor/applications", icon: FileTextIcon },
     // Orders took its place in the phone tab bar (04 §5 Q7). On phones, reached from the dashboard and Profile.
@@ -59,9 +61,9 @@ export const appNav: Record<Area, NavItem[]> = {
   ],
   admin: [
     { label: "Overview", href: "/admin", exact: true, icon: SquaresFourIcon },
-    { label: "Deliveries", href: "/admin/deliveries", icon: TruckIcon },
-    { label: "Counts", href: "/admin/counts", icon: ChartBarIcon },
-    { label: "Refunds", href: "/admin/refunds", icon: CurrencyCircleDollarIcon },
+    { label: "Deliveries", href: "/admin/deliveries", icon: TruckIcon, shop: true },
+    { label: "Counts", href: "/admin/counts", icon: ChartBarIcon, shop: true },
+    { label: "Refunds", href: "/admin/refunds", icon: CurrencyCircleDollarIcon, shop: true },
     { label: "Approvals", href: "/admin/approvals", icon: SealCheckIcon },
     { label: "Reports", href: "/admin/reports", icon: FlagIcon },
     { label: "Users", href: "/admin/users", icon: UsersIcon },

@@ -191,7 +191,7 @@ describe("VendorPageView", () => {
     expect(screen.getByText("Preloved clothing")).toBeInTheDocument()
     expect(screen.getByText("Tops, denim, jackets, bags")).toBeInTheDocument()
     expect(screen.getByText(/Since March 2026/)).toBeInTheDocument()
-    expect(within(screen.getByRole("region", { name: "From the stall" })).getAllByRole("img")).toHaveLength(2)
+    expect(within(screen.getByRole("region", { name: "A look at the shop" })).getAllByRole("img")).toHaveLength(2)
   })
 
   it("shows where to find them next, with the slot", () => {
@@ -225,7 +225,7 @@ describe("VendorPageView", () => {
 
     expect(screen.queryByRole("region", { name: "Find them next at" })).not.toBeInTheDocument()
     expect(screen.queryByRole("region", { name: "Where they've sold" })).not.toBeInTheDocument()
-    expect(screen.queryByRole("region", { name: "From the stall" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "A look at the shop" })).not.toBeInTheDocument()
   })
 })
 
@@ -280,5 +280,19 @@ describe("VendorPageView products", () => {
     render(<VendorPageView page={vendorPage()} supportEmail={SUPPORT} />)
 
     expect(screen.queryByRole("region", { name: "Products" })).not.toBeInTheDocument()
+  })
+})
+
+// For the beta the photos show the whole shop, first under the shop details (docs/beta-hidden-features.md).
+describe("VendorPageView, A look at the shop", () => {
+  it("comes right after the shop details, before the products and where they've sold", () => {
+    const catalog = [{ id: "e1000000-0000-4000-8000-000000000001", name: "Denim jacket", description: null, price: 450, currency: "PHP", categoryName: "Preloved clothing", photoUrls: [], soldOutUntil: null }]
+    render(<VendorPageView page={vendorPage({ catalog })} supportEmail={SUPPORT} />)
+
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
+    const look = headings.indexOf("A look at the shop")
+    expect(headings.slice(0, look)).toEqual(["Find them next at"])
+    expect(look).toBeLessThan(headings.indexOf("Products"))
+    expect(look).toBeLessThan(headings.indexOf("Where they've sold"))
   })
 })

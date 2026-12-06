@@ -93,6 +93,8 @@ describe("ForVendorsView, signed out", () => {
     }
     const online = screen.getByRole("heading", { name: "Sell online during the market" }).closest("li")!
     expect(within(online).getByText("Coming soon")).toBeInTheDocument()
+    // Told as what's coming, not as something vendors can do today (docs/beta-hidden-features.md, item 11).
+    expect(within(online).getByText(/^Soon, shoppers will be able to order from your booth/)).toBeInTheDocument()
   })
 
   it("answers vendors' questions on the page and in FAQ structured data", () => {

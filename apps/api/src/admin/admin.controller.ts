@@ -24,6 +24,7 @@ import { AdminCountsService } from './admin-counts.service.js';
 import { AdminEventsService } from './admin-events.service.js';
 import { AdminSearchService } from './admin-search.service.js';
 import { AdminUsersService } from './admin-users.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // Admin search, users, events and the demo counts (sitemap §6, docs/event-shop/01-data-and-api.md §5.10).
 @Controller('admin')
@@ -36,6 +37,7 @@ export class AdminController {
     private readonly countsService: AdminCountsService,
   ) {}
 
+  @UseGuards(EventShopGuard)
   @Get('counts')
   @ResponseSchema(adminCountsSchema)
   counts(@Query({ schema: adminCountsQuerySchema }) query: z.output<typeof adminCountsQuerySchema>) {

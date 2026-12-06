@@ -133,45 +133,10 @@ export function termsSections(minimumAge: number, supportEmail: string): Section
       id: "orders",
       title: "Online orders and delivery",
       body: (
-        <>
-          <p>
-            Online payments are in test mode. No real money moves, and a delivery may be simulated with no real rider. Use only test payment details: never enter a
-            real card, or scan a payment QR code with a real banking app.
-          </p>
-          <List
-            items={[
-              "You can order during market hours, from vendors who take orders, for delivery within Davao City for now. Food and drinks can't be ordered online.",
-              "The vendor is the seller. Creavent shows their products, passes on your order, handles the test payment, and arranges delivery.",
-              "Each booth accepts or declines before you pay. You pay only for what's accepted, plus the delivery fee shown before you place the order.",
-              "If you don't pay by the time shown on your order, it ends.",
-              "You can cancel before you pay. A paid order can't be canceled.",
-              "We may cancel an unpaid order, for example when the event is canceled or hidden, or the vendor can no longer take orders.",
-              "If a booth can't hand over its items, or a delivery fails after payment, we record the refund due. In test mode no money was taken, so none is sent back.",
-            ]}
-          />
-        </>
-      ),
-    },
-    {
-      id: "vendor-terms",
-      title: "Vendor Terms for online orders",
-      body: (
-        <>
-          <p>These apply when you turn on &quot;Take orders online&quot;. They are part of these terms.</p>
-          <List
-            items={[
-              "List products accurately, with real prices and photos, and sell only goods you're allowed to sell.",
-              "Answer orders in time, accept only what you can hand over, and mark products that are sold out.",
-              "Hand paid orders to the rider who comes for them.",
-              "You're the seller. You're responsible for your goods, including their condition, and for any replacement or refund the law requires.",
-              "When a buyer orders from your booth, we share your name, mobile number, and booth location with the courier and its rider so they can collect the order.",
-              "Use a buyer's mobile number only for that order. Don't keep it for marketing or pass it on.",
-              "Your order pages show a Creavent fee. While payments are in test mode it's only recorded: nothing is charged to you, and nothing is paid out.",
-              "Before real payments start, we'll publish updated terms, including any fees, and ask you to accept them.",
-              "You can stop taking orders at any time. Finish the orders already placed.",
-            ]}
-          />
-        </>
+        <p>
+          Online orders from market booths, with delivery, are coming soon. They aren&apos;t available yet. Before they start, we&apos;ll publish updated terms,
+          including the Vendor Terms, and ask you to accept them.
+        </p>
       ),
     },
     {
@@ -279,17 +244,18 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
       id: "collect",
       title: "What we collect",
       body: (
-        <List
-          items={[
-            "Account: your name, email, and password (stored only in scrambled form). With Google sign-in, Google sends us your name, email, and profile picture link.",
-            "Profile: your mobile number, shop or organizer details, contact email, city, photos, products, and social links.",
-            "Events: applications, the documents you upload such as permits, proofs of payment with amounts and reference numbers, and organizers' payment details.",
-            "Orders: delivery addresses, with the map pin, recipient name, mobile number, landmark, and notes; your location and how accurate it is, if you choose Use my location; what you ordered, payment status, and rider details.",
-            "Messages: reports you make and emails you send us.",
-            "Technical: your IP address and browser type when you sign in, the terms you accepted and when, and logs of important actions.",
-            "Visits to market pages and products are counted as daily totals that aren't linked to you.",
-          ]}
-        />
+        <>
+          <List
+            items={[
+              "Account: your name, email, and password (stored only in scrambled form). With Google sign-in, Google sends us your name, email, and profile picture link.",
+              "Profile: your mobile number, shop or organizer details, contact email, city, photos, products, and social links.",
+              "Events: applications, the documents you upload such as permits, proofs of payment with amounts and reference numbers, and organizers' payment details.",
+              "Messages: reports you make and emails you send us.",
+              "Technical: your IP address and browser type when you sign in, the terms you accepted and when, and logs of important actions.",
+            ]}
+          />
+          <p>Online orders and delivery are coming soon. Before they start, we&apos;ll update this notice with what they need, and ask you to accept it.</p>
+        </>
       ),
     },
     {
@@ -299,8 +265,8 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
         <>
           <List
             items={[
-              "To provide what you ask for: your account, events, applications, slots, orders, and delivery.",
-              "To email you about your account, applications, slots, events, and orders.",
+              "To provide what you ask for: your account, events, applications, and slots.",
+              "To email you about your account, applications, slots, and events.",
               "To keep Creavent safe: reviewing approvals, handling reports, and stopping abuse.",
               "To meet legal duties and deal with disputes.",
             ]}
@@ -319,8 +285,8 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
       body: (
         <>
           <p>
-            Organizer and vendor pages, products, announced events and pop-ups with their venues, and the events where a vendor has a confirmed slot. Your phone
-            number, email, applications, documents, payments, and delivery addresses are never public.
+            Organizer and vendor pages, announced events and pop-ups with their venues, and the events where a vendor has a confirmed slot. Your phone number,
+            email, applications, documents, and payments are never public.
           </p>
           <p>Pictures on public pages, and floor plans, have web addresses that anyone who has the address can open.</p>
         </>
@@ -334,9 +300,7 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
           items={[
             "The organizer of an event you apply to sees your profile, mobile number, documents, and payments for that event.",
             "Vendors see an event's contact details, and the payment details for a slot they're assigned.",
-            "When you order, the vendor sees your first name, barangay, city, and mobile number.",
-            "To deliver an order, the courier and its rider get your name, mobile number, delivery address, and map pin, and the vendor's name, mobile number, and booth location. You and the vendor see the rider's details.",
-            "Creavent admins can see what they need to approve organizers and hosts, handle reports, arrange deliveries, and help you. Their decisions, and each time they open a permit or proof of payment, are logged.",
+            "Creavent admins can see what they need to approve organizers and hosts, handle reports, and help you. Their decisions, and each time they open a permit or proof of payment, are logged.",
             "Authorities, when the law requires it.",
           ]}
         />
@@ -357,8 +321,6 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
               "Resend: sends our emails.",
               "Google: sign-in, if you choose it, and maps.",
               "OpenFreeMap and LocationIQ: maps and place search. Loading a map shows the provider your IP address, and what you type in a place search is sent to it.",
-              "Maya: the test payment page. We send it the order's items and amounts.",
-              "A delivery courier, such as Maxim, when a rider is booked.",
             ]}
           />
         </>
@@ -369,7 +331,7 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
       title: "Cookies and your browser",
       body: (
         <p>
-          We use cookies to sign you in and keep you signed in, and your browser stores your shopping basket. We use no advertising or third-party analytics
+          We use cookies to sign you in and keep you signed in. We use no advertising or third-party analytics
           trackers. Google may set its own cookies when you sign in with it or load its maps.
         </p>
       ),
@@ -382,9 +344,8 @@ export function privacySections(minimumAge: number, supportEmail: string): Secti
           items={[
             "Payment records, proofs of payment, payment QR codes, and application documents are deleted 90 days after the event date, or 90 days after a canceled event was canceled. The record of who had which slot stays.",
             "Pictures you remove or replace, and unfinished uploads, are cleared from storage by a daily cleanup.",
-            "When you delete a delivery address, its personal details are cleared at once. Orders you already placed keep their own copy.",
-            "Orders, delivery records, reports, and activity logs are kept as long as we need them to run the service, deal with disputes, and meet legal duties.",
-            "Your account is kept until you ask us to close it. We then wipe your personal data, but keep records that others rely on, such as orders, reports, logs, and, until their time is up, application documents and payment records.",
+            "Reports and activity logs are kept as long as we need them to run the service, deal with disputes, and meet legal duties.",
+            "Your account is kept until you ask us to close it. We then wipe your personal data, but keep records that others rely on, such as reports, logs, and, until their time is up, application documents and payment records.",
             "Backups are deleted after 30 days, so deleted data can stay in them until then.",
           ]}
         />

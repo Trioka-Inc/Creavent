@@ -2,6 +2,7 @@ import * as React from "react"
 
 import type { ShellUser } from "@/lib/shell-user"
 import { cn } from "@/lib/utils"
+import { useEventShop } from "@/lib/event-shop"
 import { appNav, areaLabels, type Area } from "./app-nav"
 import { SideMenu } from "./side-menu"
 import { SiteFooter } from "./site-footer"
@@ -24,7 +25,8 @@ export function AppShell({
   counts?: Record<string, string | number>
   children: React.ReactNode
 }) {
-  const items = appNav[area]
+  const shop = useEventShop()
+  const items = appNav[area].filter((i) => shop || !i.shop)
   const isVendor = area === "vendor"
 
   return (

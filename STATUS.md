@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-05. One row per piece of work. Update it in the same PR that changes the state.
+Updated: 2026-12-07. One row per piece of work. Update it in the same PR that changes the state.
 
 The MVP phases and their progress are in `docs/development-plan.md` §10. This file tracks the event shop. It was built in the prototype repo, `Trioka-Inc/creavent-prototype`: a number like "proto #13" is a pull request there.
 
@@ -28,6 +28,7 @@ The MVP phases and their progress are in `docs/development-plan.md` §10. This f
 | Pilot deployment: web on Vercel, API and worker on Render, Supabase `creavent-pilot`, production R2 buckets; the API believes the visitor address only with `PROXY_SECRET`, and `AUTH_IP_LIMIT_MULTIPLIER` for shared networks (`docs/deployment.md`) | PR open (`feat/pilot-deploy`) | Review and merge, then the one-time setup | The domain |
 | Database security: row level security on every table in `public`, nothing for Supabase's Data API roles, and the API and worker on their own `creavent_api` role (rows only, owner of the pg-boss schema); the nightly backup dumps only our schemas (`docs/deployment.md` §6) | Merged (#36), released (#37) and live on the pilot. On 2026-12-05 the API and worker were switched to `creavent_api` (password set, `MIGRATION_DATABASE_URL` in `creavent-pilot-migration-secrets-pq7a`, `DATABASE_URL` changed); the pooler accepts the role and both started clean | Check the next morning's backup file in `creavent-backups` | |
 | Terms of use and privacy notice: full text in place of the placeholder, with online orders, delivery and a Vendor Terms section; both versions `2026-12-05`, so users accept again (`docs/legal.md`) | PR open (`feat/legal-terms-privacy`) | Review and merge, then release. Before the release, make `support@` on the live domain receive mail: the text sends data requests and account closing there | Review. The lawyer review is still pending |
+| Beta switch: the event shop hidden in production behind `EVENT_SHOP_ENABLED` (API, worker and web), the vendor page's photos renamed "A look at the shop" and moved first, the terms and privacy notice saying online orders and delivery are coming soon (`docs/beta-plan.md`, `docs/beta-hidden-features.md`) | Built on `feat/beta-shop-switch` | Review and merge, then release before beta marketing | A person: set the switch on Render and Vercel, and check production has no demo data (`docs/beta-plan.md` step 7). Founders: whether the terms change needs a new version date |
 | Delivery: Maxim business channel | Not asked | Ask Maxim: business delivery service and MaximMerchant in Davao | Founders |
 | Delivery: GrabExpress Davao access | Not asked | Ask Grab for Davao City production access | Founders |
 | Payments | Test mode only | Live payments only after legal advice | Lawyer |

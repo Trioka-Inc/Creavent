@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import { Toaster } from "@/components/ui/sonner"
+import { EventShopProvider } from "@/lib/event-shop"
+import { eventShopEnabled } from "@/lib/event-shop-server"
 import { QueryProvider } from "@/lib/query-provider"
 import { BRAND_LINE, siteUrl } from "@/lib/seo"
 import "./globals.css"
@@ -27,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh">
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          <EventShopProvider enabled={eventShopEnabled()}>{children}</EventShopProvider>
+        </QueryProvider>
         <Toaster position="bottom-center" />
       </body>
     </html>

@@ -1,10 +1,12 @@
-import { Body, Controller, Headers, HttpCode, Ip, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { ResponseSchema } from '../response-schema.decorator.js';
 import { PaymentsService } from './payments.service.js';
+import { EventShopGuard } from '../event-shop.guard.js';
 
 // docs/event-shop/01-data-and-api.md §5.6. No session guard: Maya's signature is the check.
 @Controller('webhooks')
+@UseGuards(EventShopGuard)
 export class MayaWebhookController {
   constructor(private readonly payments: PaymentsService) {}
 

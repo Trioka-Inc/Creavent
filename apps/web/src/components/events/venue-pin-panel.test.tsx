@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api } from "@/lib/api"
+import { EventShopProvider } from "@/lib/event-shop"
 import { renderWithQuery } from "@/test-utils"
 import { EVENT_ID, setupFixture } from "./fixtures"
 import { VenuePinPanel } from "./venue-pin-panel"
@@ -109,5 +110,19 @@ describe("VenuePinPanel", () => {
     await user.click(screen.getByRole("button", { name: "Save venue pin" }))
 
     expect(await screen.findByText("This event is canceled")).toBeInTheDocument()
+  })
+})
+
+// The beta hides the event shop (docs/beta-hidden-features.md, item 13): the pin stays, for the map.
+describe("VenuePinPanel while the event shop is off", () => {
+  it("doesn't say online ordering needs the pin", () => {
+    renderWithQuery(
+      <EventShopProvider enabled={false}>
+        <VenuePinPanel setup={setupFixture()} onSaved={vi.fn()} />
+      </EventShopProvider>,
+    )
+
+    expect(screen.getByText("No pin yet.")).toBeInTheDocument()
+    expect(screen.queryByText(/Online ordering/)).not.toBeInTheDocument()
   })
 })

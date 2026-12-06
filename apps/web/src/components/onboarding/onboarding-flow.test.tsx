@@ -135,3 +135,16 @@ describe("OnboardingFlow", () => {
     expect(screen.getByRole("link", { name: /Create your first event as a draft/ })).toHaveAttribute("href", "/organizer/events/new")
   })
 })
+
+// The photos show the whole shop (docs/beta-hidden-features.md, "Changed for the beta").
+describe("OnboardingFlow, vendor photos", () => {
+  it("calls them A look at the shop and asks for products, booth and event photos", async () => {
+    const vendor = { shopName: "Lola's Ukay", slug: "lolas-ukay", categoryIds: [], description: null, products: null, photos: [{ id: "11111111-2222-4222-8222-222222222222", url: "https://files.test/p1.webp" }], socialLinks: [], hostApprovalStatus: "not_submitted" as const, hostReviewedLinks: [] }
+    serve({ ...signedInMe, roles: [role("vendor", 2)] }, { ...emptyState, vendor })
+    renderWithQuery(<OnboardingFlow wanted={null} confirmed={false} />)
+
+    expect(await screen.findByText(/^A look at the shop/)).toBeInTheDocument()
+    expect(screen.getByText(/your products, your booth and events you've sold at/)).toBeInTheDocument()
+    expect(screen.getByRole("img", { name: "Shop photo 1" })).toHaveAttribute("src", "https://files.test/p1.webp")
+  })
+})
