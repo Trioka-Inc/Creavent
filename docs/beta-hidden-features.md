@@ -1,11 +1,6 @@
 # Hidden for the beta
 
-Decided 2026-12-06. The beta on creavent.app tests the original idea: organizers run their events, vendors find events and apply, and visitors browse flea markets, bazaars and pop-ups. The event shop (`docs/event-shop/`) is merged and live in the code but not ready to launch:
-
-- No agreement with a delivery courier yet (Maxim, GrabExpress).
-- Not yet registered with DTI or SEC.
-- No Maya Business account: payments run in Maya's sandbox only.
-- The legal review of the terms is still pending.
+Decided 2026-12-06. The beta on creavent.app tests the original idea: organizers run their events, vendors find events and apply, and visitors browse flea markets, bazaars and pop-ups. The event shop (`docs/event-shop/`) is merged and live in the code but not ready to launch: it waits on business, payment and delivery partner setup, and a legal review.
 
 So every part of the shop a user could see is hidden in production behind one switch, `EVENT_SHOP_ENABLED`. Nothing is deleted: the code, tables and data stay, and staging keeps the shop on for development and demos.
 
