@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { CanceledNoticeView, NotPublicView, PublicEventView } from "./public-event"
+import { card } from "@/components/listing/fixtures"
 import { manyVendors, popupEventFixture, publicEventFixture } from "./fixtures"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
@@ -51,7 +52,7 @@ describe("PublicEventView", () => {
     render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
 
     expect(screen.getByRole("heading", { level: 1, name: "Matina Night Flea" })).toBeInTheDocument()
-    expect(screen.getByText("Saturday, Nov 14")).toBeInTheDocument()
+    expect(within(screen.getByRole("region", { name: "When and where" })).getByText("Saturday, Nov 14")).toBeInTheDocument()
     expect(screen.getByText("5 PM to 11 PM")).toBeInTheDocument()
     expect(screen.getByText("Sampaguita Event Grounds")).toBeInTheDocument()
     expect(screen.getByText("3 vendors confirmed")).toBeInTheDocument()
@@ -59,6 +60,11 @@ describe("PublicEventView", () => {
     expect(screen.getAllByRole("link", { name: /Approved by Creavent/ })[0]).toHaveAttribute("href", "/approved")
     expect(screen.getByText("Details updated Tue, Nov 10")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: SUPPORT })).toHaveAttribute("href", `mailto:${SUPPORT}`)
+  })
+
+  it("links the type tag to its landing page (docs/seo-plan.md, PR 2)", () => {
+    render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
+    expect(screen.getByRole("link", { name: "Flea market" })).toHaveAttribute("href", "/flea-markets")
   })
 
   it("shows the organizer's initials in an avatar when they have no logo", () => {
@@ -134,7 +140,7 @@ describe("PublicEventView", () => {
   it("marks a completed event as ended, without directions", () => {
     render(<PublicEventView event={publicEventFixture({ status: "completed" })} supportEmail={SUPPORT} />)
 
-    expect(screen.getByText(/This event has ended/)).toBeInTheDocument()
+    expect(screen.getByText(/This market has ended/)).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Get directions" })).not.toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Who sold here" })).toBeInTheDocument()
   })
@@ -203,5 +209,178 @@ describe("PublicEventView, Shop online", () => {
     render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
 
     expect(screen.queryByRole("region", { name: "Shop online" })).not.toBeInTheDocument()
+  })
+})
+
+// docs/seo-plan.md, PR 4: what a visitor can expect, from data the event
+// already has (mockup SeoExpect).
+describe("PublicEventView, What to expect", () => {
+  const expectSection = () => screen.getByRole("region", { name: "What to expect" })
+
+  it("lists the vendors by category, the hours, how to get there, and the online shop", () => {
+    render(
+      <PublicEventView
+        event={publicEventFixture({
+          shopOnline: true,
+          vendors: [...publicEventFixture().vendors, { shopName: "Ukay ni Marco", slug: "ukay-ni-marco", avatarUrl: null, categories: ["Preloved clothing"], slotLabel: "A-04" }],
+        })}
+        supportEmail={SUPPORT}
+      />,
+    )
+
+    const s = expectSection()
+    expect(within(s).getByText("4 vendors")).toBeInTheDocument()
+    expect(within(s).getByText("Preloved clothing: 2 · Vintage: 1 · Food and drinks: 1")).toBeInTheDocument()
+    expect(within(s).getByText("Saturday, Nov 14")).toBeInTheDocument()
+    expect(within(s).getByText("Open 5 PM to 11 PM")).toBeInTheDocument()
+    expect(within(s).getByText("Getting there")).toBeInTheDocument()
+    expect(within(s).getByText("Sampaguita Event Grounds, MacArthur Highway, Matina, Davao City. Get directions opens the route in Maps.")).toBeInTheDocument()
+    expect(within(s).getByText("Online shop")).toBeInTheDocument()
+    // Directions stay a single button, in the summary card (the sticky bar on phones).
+    expect(within(s).queryByRole("link")).not.toBeInTheDocument()
+    expect(screen.getAllByRole("link", { name: "Get directions" })).toHaveLength(1)
+  })
+
+  it("sits after About and before the vendor list", () => {
+    render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} />)
+
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
+    expect(headings.slice(0, 3)).toEqual(["About", "What to expect", "Who's selling"])
+  })
+
+  it("gives the hours of each day of a multi-day market", () => {
+    render(<PublicEventView event={publicEventFixture({ startDate: "2026-11-20", endDate: "2026-11-22", opensAt: "09:00", closesAt: "17:00" })} supportEmail={SUPPORT} />)
+
+    const s = expectSection()
+    expect(within(s).getByText("Fri, Nov 20 to Sun, Nov 22")).toBeInTheDocument()
+    expect(within(s).getByText("Fri, Nov 20: 9 AM to 5 PM")).toBeInTheDocument()
+    expect(within(s).getByText("Sat, Nov 21: 9 AM to 5 PM")).toBeInTheDocument()
+    expect(within(s).getByText("Sun, Nov 22: 9 AM to 5 PM")).toBeInTheDocument()
+  })
+
+  it("leaves out the parts it has no data for", () => {
+    render(
+      <PublicEventView
+        event={publicEventFixture({ vendors: [], startDate: null, endDate: null, opensAt: null, closesAt: null, addressLine: null, city: null })}
+        supportEmail={SUPPORT}
+      />,
+    )
+
+    const s = expectSection()
+    expect(within(s).getByText("Sampaguita Event Grounds. Get directions opens the route in Maps.")).toBeInTheDocument()
+    expect(within(s).queryByText(/\d+ vendors?$/)).not.toBeInTheDocument()
+    expect(within(s).queryByText(/^Open /)).not.toBeInTheDocument()
+    expect(within(s).queryByText("Online shop")).not.toBeInTheDocument()
+  })
+
+  it("is left out when there is nothing to show", () => {
+    render(
+      <PublicEventView
+        event={publicEventFixture({ vendors: [], startDate: null, endDate: null, opensAt: null, closesAt: null, venueName: null, addressLine: null, city: null })}
+        supportEmail={SUPPORT}
+      />,
+    )
+
+    expect(screen.queryByRole("region", { name: "What to expect" })).not.toBeInTheDocument()
+  })
+
+  // Decided 2026-12-06: vendor entry stays private to vendors with a slot.
+  it("never shows vendor entry (ingress) details", () => {
+    render(<PublicEventView event={publicEventFixture({ shopOnline: true })} supportEmail={SUPPORT} />)
+
+    expect(within(expectSection()).queryByText(/Vendor entry|ingress/i)).not.toBeInTheDocument()
+  })
+
+  it("shows a pop-up's hours and place, with no vendor count", () => {
+    render(<PublicEventView event={popupEventFixture({ vendors: publicEventFixture().vendors })} supportEmail={SUPPORT} />)
+
+    const s = expectSection()
+    expect(within(s).getByText("Saturday, Nov 21")).toBeInTheDocument()
+    expect(within(s).getByText("Getting there")).toBeInTheDocument()
+    expect(within(s).queryByText(/\d+ vendors?/)).not.toBeInTheDocument()
+  })
+
+  it("is left out once the event has ended or is canceled", () => {
+    const { unmount } = render(<PublicEventView event={publicEventFixture({ status: "completed" })} supportEmail={SUPPORT} />)
+    expect(screen.queryByRole("region", { name: "What to expect" })).not.toBeInTheDocument()
+    unmount()
+
+    render(<PublicEventView event={publicEventFixture({ status: "canceled", canceled: { at: "2026-11-11T03:00:00Z", reason: null } })} supportEmail={SUPPORT} />)
+    expect(screen.queryByRole("region", { name: "What to expect" })).not.toBeInTheDocument()
+  })
+})
+
+// docs/seo-plan.md, PR 4: an ended event points to what's next (mockup SeoEnded).
+describe("PublicEventView, ended", () => {
+  const ended = (overrides = {}) => publicEventFixture({ status: "completed", ...overrides })
+  const upcoming = [
+    card("Paskong Ukay Night", "2026-12-12"),
+    card("Bajada Christmas Bazaar", "2026-12-19", "2026-12-20", { typeName: "Bazaar", typeSlug: "bazaar" }),
+    card("New Year Flea", "2027-01-02"),
+  ]
+
+  it("says the market has ended", () => {
+    render(<PublicEventView event={ended()} supportEmail={SUPPORT} />)
+
+    expect(screen.getByText("This market has ended.")).toBeInTheDocument()
+  })
+
+  it("still says a pop-up has ended", () => {
+    render(<PublicEventView event={popupEventFixture({ status: "completed" })} supportEmail={SUPPORT} />)
+
+    expect(screen.getByText("This pop-up has ended.")).toBeInTheDocument()
+  })
+
+  it("shows the organizer's next 2 upcoming events, with their linked type tags, and the landing page", () => {
+    render(<PublicEventView event={ended()} supportEmail={SUPPORT} upcoming={upcoming} />)
+
+    const s = screen.getByRole("region", { name: "Next from Sari-Sari Collective" })
+    expect(within(s).getByText("3 upcoming")).toBeInTheDocument()
+    expect(within(s).getAllByRole("article")).toHaveLength(2)
+    expect(within(s).getByRole("link", { name: "Paskong Ukay Night" })).toHaveAttribute("href", "/events/paskong-ukay-night")
+    expect(within(s).getByRole("link", { name: "Bajada Christmas Bazaar" })).toHaveAttribute("href", "/events/bajada-christmas-bazaar")
+    expect(within(s).getByRole("link", { name: "Bazaar" })).toHaveAttribute("href", "/bazaars")
+    expect(within(s).queryByRole("link", { name: "New Year Flea" })).not.toBeInTheDocument()
+    expect(within(s).getByRole("link", { name: "See upcoming flea markets" })).toHaveAttribute("href", "/flea-markets")
+    // Between About and the vendor list, where What to expect would be.
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
+    expect(headings.slice(0, 3)).toEqual(["About", "Next from Sari-Sari Collective", "Who sold here"])
+  })
+
+  it("nests no link inside another", () => {
+    const { container } = render(<PublicEventView event={ended()} supportEmail={SUPPORT} upcoming={upcoming} />)
+
+    expect(container.querySelectorAll("a a")).toHaveLength(0)
+  })
+
+  it("shows only the landing page link when nothing is coming up", () => {
+    render(<PublicEventView event={ended()} supportEmail={SUPPORT} upcoming={[]} />)
+
+    expect(screen.queryByRole("heading", { name: /Next from/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "See upcoming flea markets" })).toHaveAttribute("href", "/flea-markets")
+  })
+
+  it("names a pop-up's host, and links to the matching landing page per type", () => {
+    const { unmount } = render(
+      <PublicEventView event={popupEventFixture({ status: "completed" })} supportEmail={SUPPORT} upcoming={[card("Lola's Ukay at Abreeza", "2026-12-05", "2026-12-05", { isPopup: true })]} />,
+    )
+    expect(screen.getByRole("region", { name: "Next from Lola's Ukay" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "See upcoming pop-ups" })).toHaveAttribute("href", "/pop-ups")
+    unmount()
+
+    const second = render(<PublicEventView event={ended({ typeName: "Bazaar", typeSlug: "bazaar" })} supportEmail={SUPPORT} />)
+    expect(screen.getByRole("link", { name: "See upcoming bazaars" })).toHaveAttribute("href", "/bazaars")
+    second.unmount()
+
+    // A type with no landing page links to the listing.
+    render(<PublicEventView event={ended({ typeName: "Night market", typeSlug: "night-market" })} supportEmail={SUPPORT} />)
+    expect(screen.getByRole("link", { name: "See upcoming events" })).toHaveAttribute("href", "/")
+  })
+
+  it("points nowhere new while the event is still on", () => {
+    render(<PublicEventView event={publicEventFixture()} supportEmail={SUPPORT} upcoming={upcoming} />)
+
+    expect(screen.queryByRole("region", { name: /Next from/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /See upcoming/ })).not.toBeInTheDocument()
   })
 })

@@ -6,7 +6,7 @@ import { ApprovedView } from "@/components/public/static-pages"
 import { Container } from "@/components/ui/container"
 import { getPublicConfig } from "@/lib/public-api"
 
-export const metadata: Metadata = { title: "What Approved by Creavent means · Creavent" }
+export const metadata: Metadata = { title: "What Approved by Creavent means · Creavent", alternates: { canonical: "/approved" } }
 
 async function View() {
   // Read when a visitor asks, not while building: the build has no API to

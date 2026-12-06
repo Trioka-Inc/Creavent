@@ -66,11 +66,14 @@ export const publicEventSchema = z.object({
   slug: z.string(),
   name: z.string(),
   typeName: z.string(),
+  // The type's slug, for the link to its landing page (docs/seo-plan.md, PR 2).
+  typeSlug: z.string(),
   status: eventStatusSchema,
   ...scheduleFields,
   venueName: z.string().nullable(),
   addressLine: z.string().nullable(),
   city: z.string().nullable(),
+  province: z.string().nullable(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
   description: z.string().nullable(),
@@ -125,6 +128,7 @@ export const listingCardSchema = z.object({
   slug: z.string(),
   name: z.string(),
   typeName: z.string(),
+  typeSlug: z.string(),
   ...scheduleFields,
   venueName: z.string().nullable(),
   city: z.string().nullable(),
@@ -151,6 +155,17 @@ export const listingSchema = z.object({
   openToVendors: z.number().int(),
 });
 export type Listing = z.infer<typeof listingSchema>;
+
+// The latest completed events, of one type or of any, for a landing page with
+// nothing coming up (docs/seo-plan.md, PR 2).
+export const pastEventsQuerySchema = z.object({ type: z.string().trim().max(40).optional() });
+
+export const pastEventsSchema = z.object({
+  tags: z.array(z.string()),
+  // Newest first.
+  events: z.array(listingCardSchema),
+});
+export type PastEvents = z.infer<typeof pastEventsSchema>;
 
 // ─── Organizer and vendor pages (spec §7.1, §7.2) ──────────────────────────
 
@@ -209,6 +224,9 @@ export const publicVendorPageSchema = z.object({
   // "Find them next at": the soonest announced event with a reserved slot,
   // or the vendor's own announced pop-up (no slot).
   next: z.object({ event: listingCardSchema, slotLabel: z.string().nullable() }).nullable(),
+  // Every upcoming event of those, soonest first: "Next from <host>" on an
+  // ended pop-up (docs/seo-plan.md, PR 4).
+  upcoming: z.array(listingCardSchema),
   // "Where they've sold": announced or completed events with a reserved
   // slot, and the vendor's own pop-ups, newest first (data model §7).
   sold: z.array(
@@ -218,3 +236,17 @@ export const publicVendorPageSchema = z.object({
   catalog: z.array(publicProductSchema),
 });
 export type PublicVendorPage = z.infer<typeof publicVendorPageSchema>;
+
+// ─── Sitemap (docs/seo-plan.md, PR 1) ──────────────────────────────────────
+
+// A page in the sitemap: its address and when it last changed.
+const sitemapEntrySchema = z.object({ slug: z.string(), updatedAt: z.string() });
+
+// Every public event, organizer, and vendor page: only what a visitor can
+// open, as the page endpoints above decide.
+export const publicSitemapSchema = z.object({
+  events: z.array(sitemapEntrySchema),
+  organizers: z.array(sitemapEntrySchema),
+  vendors: z.array(sitemapEntrySchema),
+});
+export type PublicSitemap = z.infer<typeof publicSitemapSchema>;

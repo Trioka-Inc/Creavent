@@ -198,7 +198,7 @@ describe("MarketView", () => {
   it("says an ended market has ended, and still shows what was sold", () => {
     render(<MarketView event={publicEventFixture({ status: "completed" })} market={marketFixture([lola], { status: "completed" })} query={{}} />)
 
-    expect(screen.getByText("This event has ended.")).toBeInTheDocument()
+    expect(screen.getByText("This market has ended.")).toBeInTheDocument()
     expect(card("Lola's Ukay")).toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Injectable, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { normalizeIp, SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { listingQuerySchema, listingSchema, marketViewSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicVendorPageSchema } from '@creavent/shared';
+import { listingQuerySchema, listingSchema, marketViewSchema, pastEventsQuerySchema, pastEventsSchema, publicEventResponseSchema, publicMarketResponseSchema, publicOrganizerPageSchema, publicSitemapSchema, publicVendorPageSchema } from '@creavent/shared';
 import type { z } from 'zod';
 import { clientIp } from '../auth/client-ip.js';
 import { ResponseSchema } from '../response-schema.decorator.js';
@@ -37,6 +37,13 @@ export class PublicController {
     return this.pages.listing(query);
   }
 
+  // Past events for a landing page with nothing coming up (docs/seo-plan.md, PR 2).
+  @Get('past-events')
+  @ResponseSchema(pastEventsSchema)
+  pastEvents(@Query({ schema: pastEventsQuerySchema }) query: z.output<typeof pastEventsQuerySchema>) {
+    return this.pages.pastEvents(query.type);
+  }
+
   @Get('events/:slug')
   @ResponseSchema(publicEventResponseSchema)
   event(@Param('slug') slug: string) {
@@ -64,6 +71,13 @@ export class PublicController {
   @ResponseSchema(publicOrganizerPageSchema)
   organizer(@Param('slug') slug: string) {
     return this.pages.organizerPage(slug);
+  }
+
+  // The web app's sitemap.xml (docs/seo-plan.md, PR 1).
+  @Get('sitemap')
+  @ResponseSchema(publicSitemapSchema)
+  sitemap() {
+    return this.pages.sitemap();
   }
 
   @Get('vendors/:slug')

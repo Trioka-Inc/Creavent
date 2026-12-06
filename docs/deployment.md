@@ -44,6 +44,7 @@ Secret values are typed into the Render and Vercel dashboards only, never commit
 | Key | Notes |
 |---|---|
 | `API_URL` | `https://creavent-api-pilot-pq7a.onrender.com`. Read at build time too: change it, then redeploy. |
+| `SITE_URL` | `https://<domain>`. Canonical links, the sitemap, and share images use it. Read at build time too: change it, then redeploy. |
 | `REVALIDATE_SECRET` | The same value as on Render. |
 | `PROXY_SECRET` | `openssl rand -base64 32`. The same value as on Render. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Built into the page: redeploy after a change. Restrict it to the domain. |

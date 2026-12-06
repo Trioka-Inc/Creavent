@@ -76,8 +76,28 @@ describe("ListingView, list", () => {
   it("tags markets that have products online with Shop online (02 §3.1)", () => {
     renderWithQuery(<ListingView listing={listingFixture({ events: [card("Matina Night Flea", "2026-11-14", "2026-11-14", { shopOnline: true }), card("Lanang Vintage Swap", "2026-11-21")] })} query={{}} />)
 
-    expect(within(screen.getByRole("link", { name: /Matina Night Flea/ })).getByText("Shop online")).toBeInTheDocument()
-    expect(within(screen.getByRole("link", { name: /Lanang Vintage Swap/ })).queryByText("Shop online")).not.toBeInTheDocument()
+    expect(within(screen.getByRole("article", { name: "Matina Night Flea" })).getByText("Shop online")).toBeInTheDocument()
+    expect(within(screen.getByRole("article", { name: "Lanang Vintage Swap" })).queryByText("Shop online")).not.toBeInTheDocument()
+  })
+
+  // docs/seo-plan.md, PR 2: the type tag links to its landing page. A link can't hold another, so the
+  // card's title link stretches over the whole card instead of wrapping it.
+  it("makes each card one link to its event, with the type tag linking to its landing page", () => {
+    const { container } = renderWithQuery(
+      <ListingView listing={listingFixture({ events: [card("Matina Night Flea", "2026-11-14"), card("Lola's Ukay Pop-up", "2026-11-14", "2026-11-14", { typeName: "Night market", typeSlug: "night-market" })] })} query={{}} />,
+    )
+
+    const matina = within(screen.getByRole("article", { name: "Matina Night Flea" })).getAllByRole("link")
+    expect(matina.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Flea market", "/flea-markets"],
+      ["Matina Night Flea", "/events/matina-night-flea"],
+    ])
+    expect(matina[1]).toHaveClass("after:absolute", "after:inset-0")
+    // A type with no landing page stays a plain tag.
+    const other = screen.getByRole("article", { name: "Lola's Ukay Pop-up" })
+    expect(within(other).getAllByRole("link")).toHaveLength(1)
+    expect(within(other).getByText("Night market").tagName).toBe("SPAN")
+    expect(container.querySelectorAll("a a")).toHaveLength(0)
   })
 
   it("keeps the search words in the box", () => {
@@ -151,12 +171,19 @@ describe("ListingView, list", () => {
     expect(screen.getByRole("link", { name: "Clear all" })).toHaveAttribute("href", "/")
   })
 
+  it("is titled without a city, with the subline about approved organizers (docs/seo-plan.md, PR 3)", () => {
+    renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
+
+    expect(screen.getByRole("heading", { level: 1, name: "Markets, bazaars and pop-ups" })).toBeInTheDocument()
+    expect(screen.getByText("See what's on and who's selling. Every organizer here is approved by Creavent.")).toBeInTheDocument()
+  })
+
   it("invites vendors and organizers, with the count of events taking applications", async () => {
     renderWithQuery(<ListingView listing={listingFixture()} query={{}} />)
 
     expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "12 events are open to vendors now")).toBeInTheDocument()
-    expect(await screen.findByRole("link", { name: "Sell at these events" })).toHaveAttribute("href", "/signup?as=vendor")
-    expect(screen.getByRole("link", { name: "Run an event on Creavent" })).toHaveAttribute("href", "/signup?as=organizer")
+    expect(await screen.findByRole("link", { name: "Sell at these events" })).toHaveAttribute("href", "/for-vendors")
+    expect(screen.getByRole("link", { name: "Run an event on Creavent" })).toHaveAttribute("href", "/for-organizers")
   })
 
   it("sends a signed-in vendor to Browse events", async () => {

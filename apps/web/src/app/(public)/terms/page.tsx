@@ -6,7 +6,7 @@ import { LegalView } from "@/components/public/static-pages"
 import { Container } from "@/components/ui/container"
 import { getPublicConfig } from "@/lib/public-api"
 
-export const metadata: Metadata = { title: "Terms of use · Creavent" }
+export const metadata: Metadata = { title: "Terms of use · Creavent", alternates: { canonical: "/terms" } }
 
 async function View() {
   // Read when a visitor asks, not while building: the build has no API to

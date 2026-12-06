@@ -29016,6 +29016,9 @@
                             "typeName": {
                               "type": "string"
                             },
+                            "typeSlug": {
+                              "type": "string"
+                            },
                             "status": {
                               "type": "string",
                               "enum": [
@@ -29051,6 +29054,10 @@
                               "type": "string"
                             },
                             "city": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "province": {
                               "nullable": true,
                               "type": "string"
                             },
@@ -29248,6 +29255,7 @@
                             "slug",
                             "name",
                             "typeName",
+                            "typeSlug",
                             "status",
                             "startDate",
                             "endDate",
@@ -29256,6 +29264,7 @@
                             "venueName",
                             "addressLine",
                             "city",
+                            "province",
                             "latitude",
                             "longitude",
                             "description",
@@ -55860,6 +55869,9 @@
                           "typeName": {
                             "type": "string"
                           },
+                          "typeSlug": {
+                            "type": "string"
+                          },
                           "startDate": {
                             "nullable": true,
                             "type": "string"
@@ -55915,6 +55927,7 @@
                           "slug",
                           "name",
                           "typeName",
+                          "typeSlug",
                           "startDate",
                           "endDate",
                           "opensAt",
@@ -56055,6 +56068,185 @@
         ]
       }
     },
+    "/api/public/past-events": {
+      "get": {
+        "operationId": "PublicController_pastEvents",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "typeName": {
+                            "type": "string"
+                          },
+                          "typeSlug": {
+                            "type": "string"
+                          },
+                          "startDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "opensAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "closesAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "venueName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "coverUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "organizer": {
+                            "type": "object",
+                            "properties": {
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "approved": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "displayName",
+                              "approved"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "isPopup": {
+                            "type": "boolean"
+                          },
+                          "shopOnline": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "typeName",
+                          "typeSlug",
+                          "startDate",
+                          "endDate",
+                          "opensAt",
+                          "closesAt",
+                          "venueName",
+                          "city",
+                          "coverUrl",
+                          "organizer",
+                          "isPopup",
+                          "shopOnline"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tags",
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Public"
+        ]
+      }
+    },
     "/api/public/events/{slug}": {
       "get": {
         "operationId": "PublicController_event",
@@ -56110,6 +56302,9 @@
                                 "typeName": {
                                   "type": "string"
                                 },
+                                "typeSlug": {
+                                  "type": "string"
+                                },
                                 "status": {
                                   "type": "string",
                                   "enum": [
@@ -56145,6 +56340,10 @@
                                   "type": "string"
                                 },
                                 "city": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "province": {
                                   "nullable": true,
                                   "type": "string"
                                 },
@@ -56342,6 +56541,7 @@
                                 "slug",
                                 "name",
                                 "typeName",
+                                "typeSlug",
                                 "status",
                                 "startDate",
                                 "endDate",
@@ -56350,6 +56550,7 @@
                                 "venueName",
                                 "addressLine",
                                 "city",
+                                "province",
                                 "latitude",
                                 "longitude",
                                 "description",
@@ -56915,6 +57116,9 @@
                           "typeName": {
                             "type": "string"
                           },
+                          "typeSlug": {
+                            "type": "string"
+                          },
                           "startDate": {
                             "nullable": true,
                             "type": "string"
@@ -56970,6 +57174,7 @@
                           "slug",
                           "name",
                           "typeName",
+                          "typeSlug",
                           "startDate",
                           "endDate",
                           "opensAt",
@@ -57038,6 +57243,140 @@
                     "organizer",
                     "upcoming",
                     "past"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Public"
+        ]
+      }
+    },
+    "/api/public/sitemap": {
+      "get": {
+        "operationId": "PublicController_sitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "organizers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "vendors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "events",
+                    "organizers",
+                    "vendors"
                   ],
                   "additionalProperties": false
                 }
@@ -57214,6 +57553,9 @@
                             "typeName": {
                               "type": "string"
                             },
+                            "typeSlug": {
+                              "type": "string"
+                            },
                             "startDate": {
                               "nullable": true,
                               "type": "string"
@@ -57269,6 +57611,7 @@
                             "slug",
                             "name",
                             "typeName",
+                            "typeSlug",
                             "startDate",
                             "endDate",
                             "opensAt",
@@ -57292,6 +57635,93 @@
                         "slotLabel"
                       ],
                       "additionalProperties": false
+                    },
+                    "upcoming": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "typeName": {
+                            "type": "string"
+                          },
+                          "typeSlug": {
+                            "type": "string"
+                          },
+                          "startDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "endDate": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "opensAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "closesAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "venueName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "coverUrl": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "organizer": {
+                            "type": "object",
+                            "properties": {
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "approved": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "displayName",
+                              "approved"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "isPopup": {
+                            "type": "boolean"
+                          },
+                          "shopOnline": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "typeName",
+                          "typeSlug",
+                          "startDate",
+                          "endDate",
+                          "opensAt",
+                          "closesAt",
+                          "venueName",
+                          "city",
+                          "coverUrl",
+                          "organizer",
+                          "isPopup",
+                          "shopOnline"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "sold": {
                       "type": "array",
@@ -57413,6 +57843,7 @@
                     "tags",
                     "vendor",
                     "next",
+                    "upcoming",
                     "sold",
                     "catalog"
                   ],
