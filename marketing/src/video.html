@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="brand.css">
+<style>
+  body { width: 1080px; }
+  .page { width: 1080px; height: 1920px; }
+  .video { display: none; position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; padding: 250px 80px 340px; display: flex; flex-direction: column; justify-content: center; }
+  .night { background: var(--ink); color: #fff; }
+  .bubble { align-self: flex-start; max-width: 760px; margin-top: 26px; padding: 30px 40px; border-radius: 44px 44px 44px 10px; background: #fff; color: var(--ink); font-size: 42px; line-height: 1.3; }
+  .bubble.right { align-self: flex-end; border-radius: 44px 44px 10px 44px; background: #3f3f46; color: #fff; }
+  .stack { position: relative; height: 330px; }
+  .stack > div { position: absolute; inset: 0; }
+  .big { font-size: 140px; line-height: 1.12; font-weight: 700; letter-spacing: -0.04em; }
+  .stamp { width: 200px; border: 2px solid var(--border); border-radius: 18px; text-align: center; padding: 22px 0; background: #fff; }
+  .stamp b { display: block; color: var(--brand); font-size: 36px; font-weight: 600; }
+  .stamp strong { display: block; font-size: 88px; line-height: 1.1; }
+  .stamp small { color: var(--muted); font-size: 30px; }
+  .mark.hero { font-size: 380px; }
+</style>
+<body>
+<div class="page">
+
+  <!-- Brand intro, 9 seconds. Safe to post before sign-up opens. -->
+  <div class="video" id="intro">
+    <div class="scene center" data-out="2.7">
+      <span class="mark hero"><i data-in="0.10" data-fx="pop"></i><i data-in="0.17" data-fx="pop"></i><i data-in="0.24" data-fx="pop"></i><i data-in="0.31" data-fx="pop"></i><i data-in="0.85" data-fx="pop"></i><i data-in="0.38" data-fx="pop"></i><i data-in="0.45" data-fx="pop"></i><i data-in="0.52" data-fx="pop"></i><i data-in="0.59" data-fx="pop"></i></span>
+      <p data-in="1.1" style="font-size:150px;font-weight:600;letter-spacing:-0.035em;margin-top:70px">creavent</p>
+    </div>
+    <div class="scene night" data-in="2.8" data-fx="fade" data-out="6.2">
+      <p class="big" data-in="3.0">Markets.</p>
+      <p class="big" data-in="3.7">Bazaars.</p>
+      <p class="big" data-in="4.4">Pop-ups.</p>
+    </div>
+    <div class="scene center" data-in="6.35" data-fx="fade">
+      <h1 data-in="6.5" style="font-size:132px">All in one place.</h1>
+      <p class="lead muted" data-in="6.9" style="margin-top:44px">For the people who run them, sell at them, and visit them.</p>
+      <p class="wm" data-in="7.35" style="font-size:72px;margin-top:130px"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>creavent</p>
+      <p class="url" data-in="7.6" style="margin-top:36px;color:var(--brand)">creavent.app</p>
+    </div>
+  </div>
+
+  <!-- For organizers, 18 seconds. Invites sign-up: hold until cleared. -->
+  <div class="video" id="organizers">
+    <div class="scene night" data-out="3.9">
+      <h2 data-in="0.05" style="margin-bottom:50px">Market week, in your inbox</h2>
+      <p class="bubble" data-in="0.55">Is there still a slot?</p>
+      <p class="bubble" data-in="1.0">Sent payment po, pls check</p>
+      <p class="bubble right" data-in="1.45">Which screenshot is this?</p>
+      <p class="bubble" data-in="1.85">Which slot is mine?</p>
+      <p class="bubble" data-in="2.2">Pwede pa mag-apply?</p>
+      <p class="bubble" data-in="2.5">Here's my screenshot again</p>
+    </div>
+    <div class="scene" data-in="4.0" data-fx="fade" data-out="12.7">
+      <p class="eyebrow">With Creavent</p>
+      <div class="stack" style="margin-top:20px">
+        <div data-in="4.15" data-out="6.7"><h1>Take applications.</h1><p class="lead muted" style="margin-top:24px">With the categories and permits you need.</p></div>
+        <div data-in="6.85" data-out="9.6"><h1>Assign slots.</h1><p class="lead muted" style="margin-top:24px">From your own list and floor plan.</p></div>
+        <div data-in="9.75"><h1>Check payments.</h1><p class="lead muted" style="margin-top:24px">Vendors pay you directly and upload proof.</p></div>
+      </div>
+      <div class="slots" id="board" style="margin-top:80px"></div>
+    </div>
+    <div class="scene" data-in="12.8" data-fx="fade" data-out="15.2">
+      <h1 data-in="12.95">Then announce.</h1>
+      <p class="lead muted" data-in="13.2" style="margin-top:24px">Shoppers can find your event and who's selling.</p>
+      <div class="panel" data-in="13.55" style="display:flex;gap:40px;padding:44px;margin-top:80px">
+        <div class="stamp"><b>Feb</b><strong>13</strong><small>Sat</small></div>
+        <div style="align-self:center"><p style="font-size:56px;font-weight:650">Your market</p><p class="muted" style="font-size:34px;margin-top:10px">Your venue · 3 PM to 10 PM</p></div>
+      </div>
+    </div>
+    <div class="scene center" data-in="15.35" data-fx="fade">
+      <p class="wm" data-in="15.5" style="font-size:80px"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>creavent</p>
+      <h1 data-in="15.75" style="margin-top:90px;font-size:120px">Run your market, not your inbox.</h1>
+      <p class="btn" data-in="16.2" style="margin-top:80px">creavent.app</p>
+      <p class="muted" data-in="16.45" style="font-size:32px;margin-top:44px;line-height:1.5">Free to use for now.<br>Any future fees come with notice.</p>
+    </div>
+  </div>
+</div>
+<script>
+  // Every frame is a pure function of time, so renders are repeatable.
+  // data-in / data-out are seconds. data-fx: rise (default), pop, fade.
+  const clamp = (x) => Math.min(1, Math.max(0, x))
+  const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4)
+
+  // Slot tiles: assigned from 7.0s, reserved from 9.9s, one after another.
+  const board = document.getElementById("board")
+  const codes = ["A-01", "A-02", "A-03", "A-04", "B-01", "B-02", "B-03", "B-04", "C-01", "C-02", "C-03", "C-04"]
+  const order = [0, 5, 2, 8, 1, 11, 4, 7, 3, 10, 6, 9]
+  board.innerHTML = codes.map((c, i) => `<div class="slot s-open" data-in="${(4.4 + i * 0.05).toFixed(2)}" data-fx="pop"><span>${c}</span><small>Open</small></div>`).join("")
+
+  window.render = (t) => {
+    order.forEach((index, n) => {
+      const tile = board.children[index]
+      const assigned = 7.05 + n * 0.16
+      const reserved = 10.05 + n * 0.17
+      const [cls, word, since] = t >= reserved ? ["s-res", "Reserved", reserved] : t >= assigned ? ["s-asg", "Assigned", assigned] : ["s-open", "Open", -1]
+      tile.className = `slot ${cls}`
+      tile.lastElementChild.textContent = word
+      tile.dataset.bump = since < 0 ? 0 : 0.06 * (1 - easeOut((t - since) / 0.3))
+    })
+    for (const el of document.querySelectorAll("[data-in], [data-out]")) {
+      const fx = el.dataset.fx || (el.dataset.in ? "rise" : "none")
+      const shown = el.dataset.in ? easeOut((t - el.dataset.in) / (fx === "fade" ? 0.35 : 0.45)) : 1
+      const gone = el.dataset.out ? clamp((t - el.dataset.out) / 0.2) : 0
+      el.style.opacity = shown * (1 - gone)
+      const bump = Number(el.dataset.bump || 0)
+      if (fx === "rise") el.style.transform = `translateY(${(1 - shown) * 48}px)`
+      if (fx === "pop") el.style.transform = `scale(${0.8 + 0.2 * shown + bump})`
+    }
+  }
+
+  window.show = (name) => {
+    document.getElementById(name).style.display = "block"
+    window.render(0)
+  }
+</script>
+</body>

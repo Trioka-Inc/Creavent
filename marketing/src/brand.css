@@ -1,0 +1,86 @@
+/* Tokens from docs/design-brief.md. Every asset is drawn on a 1080px wide base unless noted. */
+@font-face {
+  font-family: Geist;
+  src: url(fonts/geist-latin.woff2) format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Geist;
+  src: url(fonts/geist-latin-ext.woff2) format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+0100-02FF, U+20A0-20C0;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url(fonts/geist-mono-latin.woff2) format("woff2");
+  font-weight: 100 900;
+}
+
+:root {
+  --canvas: #fafaf9;
+  --surface: #ffffff;
+  --sunken: #f3f3f1;
+  --ink: #18181b;
+  --muted: #5c5c63;
+  --border: #e3e3e0;
+  --border-strong: #8a8a90;
+  --brand: #c93c17;
+  --info: #2457a6;
+  --info-soft: #e6eefa;
+  --info-ink: #1d4e96;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Geist, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+.page { position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--canvas); }
+.page.dark { background: var(--ink); color: #fff; }
+.page.dark .muted { color: #c4c4c9; }
+.page.dark .eyebrow { color: #c4c4c9; }
+.grow { flex: 1; }
+.muted { color: var(--muted); }
+.center { align-items: center; text-align: center; }
+
+/* Market grid logo, scales with font size. */
+.wm { display: inline-flex; align-items: center; gap: 0.38em; font-weight: 600; letter-spacing: -0.035em; font-size: 44px; line-height: 1; }
+.mark { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 0.08em; width: 1em; height: 1em; }
+.mark i { display: block; min-width: 0; min-height: 0; background: currentColor; border-radius: 0.05em; }
+.mark i:nth-child(5) { background: var(--brand); }
+.mark i:nth-child(9) { background: transparent; border: 0.05em solid currentColor; }
+
+.eyebrow { font-size: 32px; font-weight: 500; color: var(--muted); }
+h1 { font-size: 104px; line-height: 1.02; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 76px; line-height: 1.08; font-weight: 650; letter-spacing: -0.025em; text-wrap: balance; }
+.lead { font-size: 40px; line-height: 1.42; text-wrap: pretty; }
+
+.list { list-style: none; display: grid; }
+.list li { display: grid; grid-template-columns: 56px 1fr; align-items: baseline; font-size: 36px; line-height: 1.38; padding: 24px 0; border-top: 2px solid var(--border); }
+.list li::before { content: ""; width: 20px; height: 20px; border-radius: 3px; background: var(--ink); transform: translateY(-3px); }
+.dark .list li { border-color: #3f3f46; }
+.dark .list li::before { background: #fff; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 104px; padding: 0 48px; border-radius: 16px; font-size: 38px; font-weight: 600; background: var(--brand); color: #fff; }
+.center .btn { align-self: center; }
+
+.panel { background: var(--surface); color: var(--ink); border: 2px solid var(--border); border-radius: 24px; }
+
+/* Slot tiles, as in the product: open, assigned, reserved. */
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.slot { aspect-ratio: 1.15; display: flex; flex-direction: column; justify-content: space-between; padding: 22px; border-radius: 12px; font: 500 30px "Geist Mono", monospace; }
+.slot small { font: 500 23px Geist, sans-serif; }
+.s-open { border: 3px dashed var(--border-strong); background: var(--surface); color: var(--ink); }
+.s-asg { border: 3px solid var(--border-strong); background: var(--sunken); color: var(--ink); }
+.s-res { border: 3px solid var(--ink); background: var(--ink); color: #fff; }
+
+.seal { display: inline-flex; align-items: center; gap: 18px; padding: 18px 28px; border-radius: 10px; background: var(--info-soft); color: var(--info-ink); font-size: 36px; font-weight: 600; align-self: flex-start; }
+.seal svg { width: 44px; height: 44px; }
+
+.url { font-weight: 600; font-size: 40px; letter-spacing: -0.01em; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+
+.qr { background: #fff; padding: 22px; border-radius: 16px; border: 2px solid var(--border); line-height: 0; }
